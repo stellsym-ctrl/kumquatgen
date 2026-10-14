@@ -154,6 +154,14 @@ Two consequences to respect:
   every threshold measured against it — the trek-willingness bar silently
   depended on it and survival fell 13 points when it went away.
 
+- **An equilibrium that depends on run length is not an equilibrium.** Stress
+  ramped +4 a day, the Burn Book held exactly as many entries as there are
+  edges, and any memory blocked drift completely. All three looked stable at
+  twelve days and broke at twenty. Anything that accumulates needs a setpoint
+  or a cap, not a per-day delta that happens to look right.
+- **The island is twenty days.** Harnesses and tests default to it. A balance
+  figure taken at twelve describes a game nobody plays.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

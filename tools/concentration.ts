@@ -8,7 +8,7 @@ import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast } from '../src/sim/setup.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
-const DAYS = Number(process.argv[3] ?? 12);
+const DAYS = Number(process.argv[3] ?? 20);
 
 const roleHits = new Map<string, Map<string, number>>();
 const kindCount = new Map<string, number>();

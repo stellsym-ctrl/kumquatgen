@@ -18,11 +18,24 @@ export interface Memory {
   decay: number;        // per-day falloff, from the holder's axes
 }
 
-export const MAX_MEMORIES = 30;
+/** Six villagers have thirty directed edges between them, and the ledger
+ *  used to hold exactly thirty entries — so it was full from day three of
+ *  every run and stayed pinned there. On a twenty-day island that means
+ *  two thirds of the game is played with the Burn Book at capacity, where
+ *  every new memory silently evicts an existing one. */
+export const MAX_MEMORIES = 60;
 
 export function remember(list: Memory[], m: Memory): void {
   list.push(m);
-  if (list.length > MAX_MEMORIES) list.shift();
+  if (list.length <= MAX_MEMORIES) return;
+  // Forget the most trivial thing, never the oldest. Evicting by age meant
+  // the island's defining grudge could be pushed off the end by a routine
+  // teamwork credit — and a memory is what keeps a feud from drifting back
+  // to neutral, so losing it quietly erased the story.
+  let weakest = 0;
+  for (let i = 1; i < list.length; i++)
+    if (Math.abs(list[i]!.weight) < Math.abs(list[weakest]!.weight)) weakest = i;
+  list.splice(weakest, 1);
 }
 
 /** Bump an existing memory of the same kind between the same pair rather

@@ -14,7 +14,7 @@ import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/si
 import { produce } from '../src/sim/economy.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
-const DAYS = Number(process.argv[3] ?? 12);
+const DAYS = Number(process.argv[3] ?? 20);
 
 const THRESHOLDS = [55, 60, 65, 70, 75, 80, 85, 90];
 const WINDOWS = [1, 2, 3, 4];

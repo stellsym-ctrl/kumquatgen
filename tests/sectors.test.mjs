@@ -102,6 +102,10 @@ test('smart assignment beats spread — the mechanic is a decision', () => {
   // difference it could not resolve either way. Checked at n=1000, the
   // ordering is smart 73%, greedy 72%, spread 67%.
   const RUNS = 400;
+  // Twenty days, because that is the island now. At twelve the rebalanced
+  // economy is a cakewalk for every policy — 96/96/94 — and the assignment
+  // screen measures nothing. At twenty: smart 66%, greedy 57%, spread 48%.
+  const DAYS = 20;
   const survive = (policy) => {
     let alive = 0;
     for (let seed = 0; seed < RUNS; seed++) {
@@ -110,7 +114,7 @@ test('smart assignment beats spread — the mechanic is a decision', () => {
       const rel = initialRelations(cast, rng);
       const d = new Director(cast, rel, rng, 3000 + seed);
       let dead = false;
-      for (let day = 0; day < 12; day++) {
+      for (let day = 0; day < DAYS; day++) {
         d.autoAssign(policy);
         while (!d.dayComplete) {
           const c = d.nextCard();

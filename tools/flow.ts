@@ -13,7 +13,7 @@
 import { makeRng } from '../src/core/rng.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
-const DAYS = Number(process.argv[2] ?? 24);
+const DAYS = Number(process.argv[2] ?? 20);
 const FIELD = (process.argv[3] ?? 'affinity') as 'affinity' | 'respect';
 let up = 0, down = 0, days = 0;
 const byDay: number[][] = [];

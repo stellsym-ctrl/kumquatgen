@@ -12,7 +12,7 @@ import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/si
 import { DISGRACED, DIMINISHED, WELL_LIKED, CHERISHED, bandOf } from '../src/sim/standing.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
-const DAYS = Number(process.argv[3] ?? 12);
+const DAYS = Number(process.argv[3] ?? 20);
 const CASTING = process.argv[4] ?? 'daily';
 const REDEEM = process.argv[5] !== 'no-redeem';
 const byDay: number[][] = [];          // island mean standing

@@ -19,6 +19,26 @@ import { islandMean, RECENTRE, RECENTRE_DEADBAND, ranked, humiliate, acclaim, sh
  * ------------------------------------------------------------------ */
 
 export const CARDS_PER_DAY = 3;
+
+/** Where an idle villager's stress settles, and how much harder work adds.
+ *  Cards push stress around on top of this; these set what it returns to. */
+export const STRESS_FLOOR = 14;
+export const STRESS_SPAN = 38;
+/** How much of the gap to the setpoint closes each night. */
+export const STRESS_PULL = 0.3;
+/** Days a villager can be ill before it kills them.
+ *
+ *  Raised from 4 for the twenty-day island, and it is not only a difficulty
+ *  dial. Illness is the engine of the game's two warmest channels — the
+ *  trek is the single largest source of affinity gains and 38% of all
+ *  acclaim — so suppressing crises to survive a longer run made the island
+ *  meaner and lonelier: settled couples fell from 57% of runs to 15% and
+ *  cherished villagers from 26% to 8%. Crises stay frequent. Dying of one
+ *  is what got rarer. */
+export const DEATH_CLOCK = 7;
+/** Memory weight at which an edge stops drifting back toward neutral
+ *  entirely. Below it, the ledger only slows the fade. */
+export const MEMORY_GRIP = 18;
 export const STARTING_RATIONS = 90;
 
 export interface DayEvent {
@@ -332,7 +352,14 @@ export class Director {
     // and only being seen succeeding clears it. It fades, slowly, and more
     // slowly for the villagers who most needed people to be watching.
     for (const v of this.cast) {
-      v.stress = Math.max(0, Math.min(100, v.stress + (v.axes.effort > 0.4 ? 4 : -5)));
+      // Stress settles rather than ramps. It used to be +4 a day for anyone
+      // working hard and -5 for everyone else, which is an equilibrium only
+      // by accident of run length: a high-effort villager reached about 48
+      // by day twelve and pinned at 100 by day twenty, leaving them at
+      // permanent illness risk. The game was quietly balanced for a
+      // twelve-day island. A setpoint is length-independent.
+      const target = STRESS_FLOOR + STRESS_SPAN * Math.max(0, v.axes.effort);
+      v.stress = Math.max(0, Math.min(100, v.stress + (target - v.stress) * STRESS_PULL));
       const fade = SHAME_DECAY * (1 - 0.45 * Math.max(0, v.axes.attention));
       v.shame = Math.max(0, v.shame - fade);
     }
@@ -359,7 +386,7 @@ export class Director {
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,
       standings: ranked(this.cast, this.rel),
-      gameOver: s.sickDays >= 4 ? 'death' : s.rations === 0 ? 'starvation' : null
+      gameOver: s.sickDays >= DEATH_CLOCK ? 'death' : s.rations === 0 ? 'starvation' : null
     };
 
     s.day++; s.cardsToday = 0; s.log = [];
@@ -378,10 +405,22 @@ export class Director {
   private drift(): void {
     for (const a of this.cast) for (const b of this.cast) {
       if (a === b) continue;
-      if (this.memories.some(m => m.holder === a.id && m.about === b.id)) continue;
       const { affinity } = this.rel.get(a.id, b.id);
       if (affinity === 0) continue;
-      const rate = 3.0 + 3.0 * ((1 - a.axes.loyalty) / 2);
+      // How hard the ledger holds this edge in place. It used to be
+      // all-or-nothing — ANY memory blocked drift completely — so a
+      // teamwork credit of weight 3 pinned a pair as firmly as a grudge of
+      // -40. Once the Burn Book was big enough not to saturate, almost
+      // every edge held some trace, nothing drifted anywhere, and the
+      // island went uniformly hostile: 5.2 feuds at the end with a depth
+      // gap of 17. Washing out the background noise while one real feud
+      // stays sharp is the entire difference between a story and mush.
+      const live = this.memories
+        .filter(m => m.holder === a.id && m.about === b.id)
+        .reduce((n, m) => Math.max(n, Math.abs(m.weight)), 0);
+      const grip = Math.min(1, live / MEMORY_GRIP);
+      const rate = (3.0 + 3.0 * ((1 - a.axes.loyalty) / 2)) * (1 - grip);
+      if (rate <= 0) continue;
       const step = Math.min(Math.abs(affinity), rate) * (affinity > 0 ? -1 : 1);
       this.rel.nudge(a.id, b.id, step, 0);
     }

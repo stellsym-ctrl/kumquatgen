@@ -7,7 +7,7 @@ import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
 import type { Policy } from '../src/sim/sectors.ts';
 
 const RUNS = Number(process.argv[2] ?? 200);
-const DAYS = Number(process.argv[3] ?? 12);
+const DAYS = Number(process.argv[3] ?? 20);
 const strategies = ['kind', 'harsh', 'random', 'smart'] as const;
 const POLICY = (process.argv[4] ?? 'spread') as Policy;
 

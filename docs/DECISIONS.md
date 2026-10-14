@@ -455,6 +455,71 @@ survival fell to 65%. The bar is now 6 and survival is 78%.
 **Any constant compared against standing must assume a zero centre.** In
 CLAUDE.md.
 
+## D34 — The island is twenty days, and three constants were secretly twelve
+Three systems had independently said twelve days was too short: romance
+settled on day 10 of 12, disgrace landed around day 10 with no time to claw
+back, and every standing band read better at 24. Children cannot have a
+childhood inside twelve days at all.
+
+Moving the target to twenty surfaced three length-dependent bugs. None was a
+difficulty problem; all three were constants that happened to look like
+equilibria at twelve days.
+
+**Stress was a ramp, not an equilibrium.** `+4` a day for anyone working hard
+and `-5` for everyone else. A high-effort villager reached about 48 by day
+twelve and pinned at 100 by day twenty, sitting at permanent illness risk.
+Now it settles toward a setpoint (`STRESS_FLOOR` 14, `STRESS_SPAN` 38,
+`STRESS_PULL` 0.3), which is length-independent.
+
+**The Burn Book was full from day three.** `MAX_MEMORIES` was 30 and six
+villagers have exactly 30 directed edges, so two thirds of a twenty-day run
+was played at capacity. Raised to 60. And `remember()` evicted the OLDEST
+memory, so the island's defining grudge could be pushed off the end by a
+routine teamwork credit — it now evicts the most trivial one instead. A
+ledger should forget trivia, not history.
+
+**Memory blocked drift all-or-nothing.** Any memory at all stopped an edge
+drifting, so a teamwork credit of weight 3 pinned a pair as firmly as a
+grudge of -40. Now `MEMORY_GRIP` makes it proportional.
+
+`DEATH_CLOCK` went 4 -> 7, and not only as difficulty: illness is the engine
+of the game's two warmest channels — the trek is the largest single source of
+affinity gains and 38% of all acclaim — so suppressing crises to survive a
+longer run made the island meaner and lonelier, dropping settled couples from
+57% of runs to 15% and cherished villagers from 26% to 8%. Crises stay
+frequent; dying of one got rarer.
+
+Twenty days, skilled player: survival 66%, and the assignment policies
+separate properly again (smart 66%, greedy 57%, spread 48%). At twelve the
+rebalanced economy is a cakewalk for every policy — 96/96/94 — so the sectors
+test now runs at twenty, and so do the harness defaults.
+
+## D35 — The twenty-day island goes to mush, and it is structural
+Open, and the next thing to fix. After D34:
+
+      hostile pairs at end    5.2   (want 2.5-3.5)
+      depth gap               15    (want >= 25)
+      settled couples         32%
+      survival, skilled       66%
+
+Negative channels accumulate without bound over a long run while the positive
+ones are bounded by construction: teamwork has `TEAMWORK_CEILING` and a
+diminishing approach curve, acclaim has headroom damping, and affinity
+escalation amplifies grievances while repair stays linear. Over twelve days
+that asymmetry has no time to express. Over twenty it does, and the island
+ends with four or five shallow feuds — the D17/D21/D27 scatter failure
+arriving by a fourth route, this time through run length.
+
+Swept `MEMORY_GRIP` across 18/32/50/80: the best reachable depth gap is 19,
+and buying it costs bonds and survival. So this is not a dial.
+
+The likely shape of the fix, by analogy with what worked before: the cold
+channel needs the same bounds the warm one has — a floor under chafe the way
+`TEAMWORK_CEILING` caps warmth, and a cap on how much of the island one
+villager's grievances can occupy. **Measure before building, and note that
+D25 is the same finding from the other direction** — random casts hit this at
+twelve days, the canonical cast hits it at twenty.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

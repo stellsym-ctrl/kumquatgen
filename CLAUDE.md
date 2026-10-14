@@ -37,6 +37,14 @@ into and adopt from.
   candidates per slot offline, then keep three. Curation is the work.
 - Trait display names live in `src/content/traits.json` and are expected to
   age. Never rename a trait **id**; axes are permanent.
+- **Templates must survive any name.** Villagers are named by the player, so
+  no template may assume gender, length or spelling. No `he/she/him/her`;
+  use the name again or singular *they*. Avoid possessives where you can and
+  use `possessive()` where you cannot — "Chris'" is a typo to most readers.
+  Assume a name is up to 14 characters and may be two words.
+- **The daily island uses the canonical cast.** Shared comparison only works
+  if everyone's island has the same six names. Player names apply to personal
+  islands. See `src/sim/names.ts`.
 - Keep romance fade-to-black and the drama social rather than sexual. This
   protects both the store rating and ad demand.
 

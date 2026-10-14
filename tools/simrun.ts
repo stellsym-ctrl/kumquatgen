@@ -6,30 +6,26 @@
  *  situations worth reading? If this output is boring, no interface saves it.
  */
 import { makeRng, dailySeed, range } from '../src/core/rng';
-import { makeVillager, type Villager } from '../src/sim/villager';
+
 import { Relations } from '../src/sim/relations';
-import type { Axes } from '../src/sim/traits';
+
 import { Director } from '../src/sim/director';
 import { forecast } from '../src/sim/cards';
-import traitData from '../src/content/traits.json';
+import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup';
 
 const DAYS = Number(process.argv[2] ?? 6);
 const SEED = Number(process.argv[3] ?? dailySeed());
 const STRATEGY = (process.argv[4] ?? 'random') as 'kind' | 'harsh' | 'random';
+// Pass your own: npx tsx tools/simrun.ts 6 7 kind Dylan,Sam,Ash,Nic,Jo,Robin
+const GIVEN = (process.argv[5] ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
-const TABLE: Record<string, Axes> = Object.fromEntries(traitData.traits.map(t =>
-  [t.id, { effort: t.effort, volatility: t.volatility, attention: t.attention, loyalty: t.loyalty }]));
-
-const LOOK = { hair: 'bob', hairCol: '#333', skin: '#D9A878', shirt: '#4A5A66', dark: '#333B40' };
-const NAMES = ['Marcus', 'Priya', 'Dev', 'Faye', 'Otto', 'Bea'];
-const PAIRS: Array<[string, string]> = [
-  ['tryhard', 'receipts'], ['mainchar', 'shortfuse'], ['avoidant', 'minimum'],
-  ['golden', 'receipts'], ['prepper', 'nofilter'], ['scattered', 'mainchar']
-];
+const slots = defaultSlots(GIVEN.length ? 'personal' : 'daily', GIVEN);
+const issues = validateSetup(slots, GIVEN.length ? 'personal' : 'daily');
+for (const i of issues) console.error(`  ${i.level}: ${i.message}`);
+if (issues.some(i => i.level === 'error')) process.exit(1);
 
 const rng = makeRng(SEED);
-const cast: Villager[] = NAMES.map((n, i) =>
-  makeVillager(`v${i}`, n, PAIRS[i]!, TABLE, { ...LOOK }, 'camp'));
+const cast = buildCast(slots, GIVEN.length ? 'personal' : 'daily');
 const rel = new Relations();
 for (const a of cast) for (const b of cast) {
   if (a === b) continue;
@@ -38,7 +34,10 @@ for (const a of cast) for (const b of cast) {
 const d = new Director(cast, rel, rng);
 const name = (id: string) => cast.find(v => v.id === id)!.name;
 
-console.log(`\n  THE KUMQUAT GENERATION — seed ${SEED}, ${STRATEGY} player, ${DAYS} days\n`);
+console.log(`\n  THE KUMQUAT GENERATION — seed ${SEED}, ${STRATEGY} player, ${DAYS} days`);
+console.log(`  cast: ${cast.map(v => v.name).join(', ')}`);
+for (const v of chemistry(cast).verdicts) console.log(`  \x1b[2m${v}\x1b[0m`);
+console.log();
 
 for (let day = 0; day < DAYS; day++) {
   console.log(`\x1b[1m── DAY ${d.state.day} ─────────────────────────────────────\x1b[0m`);

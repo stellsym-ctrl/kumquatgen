@@ -205,7 +205,11 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
     const f = friction(a.core, b.core);
     const s = spark(a.core, b.core);
     rel.set(a.id, b.id, {
-      affinity: 14 - 62 * f + 30 * s + range(rng, -9, 9),
+      // The quartic is the short end of the romance arc. Raising the linear
+      // term warms the whole island; this only fires for a pair with real
+      // chemistry, and lets two people arrive already halfway there — which
+      // is what a couple on day two has to look like.
+      affinity: 14 - 62 * f + 30 * s + 60 * s ** 4 + range(rng, -9, 9),
       // Respect tracks what the other person is visibly good for.
       respect: 10 + 45 * b.axes.effort - 12 * a.axes.volatility + range(rng, -10, 10)
     });
@@ -214,6 +218,32 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
 }
 
 /* ----------------------------- build ------------------------------- */
+
+/** A valid island of six, drawn at random.
+ *
+ *  Needed because the daily cast is fixed, so every measurement taken on it
+ *  describes one set of six personalities rather than the game. The romance
+ *  arc looked near-deterministic for exactly that reason: a spread of 5 to
+ *  28 days across seeds was events moving one chemistry, not chemistry
+ *  varying. It is also what The Void will hand people — an adopted villager
+ *  arrives with whatever traits they left home with, so balance has to hold
+ *  for trait pairs nobody chose on purpose.
+ *
+ *  Rejection sampling against the same rules the setup screen enforces. */
+export function randomCast(rng: Rng, mode: CastMode = 'personal'): Slot[] {
+  const base = defaultSlots(mode);
+  const ids = TRAITS.map(t => t.id);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const slots: Slot[] = base.map(b => {
+      let a = ids[Math.floor(rng() * ids.length)]!;
+      let c = ids[Math.floor(rng() * ids.length)]!;
+      while (c === a) c = ids[Math.floor(rng() * ids.length)]!;
+      return { ...b, traits: [a, c] };
+    });
+    if (!validateSetup(slots, mode).some(i => i.level === 'error')) return slots;
+  }
+  return base;
+}
 
 export function buildCast(slots: Slot[], mode: CastMode): Villager[] {
   const issues = validateSetup(slots, mode).filter(i => i.level === 'error');

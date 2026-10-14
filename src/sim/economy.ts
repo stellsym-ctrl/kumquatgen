@@ -17,6 +17,7 @@ import type { Relations } from './relations.ts';
 import type { World } from './world.ts';
 import { HOSTILE, BONDED } from './relations.ts';
 import { SECTORS, sectorById, crowding, buildBonus, type Assignment } from './sectors.ts';
+import { tempo } from './traits.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
@@ -176,7 +177,8 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
         // rest of the crew instead, and raised the island's inflow.
         if (affinity >= TEAMWORK_CEILING) return;
         const closeness = affinity / 100;
-        const gain = share * (1 - closeness) ** 1.6;
+        // Chemistry sets the clock. Same climb, very different speeds.
+        const gain = share * (1 - closeness) ** 1.6 * tempo(v.core, o.core);
         if (gain > 1.5) teamwork.push({ from: v.id, to: o.id, gain });
       });
     }

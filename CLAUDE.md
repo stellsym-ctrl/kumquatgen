@@ -125,6 +125,10 @@ Two consequences to respect:
   peace. Any change that makes the skilled player's run quieter than the
   careless player's is backwards for the product.
 
+- **Measure on random casts, not only the canonical six.** The daily island
+  is one hand-picked set of personalities. Every figure taken on it describes
+  that island; `randomCast()` describes the game, and the two disagree badly.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

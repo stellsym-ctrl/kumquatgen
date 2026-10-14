@@ -10,7 +10,7 @@
 import { makeRng } from '../src/core/rng.ts';
 import { HOSTILE } from '../src/sim/relations.ts';
 import { Director } from '../src/sim/director.ts';
-import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
+import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
 import { produce } from '../src/sim/economy.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
@@ -19,6 +19,7 @@ const DAYS = Number(process.argv[3] ?? 12);
 const THRESHOLDS = [55, 60, 65, 70, 75, 80, 85, 90];
 const WINDOWS = [1, 2, 3, 4];
 const PLAYER = process.argv[4] ?? 'smart';
+const CASTING = process.argv[5] ?? 'daily';   // 'daily' = the fixed six, 'random' = any valid island
 
 /** For one run: pairKey -> affinity on each day it existed. */
 type Curve = Map<string, number[]>;
@@ -37,7 +38,9 @@ const runs: Array<{
 
 for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
-  const cast = buildCast(defaultSlots('daily'), 'daily');
+  const cast = CASTING === 'random'
+    ? buildCast(randomCast(makeRng(400000 + run)), 'personal')
+    : buildCast(defaultSlots('daily'), 'daily');
   const rel = initialRelations(cast, rng);
   const d = new Director(cast, rel, rng, 9000 + run);
   const curve: Curve = new Map();
@@ -116,7 +119,7 @@ const topBond = (r: { curve: Curve }) =>
 const pct = (n: number) => `${(n / RUNS * 100).toFixed(0)}%`.padStart(6);
 const mean = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
 
-console.log(`\n  ${RUNS} runs x ${DAYS} days, smart assignment, ${PLAYER} player\n`);
+console.log(`\n  ${RUNS} runs x ${DAYS} days, smart assignment, ${PLAYER} player, ${CASTING} cast\n`);
 
 console.log('  TRIGGER RATE  (% of runs where some pair holds >= T for N consecutive days)');
 console.log('    T \\ N ' + WINDOWS.map(n => `${n}d`.padStart(6)).join(''));
@@ -132,7 +135,14 @@ console.log(`    top pair's share       ${(mean(warmShare) * 100).toFixed(0)}%  
 
 console.log('\n  THE LEDGER  (src/sim/bonds.ts, what procreation would read)');
 console.log(`    runs producing a settled couple   ${pct(settledRuns)}`);
-console.log(`    first settles on day              ${mean(firstSettledDay).toFixed(1)}`);
+const fs = [...firstSettledDay].sort((a, b) => a - b);
+const fq = (q: number) => fs.length ? fs[Math.floor(q * (fs.length - 1))] : NaN;
+console.log(`    settles on day                    min ${fq(0)}  p10 ${fq(0.1)}  median ${fq(0.5)}  p90 ${fq(0.9)}  max ${fq(1)}`);
+const buckets = [[2,3],[4,6],[7,10],[11,15],[16,22],[23,32],[33,45],[46,60]];
+const hist = buckets.map(([lo, hi]) =>
+  `${lo}-${hi}d ${String(fs.filter(d => d >= lo && d <= hi).length).padStart(3)}`);
+console.log(`    ${hist.join('  ')}`);
+console.log(`    never (in ${DAYS} days)            ${pct(RUNS - fs.length)}`);
 console.log(`    days with a settled couple        ${mean(settledDays).toFixed(1)} of 12`);
 console.log(`    runs with a break-up              ${pct(brokeRuns)}   (${(breakups / RUNS).toFixed(2)} per run)`);
 

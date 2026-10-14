@@ -100,6 +100,31 @@ export function spark(a: Core, b: Core): number {
 export const stagnation = (a: Core, b: Core): number =>
   Math.max(0, -(a.intensity + b.intensity) / 2);
 
+/** How fast a pair close the distance between them, whatever that distance
+ *  turns out to be.
+ *
+ *  Without this every romance on the island ran at the same speed: the best
+ *  pair climbed about five points a day and became a couple on day ten of
+ *  twelve, in nearly every seed. One tempo means one story.
+ *
+ *  Two loud people who want each other are a fortnight compressed into two
+ *  days. Two quiet ones are a slow burn you watch for a month and a half.
+ *  Both should be possible on the same island, and which one you have
+ *  should be readable off the roster before day one. */
+export const MIN_TEMPO = 0.18;
+export const MAX_TEMPO = 3.4;
+export function tempo(a: Core, b: Core): number {
+  const s = spark(a, b);
+  // Volume, not warmth: intensity is how loudly these two do anything.
+  const volume = Math.max(0, (a.intensity + b.intensity) / 2 + 0.5);
+  const drag = stagnation(a, b);
+  // Spark decides whether it happens and how hot it starts; volume decides
+  // how fast. Mixing the two gave every romance roughly one speed, because
+  // the pairs with chemistry were also the pairs with noise.
+  const raw = 0.25 + 0.45 * s + 2.20 * volume - 1.40 * drag;
+  return Math.max(MIN_TEMPO, Math.min(MAX_TEMPO, raw));
+}
+
 /** Grudges fade fast for the volatile and never for the loyal. */
 export const decayRate = (a: Axes): number => 0.9 - 0.55 * a.loyalty + 0.25 * a.volatility;
 

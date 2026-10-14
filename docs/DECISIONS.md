@@ -234,6 +234,45 @@ The system is healthy; the run is short. **Open:** either the run lengthens
 toward ~18-20 days, or the climb to SOULMATE has to be front-loaded, before
 children can have a childhood inside one island.
 
+## D24 — Chemistry sets the clock, not just the destination
+`tempo(a, b)` in traits.ts multiplies a pair's warm gain, and `initialRelations`
+gained a quartic spark term so a pair with real chemistry can start halfway
+there. Spark decides whether a romance happens and how hot it starts; volume
+(mean intensity) decides how fast. Mixing the two gave every romance one
+speed, because the pairs with chemistry were also the pairs with noise.
+
+Daily cast, 60 days: couples now settle anywhere from day 5 to day 37
+(median 12), against a near-deterministic day 10 before. Across random casts
+the fast end reaches day 3.
+
+**Not yet the asked-for 2 to 60.** Two separate blockers, neither of them the
+romance curve: the daily island is one fixed cast, so its arc can only ever be
+as wide as events make it; and the slow tail dies to D25 rather than arriving
+late. Softening the approach damping (exponent 1.6 -> 0.8) was tried and moves
+the distribution almost not at all while costing 6 points of depth gap.
+
+## D25 — The setup rules permit an island with no warm anchor
+`randomCast()` is new, because every balance figure in this project had been
+measured on the one hand-picked canonical six. Across random valid casts the
+engine degrades badly, and it is the cast rather than the run length:
+
+                    hostile pairs at end    depth gap
+      daily  12d            2.5                31
+      daily  60d            3.6                29
+      random 12d            4.5                18
+      random 60d            5.5                10
+
+Depth gap 10 is the shallow-feuds-everywhere failure of D17, which this
+project has now reverted once. `validateSetup` allows three Hostile plus
+three Crazy with nothing warm on the island, and such a cast has no mediator,
+no bonding, and nothing to concentrate a feud against.
+
+**Open:** either setup grows a "needs an anchor" rule (at least one villager
+above some warmth), or The Void constrains what it hands out, or both — a
+hard rule for adoption and a warning for a player picking their own. Until
+this is settled, no balance number measured on the daily cast should be
+assumed to hold for a personal island.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

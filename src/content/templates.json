@@ -1,18 +1,30 @@
 {
-  "_comment": "~400 of these is the target. Slots resolve against the Burn Book, which is what makes a line feel specific to one island. Curate by hand; the LLM drafts candidates offline.",
+  "_comment": "Receipt lines. One fires per evening report, quoting the Burn Book directly. The difference between 'is annoyed with you' and 'has not forgotten the kumquats on day 4' is the entire product, so these get a guaranteed slot. Slots: {A} the one who remembers, {B} the one they remember it about, {MEM} the thing, {DAY} when, {DAYS} how long ago.",
   "grudge": [
     "{A} has not forgotten {MEM} on day {DAY}, and will bring it up at every meal for the rest of time.",
     "{A} keeps a list. {B} is on it twice, both times for {MEM}.",
     "Nobody has mentioned {MEM} in {DAYS}, which is how you know {A} is still thinking about it.",
     "{A} brought up {MEM} again. Day {DAY}. {B} has stopped replying.",
-    "It has been {DAYS} and {A} can still tell you exactly what {B} did about {MEM}."
+    "It has been {DAYS} and {A} can still tell you exactly what {B} did about {MEM}.",
+    "{A} has started referring to {MEM} as 'the incident'.",
+    "{B} walked past. {A} said nothing, loudly.",
+    "{A} is being very normal about {MEM}, in the way that means the opposite.",
+    "Day {DAY} is apparently still happening, as far as {A} is concerned.",
+    "{A} told three people about {MEM} today. {B} was not one of them.",
+    "{A} and {B} managed a whole meal without saying {MEM}. Everyone noticed the effort.",
+    "Ask {A} about {MEM} and you will lose {DAYS} of your life.",
+    "{A} has forgiven {B} for {MEM}. {A} has not stopped mentioning it.",
+    "Somebody said the word 'kumquat' near {A} today and the temperature dropped.",
+    "{A} is keeping score. The score is {MEM}, since day {DAY}."
   ],
   "labour": [
-    "{A} says they are at their absolute limit and would like {B} to take the {PLACE} harvest as well as their own.",
-    "{A} has developed a condition that flares up exactly at harvest time."
+    "{A} says they are at their absolute limit and would like {B} to take the harvest as well.",
+    "{A} has developed a condition that flares up exactly at harvest time.",
+    "{A} is conserving energy for something unspecified."
   ],
   "vanity": [
-    "{A} needs twenty premium kumquats and half the good bamboo for a private cabana. For morale.",
-    "{A} has drawn plans. The plans require everyone else's rations."
+    "{A} needs twenty premium kumquats and half the good bamboo. For morale.",
+    "{A} has drawn plans. The plans require everyone else's rations.",
+    "{A} would like it on record that this is an investment in the island."
   ]
 }

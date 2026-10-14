@@ -29,6 +29,8 @@ const BOOK = threads as unknown as Record<string, Thread[]>;
 export interface ReportInput {
   summary: DaySummary;
   cast: Villager[];
+  /** Villagers not in camp. They do not speak in the evening group chat. */
+  away?: readonly VillagerId[];
   memories: readonly Memory[];
   /** The island seed, NOT an rng. Taking the seed makes it impossible to
    *  hand the report the simulation's stream by accident. */
@@ -67,7 +69,7 @@ export function buildReport(input: ReportInput): Message[] {
 
 type Choose = (key: string, n: number, rng: Rng) => number;
 
-function render({ summary, cast, memories, seed }: ReportInput, choose: Choose): Message[] {
+function render({ summary, cast, memories, seed, away = [] }: ReportInput, choose: Choose): Message[] {
   const rng = streamFor(seed, 'report', summary.day);
   const byId = new Map(cast.map(v => [v.id, v]));
   const out: Message[] = [];
@@ -81,9 +83,9 @@ function render({ summary, cast, memories, seed }: ReportInput, choose: Choose):
       continue;
     }
     const thread = variants[choose(ev.threadKey, variants.length, rng)]!;
-    const slots = roleSlots(ev, byId, cast, rng);
+    const slots = roleSlots(ev, byId, cast, rng, away);
     for (const [role, line] of thread) {
-      const speaker = resolveSpeaker(role, ev, byId, cast, rng);
+      const speaker = resolveSpeaker(role, ev, byId, cast, rng, away);
       if (!speaker) continue;
       out.push({ from: speaker.name, text: fill(line, slots, false), kind: 'say' });
     }
@@ -109,32 +111,41 @@ function render({ summary, cast, memories, seed }: ReportInput, choose: Choose):
 /** Slots available to every line in a thread: each role's name, plus the
  *  card's own extras (the remembered thing, the day it happened). */
 function roleSlots(
-  ev: DayEvent, byId: Map<VillagerId, Villager>, cast: Villager[], rng: Rng
+  ev: DayEvent, byId: Map<VillagerId, Villager>, cast: Villager[], rng: Rng,
+  away: readonly VillagerId[] = []
 ): Record<string, string> {
   const slots: Record<string, string> = { ...ev.slots };
   for (const [role, id] of Object.entries(ev.roles)) {
     const v = byId.get(id);
     if (v) slots[role.toUpperCase()] = v.name;
   }
-  const bystander = pickBystander(ev, cast, rng);
+  const bystander = pickBystander(ev, cast, rng, away);
   if (bystander) slots['OTHER'] = bystander.name;
   return slots;
 }
 
 function resolveSpeaker(
-  role: string, ev: DayEvent, byId: Map<VillagerId, Villager>, cast: Villager[], rng: Rng
+  role: string, ev: DayEvent, byId: Map<VillagerId, Villager>, cast: Villager[], rng: Rng,
+  away: readonly VillagerId[] = []
 ): Villager | undefined {
-  if (role === 'other') return pickBystander(ev, cast, rng);
+  if (role === 'other') return pickBystander(ev, cast, rng, away);
   const id = ev.roles[role];
   return id ? byId.get(id) : undefined;
 }
 
 /** Someone uninvolved chiming in is what makes a thread feel like a group
- *  rather than a scene between two people. */
-function pickBystander(ev: DayEvent, cast: Villager[], rng: Rng): Villager | undefined {
+ *  rather than a scene between two people.
+ *
+ *  Never somebody who is not there. A villager who has gone missing or
+ *  walked out of camp turning up in the evening group chat to comment on
+ *  the harvest is the single fastest way to break the fiction — and the
+ *  bystander is picked from the roster, so it would have happened to every
+ *  such arc on every day of it. */
+function pickBystander(ev: DayEvent, cast: Villager[], rng: Rng, away: readonly VillagerId[] = []): Villager | undefined {
   const involved = new Set(Object.values(ev.roles));
-  const rest = cast.filter(v => !involved.has(v.id));
-  return rest.length ? rest[Math.floor(rng() * rest.length)] : cast[0];
+  const here = cast.filter(v => !away.includes(v.id));
+  const rest = here.filter(v => !involved.has(v.id));
+  return rest.length ? rest[Math.floor(rng() * rest.length)] : here[0] ?? cast[0];
 }
 
 /** One line a day that quotes the Burn Book directly. The difference between

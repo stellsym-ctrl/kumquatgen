@@ -66,12 +66,14 @@ test('card weights never draw from the random stream', async () => {
   // the stream depend on how many generators happen to apply.
   const { GENERATORS } = await import('../src/sim/cards.ts');
   const { World } = await import('../src/sim/world.ts');
+  const { Threads } = await import('../src/sim/threads.ts');
   const cast = buildCast(defaultSlots('daily'), 'daily');
   const rel = new Relations();
   for (const a of cast) for (const b of cast) if (a !== b) rel.set(a.id, b.id, { affinity: -60, respect: 0 });
   let draws = 0;
   const ctx = {
-    day: 3, rng: () => { draws++; return 0.5; }, cast, rel, memories: [],
+    day: 3, rng: () => { draws++; return 0.5; }, cast, roster: cast, rel, memories: [],
+    threads: new Threads(), away: [],
     rations: 100, sickId: cast[0].id, world: new World(), recentCast: [],
     by: id => cast.find(v => v.id === id)
   };

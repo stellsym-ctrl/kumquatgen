@@ -40,6 +40,13 @@ test('one pair dominates a run rather than damage scattering', () => {
   assert.ok(mean > 0.25, `top pair holds only ${(mean * 100).toFixed(0)}% of pairings`);
 });
 
+// Cards that belong to a multi-day arc rather than to the daily rotation.
+// A disappearance should be the thing that happened on SOME islands, so a
+// floor on its share of the mix would be measuring the wrong property —
+// but a ceiling still applies, because an arc that crowds out the rotation
+// has stopped being an arc.
+const ARC_KINDS = new Set(['vanishing', 'missing']);
+
 test('concentrating pairs does not make one card kind dominate', () => {
   const totals = new Map();
   for (let seed = 0; seed < 120; seed++)
@@ -48,8 +55,13 @@ test('concentrating pairs does not make one card kind dominate', () => {
   for (const [k, n] of totals) {
     const pct = n / all;
     assert.ok(pct < 0.32, `${k} is ${(pct * 100).toFixed(0)}% of cards`);
+    if (ARC_KINDS.has(k)) continue;
     assert.ok(pct > 0.07, `${k} is only ${(pct * 100).toFixed(0)}% of cards`);
   }
+  // The rotation still has to be the bulk of what the player sees.
+  const arc = [...totals].filter(([k]) => ARC_KINDS.has(k))
+    .reduce((n, [, v]) => n + v, 0) / all;
+  assert.ok(arc < 0.15, `arc cards are ${(arc * 100).toFixed(0)}% of the mix`);
 });
 
 test('escalation applies only to real grievances and is capped', () => {

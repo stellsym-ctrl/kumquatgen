@@ -6,8 +6,8 @@ const chat = JSON.parse(readFileSync('src/content/chat.json', 'utf8'));
 const templates = JSON.parse(readFileSync('src/content/templates.json', 'utf8'));
 const keys = Object.keys(chat).filter(k => !k.startsWith('_'));
 
-const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject']);
-const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD']);
+const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser']);
+const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD','KEEN']);
 const GENDERED = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
 
 test('every chat thread uses known roles', () => {
@@ -23,6 +23,8 @@ const ROLES_BY_KIND = {
   grudge:    ['holder', 'about', 'other'],
   spectacle: ['show', 'other'],
   exposure:  ['teller', 'subject', 'other'],
+  vanishing: ['walker', 'other'],
+  missing:   ['lost', 'goer', 'refuser', 'other'],
   sickness:  ['sick', 'goer', 'refuser', 'other']
 };
 const MEMORY_SLOTS = ['MEM', 'DAY', 'DAYS'];
@@ -30,7 +32,8 @@ const MEMORY_SLOTS = ['MEM', 'DAY', 'DAYS'];
 // per kind rather than waved through globally, so a thread still cannot
 // reference a slot its own card never provides.
 const EXTRA_SLOTS_BY_KIND = {
-  spectacle: ['ODDS', 'CROWD']
+  spectacle: ['ODDS', 'CROWD'],
+  missing: ['DAYS', 'KEEN']
 };
 
 test('each thread only uses roles its card actually casts', () => {
@@ -46,7 +49,7 @@ test('each thread only uses roles its card actually casts', () => {
 // Cards that hand the report a remembered thing. `exposure` joined `grudge`
 // here: it is built FROM a ripe memory and sets MEM and DAY on the card, so
 // its threads can quote the Burn Book the same way.
-const MEMORY_CARDS = ['grudge.', 'exposure.'];
+const MEMORY_CARDS = ['grudge.', 'exposure.', 'missing.'];
 
 test('only memory cards reference a remembered thing', () => {
   for (const k of keys) {

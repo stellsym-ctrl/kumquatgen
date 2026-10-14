@@ -40,7 +40,7 @@ export const LAND_CAPACITY = 6;
  *  population. The exponent makes total output grow as population^0.5:
  *  eight villagers harvest about 15% more than six in total while eating a
  *  third more, which is a mixed blessing rather than a death sentence. */
-export const LAND_ELASTICITY = 1.0;
+export const LAND_ELASTICITY = 0.7;
 export const landFactor = (population: number): number =>
   Math.min(1, (LAND_CAPACITY / Math.max(1, population)) ** LAND_ELASTICITY);
 /** Rations a neutral villager at zero stress harvests on neutral ground. */

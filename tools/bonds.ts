@@ -8,6 +8,7 @@
  *  npm run bonds -- [runs] [days]
  */
 import { makeRng } from '../src/core/rng.ts';
+import { choose } from './player.ts';
 import { HOSTILE } from '../src/sim/relations.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
@@ -54,11 +55,7 @@ for (let run = 0; run < RUNS; run++) {
       const card = d.nextCard();
       // The skilled player from tools/economy.ts, so bonds and food are
       // measured under the same hand.
-      let opt;
-      if (PLAYER === 'random') opt = card.options[Math.floor(rng() * 2)]!;
-      else if (card.kind === 'sickness' || card.kind === 'mediation') opt = card.options[0]!;
-      else opt = card.options[0]!.rations >= card.options[1]!.rations
-        ? card.options[0]! : card.options[1]!;
+      const opt = choose(PLAYER === 'random' ? 'careless' : 'skilled', card, rng, d.state.rations);
       d.choose(card, opt.id);
     }
     // Peek at the warm inflow endDay is about to award.

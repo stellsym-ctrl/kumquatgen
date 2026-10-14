@@ -201,6 +201,14 @@ Two consequences to respect:
   number at any population: that is the test that it has not accidentally
   become a mechanic.
 
+- **One stand-in player, in `tools/player.ts`.** Copies of it drifted across
+  five harnesses and six tests: one never answered a crisis so its islands
+  died whatever the assignment, and another never gambled on a spectacle, so
+  survival had been measured by an easier hand than the social numbers.
+- **A card with an obvious best answer is not a card.** Check whether the
+  dominance is in the card or in the stand-in player before tuning either —
+  twice now it was the player.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

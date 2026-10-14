@@ -16,7 +16,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -78,7 +78,12 @@ export interface Card {
   roles: Record<string, VillagerId>;
   /** Extra slots the thread may use, beyond the roles. */
   slots?: Record<string, string>;
-  options: [Option, Option];
+  /** Two or three. Three exists because some decisions are about HOW MUCH,
+   *  not which of two things: sending nobody, sending whoever is willing, or
+   *  sending the whole island after a missing villager are three different
+   *  answers and the middle one is the interesting one. Anything beyond
+   *  three belongs on an allocation screen, not in a card. */
+  options: Option[];
 }
 
 export interface Ctx {
@@ -313,7 +318,10 @@ export const MEMORY_PHRASE: Record<string, string> = {
   exposed: 'what got said out loud',
   spared: 'what did not get said',
   stopped: 'being talked out of it',
-  applause: 'the attempt'
+  applause: 'the attempt',
+  rescue: 'who came looking',
+  nobodycame: 'the days nobody came',
+  called: 'that night in the trees'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -851,8 +859,184 @@ const exposure: Generator = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * The missing villager.
+ *
+ * The first arc in the game that spans days, and the first card with
+ * three options — because "any number of people can go and look" is a
+ * question of HOW MUCH, not which of two things, and the middle answer
+ * is the interesting one.
+ *
+ * Nothing announces the disappearance. The villager simply stops being
+ * in camp, the roster greys them out, and the morning assignment has an
+ * empty slot in it. A player who is not paying attention loses a day
+ * before the card fires, and that silence is most of the drama.
+ * ------------------------------------------------------------------ */
+
+/** Days unseen before the island notices. */
+const NOTICE_AFTER = 1;
+/** Days after noticing before being stuck becomes life-threatening. */
+const SEARCH_WINDOW = 2;
+
+/** Someone wanders off. Rare, and never while the island is already
+ *  dealing with a crisis — two emergencies at once is noise, not story. */
+const vanishing: Generator = {
+  kind: 'vanishing',
+  weight(c) {
+    if (c.sickId || c.threads.has('missing')) return 0;
+    if (c.cast.length < 4) return 0;
+    // Not in the first few days. Somebody walking off into the forest only
+    // means something once the island has relationships to walk away from,
+    // and an empty slot on the assignment screen only reads as wrong once
+    // the player has learned what the screen normally looks like.
+    if (c.day < 4) return 0;
+    // Low loyalty wanders; high attention does not wander quietly.
+    const drift = peak(c, v => (1 - v.axes.loyalty) / 2 - Math.max(0, v.axes.attention) * 0.5);
+    // Weight 2 against the other generators' 10-14 still fired in 82% of
+    // twenty-day runs, which makes a disappearance routine rather than an
+    // event. It should be the thing that happened on SOME islands.
+    return drift > 0.45 ? 0.7 : 0;
+  },
+  build(c) {
+    const walker = highest(c, v => (1 - v.axes.loyalty) / 2 - Math.max(0, v.axes.attention) * 0.5);
+    const other = c.cast.find(v => v !== walker) ?? walker;
+    return {
+      kind: 'vanishing',
+      kicker: 'The forest',
+      title: 'Nobody has seen them',
+      prompt: `${walker.name} went up past the ridge this morning and has not come back.`,
+      cast: [walker.id],
+      roles: { walker: walker.id, other: other.id },
+      options: [
+        {
+          id: 'wait',
+          label: 'They will turn up',
+          thread: [{ op: 'open', kind: 'missing', subject: walker.id, days: NOTICE_AFTER + SEARCH_WINDOW }],
+          effects: [], rations: 0, stress: [], memory: null,
+          outcome: `${walker.name} did not come back tonight.`
+        },
+        {
+          id: 'call',
+          label: 'Call for them now',
+          // Shouting into the trees costs an evening and almost never works,
+          // but it starts the clock a day earlier.
+          thread: [{ op: 'open', kind: 'missing', subject: walker.id, days: SEARCH_WINDOW, state: { called: true } }],
+          effects: c.cast.filter(v => v !== walker)
+            .map(v => ({ from: walker.id, to: v.id, affinity: 6, respect: 0 })),
+          rations: -2,
+          stress: [[other.id, 8]],
+          memory: null,
+          outcome: `They called until dark. ${walker.name} is still out there.`
+        }
+      ]
+    };
+  }
+};
+
+/** The decision. Three answers, and the middle one is the game. */
+const missing: Generator = {
+  kind: 'missing',
+  weight(c) {
+    const t = c.threads.active('missing')[0];
+    if (!t) return 0;
+    if (c.threads.age(t, c.day) < NOTICE_AFTER && !t.state.called) return 0;
+    // Outranks everything else: somebody is not here.
+    return 40;
+  },
+  build(c) {
+    const t = c.threads.active('missing')[0]!;
+    const lost = c.by(t.subject);
+    const here = c.cast;
+    const days = c.threads.age(t, c.day);
+    // The people who care are also the people who find them.
+    const keen = here.filter(v =>
+      c.rel.get(v.id, lost.id).affinity + v.axes.loyalty * 30 > 10);
+    // Per attempt, not cumulative. At 0.18 + 0.17 per searcher a party of
+    // four found them 86% of the time on the first try and 98% across the
+    // window, so the arc had no stakes at all: being lost was an
+    // inconvenience with a guaranteed happy ending.
+    const odds = (party: number) =>
+      Math.min(0.80, 0.12 + 0.08 * party + 0.03 * days);
+    const willingFound = c.rng() < odds(keen.length);
+    const allFound = c.rng() < odds(here.length);
+    const refusers = here.filter(v => !keen.includes(v));
+
+    const foundEffects = (party: Villager[]): Effect[] => party.flatMap(v => [
+      { from: lost.id, to: v.id, affinity: 24, respect: 12 },
+      { from: v.id, to: lost.id, affinity: 10, respect: 4 }
+    ]);
+
+    return {
+      kind: 'missing',
+      kicker: `The forest · day ${days + 1}`,
+      title: `${lost.name} is still gone`,
+      prompt: `${lost.name} has not been seen for ${plural(days + 1, 'day')}. ${keen.length
+        ? `${keen.map(v => v.name).join(', ')} would go and look.`
+        : 'Nobody has offered to go and look.'}`,
+      cast: [lost.id, ...(keen[0] ? [keen[0].id] : [])],
+      roles: {
+        lost: lost.id,
+        goer: (keen[0] ?? here[0]!).id,
+        refuser: (refusers[0] ?? here[here.length - 1]!).id
+      },
+      slots: { DAYS: plural(days + 1, 'day'), KEEN: String(keen.length) },
+      options: [
+        {
+          id: 'willing',
+          label: keen.length ? `Send ${plural(keen.length, 'searcher')}` : 'Send who you can',
+          threadKey: willingFound ? 'missing.willing.ok' : 'missing.willing.fail',
+          thread: willingFound ? [{ op: 'close', kind: 'missing', subject: lost.id }] : [],
+          acclaims: willingFound && keen[0] ? { subject: keen[0].id, severity: 0.8 } : null,
+          effects: willingFound ? foundEffects(keen) : [],
+          rations: 0,
+          offWork: keen.map(v => v.id),
+          stress: keen.map(v => [v.id, 12] as [VillagerId, number]),
+          alsoMemory: willingFound && keen[0]
+            ? { day: c.day, holder: lost.id, about: keen[0].id, kind: 'rescue', weight: 38 }
+            : null,
+          memory: !willingFound && refusers[0]
+            ? { day: c.day, holder: lost.id, about: refusers[0].id, kind: 'nobodycame', weight: -30 }
+            : null,
+          outcome: willingFound
+            ? `${keen.map(v => v.name).join(', ')} found ${lost.name} at the bottom of an embankment.`
+            : `They searched until dark and found nothing.`
+        },
+        {
+          id: 'everyone',
+          label: 'Everyone goes',
+          threadKey: allFound ? 'missing.everyone.ok' : 'missing.everyone.fail',
+          thread: allFound ? [{ op: 'close', kind: 'missing', subject: lost.id }] : [],
+          acclaims: null,
+          effects: allFound ? foundEffects(here) : [],
+          rations: 0,
+          // The whole island in the trees: no harvest at all today.
+          offWork: here.map(v => v.id),
+          stress: here.map(v => [v.id, 10] as [VillagerId, number]),
+          memory: null,
+          outcome: allFound
+            ? `The whole island went out. They brought ${lost.name} back on a stretcher of bamboo.`
+            : `The whole island searched and nothing was harvested. ${lost.name} is still out there.`
+        },
+        {
+          id: 'wait',
+          label: 'Nobody goes',
+          effects: here.map(v => ({ from: lost.id, to: v.id, affinity: -14, respect: -6 })),
+          rations: 0,
+          stress: [[lost.id, 16]],
+          memory: refusers[0] || here[0]
+            ? { day: c.day, holder: lost.id, about: (refusers[0] ?? here[0]!).id,
+                kind: 'nobodycame', weight: -34 }
+            : null,
+          outcome: `Nobody went. The harvest came in and ${lost.name} did not.`
+        }
+      ]
+    };
+  }
+};
+
 export const GENERATORS: Generator[] = [
-  labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure
+  labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
+  vanishing, missing
 ];
 
 export interface ForecastEntry {

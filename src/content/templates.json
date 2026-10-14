@@ -17,7 +17,9 @@
   "Somebody said the word 'kumquat' near {A} today and the temperature dropped.",
   "{A} is keeping score. The score is {MEM}, since day {DAY}.",
   "{A} has not been in a room with {B} since {MEM} without mentioning {MEM}.",
-  "{B} would like to move on from {MEM}. {A} would not."
+  "{B} would like to move on from {MEM}. {A} would not.",
+  "{A} spent {MEM} working out exactly who was not in the search party. {B} was not.",
+  "{A} has not raised {MEM} with {B} once, and has not let it go either."
  ],
  "labour": [
   "{A} says they are at their absolute limit and would like {B} to take the harvest as well.",
@@ -43,7 +45,9 @@
   "{A} will tell anyone who stands still long enough what {B} did about {MEM}.",
   "There is a version of this island where {B} did not step in over {MEM}. {A} has thought about it.",
   "{A} has decided {B} is one of the good ones. The evidence is {MEM}, day {DAY}.",
-  "Nobody made {B} do it. {A} has noticed that nobody made {B} do it."
+  "Nobody made {B} do it. {A} has noticed that nobody made {B} do it.",
+  "{A} has not stopped talking about who came looking. {B} came looking.",
+  "There is a version of {MEM} where nobody went. {A} thinks about it."
  ],
  "humiliation": [
   "{A} would quite like {B} to forget what happened on day {DAY}. {B} will not.",

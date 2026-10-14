@@ -7,6 +7,7 @@
  *  npm run standing -- [runs] [days] [cast]
  */
 import { makeRng } from '../src/core/rng.ts';
+import { skilled } from './player.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
 import { DISGRACED, DIMINISHED, WELL_LIKED, CHERISHED, bandOf } from '../src/sim/standing.ts';
@@ -64,13 +65,7 @@ for (let run = 0; run < RUNS; run++) {
       const c = d.nextCard();
       kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1);
       const before = cast.map(standing);
-      // A plausible skilled player: answer crises, mediate real feuds, take
-      // a gamble when the odds read well, otherwise protect the stockpile.
-      let o;
-      if (c.kind === 'sickness' || c.kind === 'mediation') o = c.options[0]!;
-      else if (c.kind === 'spectacle')
-        o = Number((c.slots?.ODDS ?? '0%').replace('%', '')) >= 55 ? c.options[0]! : c.options[1]!;
-      else o = c.options[0]!.rations >= c.options[1]!.rations ? c.options[0]! : c.options[1]!;
+      const o = skilled(c, d.state.rations);
       d.choose(c, o.id);
       const after = cast.map(standing);
       cards++;

@@ -1,0 +1,51 @@
+/** Stand-in players for the harnesses and the tests.
+ *
+ *  One definition, imported everywhere. This used to be copy-pasted into
+ *  five harnesses and six test files, and it drifted: the sectors test ran a
+ *  player who never answered a crisis, so every island died of neglect
+ *  whatever the assignment and the test measured nothing while passing.
+ *
+ *  Card options went from a fixed pair to two-or-three, which is also why
+ *  these have to stop indexing `options[1]` by hand.
+ */
+import type { Card, Option } from '../src/sim/cards.ts';
+import type { Rng } from '../src/core/rng.ts';
+
+export type Policy = 'skilled' | 'careless' | 'kind' | 'harsh';
+
+const byRations = (card: Card): Option =>
+  card.options.reduce((best, o) => (o.rations > best.rations ? o : best), card.options[0]!);
+
+/** A plausible good player: answer every crisis, mediate a real feud, take a
+ *  gamble when the odds read well, otherwise protect the stockpile. */
+export function skilled(card: Card, rations = 90): Option {
+  if (card.kind === 'sickness' || card.kind === 'mediation')
+    return card.options[0]!;
+  // A search party is an allocation, so the answer depends on the
+  // stockpile. Hardcoding the first option here made the card look like a
+  // dominated choice when the dominance was in the stand-in player.
+  if (card.kind === 'missing') {
+    const [willing, everyone, wait] = card.options as [Option, Option, Option];
+    if (rations < 25) return wait;
+    return rations > 70 ? everyone : willing;
+  }
+  if (card.kind === 'spectacle')
+    return Number((card.slots?.ODDS ?? '0%').replace('%', '')) >= 55
+      ? card.options[0]! : card.options[1]!;
+  return byRations(card);
+}
+
+export const careless = (card: Card, rng: Rng): Option =>
+  card.options[Math.floor(rng() * card.options.length)]!;
+
+/** Always the gentlest option, and always the first — which is not the same
+ *  thing, but it is what "kind" meant before options could number three. */
+export const kind = (card: Card): Option => card.options[0]!;
+export const harsh = (card: Card): Option => card.options[card.options.length - 1]!;
+
+export function choose(policy: Policy, card: Card, rng: Rng, rations?: number): Option {
+  if (policy === 'skilled') return skilled(card, rations);
+  if (policy === 'careless') return careless(card, rng);
+  if (policy === 'kind') return kind(card);
+  return harsh(card);
+}

@@ -236,7 +236,7 @@ export class Director {
   }
 
   choose(card: Card, optionId: string): DayEvent {
-    const opt = card.options.find(o => o.id === optionId) ?? card.options[0];
+    const opt = card.options.find(o => o.id === optionId) ?? card.options[0]!;
     this.apply(opt);
     // Keep roughly two cards' worth of casting history.
     this.recentCast = [...card.cast, ...this.recentCast].slice(0, 8);
@@ -424,6 +424,28 @@ export class Director {
         this.rel.nudge(e.witness, e.subject, 0, e.gain);
     }
 
+    // A clock running out is a beat, so the director decides what it costs.
+    // Nobody found them in time: being stuck at the bottom of an embankment
+    // stops being an inconvenience.
+    const expired = this.threads.tick(s.day);
+    for (const t of expired) {
+      if (t.kind !== 'missing' || t.state.hurt) continue;
+      this.threads.apply([{ op: 'set', kind: 'missing', subject: t.subject, key: 'hurt', value: true }], s.day);
+      const v = this.by(t.subject);
+      v.stress = Math.min(100, v.stress + 40);
+      // They come back into camp, badly hurt, and the illness clock starts.
+      this.threads.apply([{ op: 'close', kind: 'missing', subject: t.subject }], s.day);
+      if (!s.sickId) { s.sickId = t.subject; s.sickDays = 0; }
+      // And they know exactly who did not come.
+      for (const o of this.cast) {
+        if (o.id === t.subject) continue;
+        refresh(this.memories,
+          { day: s.day, holder: t.subject, about: o.id, kind: 'nobodycame',
+            weight: -26, decay: decayRate(v.axes) }, 34);
+        this.rel.nudge(t.subject, o.id, -18, -8);
+      }
+    }
+
     this.offWork.clear();
     // After every affinity change today, so a bond's start date is the day
     // the island could first see it.
@@ -469,7 +491,7 @@ export class Director {
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
       threads: this.threads.active(),
-      expiredThreads: this.threads.tick(s.day),
+      expiredThreads: expired,
       bonds: this.bonds.all(),
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,

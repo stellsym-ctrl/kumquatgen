@@ -1,6 +1,7 @@
 /** Economy instrument. Runs many seeds and reports where the food goes.
  *  npx tsx tools/economy.ts [runs] [days] */
 import { makeRng } from '../src/core/rng.ts';
+import { choose } from './player.ts';
 
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
@@ -35,18 +36,9 @@ for (const strategy of strategies) {
       d.autoAssign(POLICY);
       while (!d.dayComplete) {
         const card = d.nextCard();
-        let opt;
-        if (strategy === 'kind') opt = card.options[0];
-        else if (strategy === 'harsh') opt = card.options[1];
-        else if (strategy === 'random') opt = card.options[Math.floor(rng() * 2)]!;
-        else {
-          // A plausible skilled player: always answer a crisis, mediate a real
-          // feud, otherwise protect the stockpile.
-          if (card.kind === 'sickness') opt = card.options[0];
-          else if (card.kind === 'mediation') opt = card.options[0];
-          else opt = card.options[0].rations >= card.options[1].rations
-            ? card.options[0] : card.options[1];
-        }
+        const opt = choose(
+          strategy === 'random' ? 'careless' : strategy === 'smart' ? 'skilled' : strategy,
+          card, rng, d.state.rations);
         const rec = byKind.get(card.kind) ?? { n: 0, sum: 0 };
         rec.n++; rec.sum += opt.rations;
         byKind.set(card.kind, rec);

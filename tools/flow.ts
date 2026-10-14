@@ -11,6 +11,7 @@
  *  npm run flow -- [days] [channel]
  */
 import { makeRng } from '../src/core/rng.ts';
+import { skilled } from './player.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
 const DAYS = Number(process.argv[2] ?? 20);
@@ -30,9 +31,7 @@ for (let run = 0; run < 150; run++) {
     const b0 = snap();
     while (!d.dayComplete) {
       const c = d.nextCard();
-      const o = (c.kind === 'sickness' || c.kind === 'mediation') ? c.options[0]!
-        : c.kind === 'spectacle' ? (Number((c.slots?.ODDS??'0%').replace('%','')) >= 55 ? c.options[0]! : c.options[1]!)
-        : c.options[0]!.rations >= c.options[1]!.rations ? c.options[0]! : c.options[1]!;
+      const o = skilled(c, d.state.rations);
       d.choose(c, o.id);
     }
     const s = d.endDay();

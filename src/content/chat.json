@@ -1701,5 +1701,547 @@
     "yes"
    ]
   ]
+ ],
+ "vanishing.wait": [
+  [
+   [
+    "other",
+    "has anyone seen {WALKER}"
+   ],
+   [
+    "walker",
+    ""
+   ],
+   [
+    "other",
+    "right"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{WALKER} said they were going up past the ridge"
+   ],
+   [
+    "other",
+    "that was this morning"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they do this"
+   ],
+   [
+    "other",
+    "they have never done this"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we are not worried yet"
+   ],
+   [
+    "other",
+    "nobody said we were worried"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i counted at dinner"
+   ],
+   [
+    "other",
+    "and?"
+   ],
+   [
+    "other",
+    "five"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the ridge path is fine in daylight"
+   ],
+   [
+    "other",
+    "it is not daylight"
+   ]
+  ]
+ ],
+ "vanishing.call": [
+  [
+   [
+    "other",
+    "{WALKER}!"
+   ],
+   [
+    "other",
+    "{WALKER}!!"
+   ],
+   [
+    "other",
+    "stop shouting, they will hear us or they will not"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we did everything you could do from here"
+   ],
+   [
+    "other",
+    "we stood at the treeline and yelled"
+   ]
+  ],
+  [
+   [
+    "other",
+    "nothing"
+   ],
+   [
+    "other",
+    "not even birds"
+   ]
+  ],
+  [
+   [
+    "other",
+    "my throat hurts"
+   ],
+   [
+    "other",
+    "so does mine"
+   ],
+   [
+    "other",
+    "so does {WALKER}'s, probably"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they would have answered"
+   ],
+   [
+    "other",
+    "if they could"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we go properly tomorrow"
+   ],
+   [
+    "other",
+    "yes"
+   ]
+  ]
+ ],
+ "missing.willing.ok": [
+  [
+   [
+    "goer",
+    "found them. bottom of an embankment, {DAYS}."
+   ],
+   [
+    "lost",
+    "i heard you the first night"
+   ],
+   [
+    "goer",
+    "we could not get down"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "{KEEN} of you came"
+   ],
+   [
+    "goer",
+    "obviously"
+   ],
+   [
+    "lost",
+    "it is not obvious"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "do not go up there again"
+   ],
+   [
+    "lost",
+    "i will not"
+   ],
+   [
+    "goer",
+    "you will"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "i counted the days"
+   ],
+   [
+    "refuser",
+    "we all did"
+   ],
+   [
+    "lost",
+    "did you"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "they had made a shelter out of two branches"
+   ],
+   [
+    "lost",
+    "it was a good shelter"
+   ],
+   [
+    "goer",
+    "it was two branches"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "thank you"
+   ],
+   [
+    "goer",
+    "do not"
+   ],
+   [
+    "lost",
+    "i am going to, repeatedly"
+   ]
+  ]
+ ],
+ "missing.willing.fail": [
+  [
+   [
+    "goer",
+    "we were in the right valley. i know we were."
+   ],
+   [
+    "refuser",
+    "then where"
+   ],
+   [
+    "goer",
+    "i do not know"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "we called until dark"
+   ],
+   [
+    "refuser",
+    "and"
+   ],
+   [
+    "goer",
+    "and we came back"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "so that is a day of nothing"
+   ],
+   [
+    "goer",
+    "that is a day of looking"
+   ],
+   [
+    "refuser",
+    "same thing by dinner"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "tomorrow we go further up"
+   ],
+   [
+    "refuser",
+    "tomorrow we harvest"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "i found a sandal"
+   ],
+   [
+    "refuser",
+    "whose"
+   ],
+   [
+    "goer",
+    "theirs"
+   ],
+   [
+    "refuser",
+    "oh"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "nobody say anything"
+   ],
+   [
+    "refuser",
+    "i was not going to"
+   ]
+  ]
+ ],
+ "missing.everyone.ok": [
+  [
+   [
+    "goer",
+    "everybody out, nobody harvesting, and we found them"
+   ],
+   [
+    "lost",
+    "i would have preferred faster"
+   ],
+   [
+    "goer",
+    "i would have preferred you stayed in camp"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "the whole island came"
+   ],
+   [
+    "other",
+    "the whole island came"
+   ],
+   [
+    "lost",
+    "for me"
+   ]
+  ],
+  [
+   [
+    "other",
+    "carry the left side"
+   ],
+   [
+    "goer",
+    "i have the left side"
+   ],
+   [
+    "other",
+    "carry it better"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "i could hear you all arguing from up there"
+   ],
+   [
+    "other",
+    "that was the search"
+   ],
+   [
+    "lost",
+    "i know. it was a comfort."
+   ]
+  ],
+  [
+   [
+    "goer",
+    "nothing was picked today"
+   ],
+   [
+    "other",
+    "no"
+   ],
+   [
+    "goer",
+    "worth it"
+   ],
+   [
+    "other",
+    "obviously"
+   ]
+  ],
+  [
+   [
+    "lost",
+    "i did not think anyone would come"
+   ],
+   [
+    "other",
+    "we know"
+   ],
+   [
+    "lost",
+    "yes. everyone knows now."
+   ]
+  ]
+ ],
+ "missing.everyone.fail": [
+  [
+   [
+    "other",
+    "every one of us. all day. nothing."
+   ],
+   [
+    "goer",
+    "the forest is bigger than the island"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "no harvest, no {LOST}"
+   ],
+   [
+    "other",
+    "do not put it like that"
+   ],
+   [
+    "goer",
+    "it is how it is"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we should have gone on the first day"
+   ],
+   [
+    "goer",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "other",
+    "how much is left in the stockpile"
+   ],
+   [
+    "goer",
+    "do not ask that tonight"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "we go again at first light"
+   ],
+   [
+    "other",
+    "with what strength"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{DAYS}"
+   ],
+   [
+    "goer",
+    "i can count"
+   ]
+  ]
+ ],
+ "missing.wait": [
+  [
+   [
+    "refuser",
+    "the harvest does not wait"
+   ],
+   [
+    "other",
+    "neither does {LOST}"
+   ],
+   [
+    "refuser",
+    "that is not the same"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so we are just working"
+   ],
+   [
+    "refuser",
+    "we are just working"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "they went up there on their own"
+   ],
+   [
+    "other",
+    "they did"
+   ],
+   [
+    "refuser",
+    "well then"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i kept looking at the treeline"
+   ],
+   [
+    "refuser",
+    "everybody did"
+   ],
+   [
+    "other",
+    "and we all kept picking"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "somebody say it is the right call"
+   ],
+   [
+    "other",
+    ""
+   ],
+   [
+    "refuser",
+    "right"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{DAYS} now"
+   ],
+   [
+    "refuser",
+    "i am aware of the number"
+   ]
+  ]
  ]
 }

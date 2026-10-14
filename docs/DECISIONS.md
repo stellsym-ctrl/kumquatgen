@@ -787,6 +787,52 @@ couples 50%, cherished 20%, disgraced 52%, hostile pairs 4.5 — every number
 identical to before the primitive existed. That is the test that it has not
 quietly become a mechanic.
 
+## D43 — The missing villager, and three gates that all failed first time
+The first arc that spans days, and the first card with three options,
+because "any number of people can go and look" is a question of how much
+rather than which of two things. Nothing announces the disappearance: the
+villager simply stops being in camp and the morning assignment has an empty
+slot in it. A player who is not paying attention loses a day before the card
+fires, and that silence is most of the drama.
+
+`Card.options` went from `[Option, Option]` to `Option[]`. That touched 42
+sites, almost all of them copies of the same rations-maximising stand-in
+player — so they became one shared `tools/player.ts`. **Unifying them
+revealed the figures had been taken under three different players:**
+`economy.ts`'s "smart" never gambled on a spectacle while `bonds.ts` and
+`standing.ts` did, so every survival number in the project had been measured
+by an easier hand than every social number. The retuned honest figures are
+below.
+
+All three gates in the map failed on the first measurement, which is why
+they existed:
+
+      fires in 82% of runs          (target 35-60) — routine, not an event
+      found in time 98%             — no stakes, a guaranteed happy ending
+      skilled player picks one
+        option 100% of the time     — the dominated-choice bug again
+
+The third was my stand-in player, not the card: `skilled()` hardcoded the
+first option for this kind. A search party is an allocation, so the answer
+depends on the stockpile, and once it did the spread came out
+everyone 86% / willing 12% / wait 2%.
+
+The second was a measurement bug on top of a balance one. The odds were far
+too generous, but the instrument also counted a TIMED-OUT arc as a rescue,
+because the director closes the thread when the deadline expires. The expiry
+list is the only honest signal.
+
+After: fires 36%, found in time 74% skilled against 52% careless, nobody
+arrives in time 22% against 53%. Playing badly gets people hurt, which is
+the point.
+
+      survival, 20 days:  n4 45%  n6 67%  n8 59%
+      arc cards' share of the mix:  3%
+
+And a fiction bug the arc exposed: the evening report draws its bystander
+from the roster, so a missing villager would have chatted about the harvest
+on every day of every such arc. There is a test for it now.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

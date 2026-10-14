@@ -2,6 +2,7 @@
  *  whether feuds deepen or merely scatter.
  *  npx: npm run concentration -- [runs] [days] */
 import { makeRng, range } from '../src/core/rng.ts';
+import { careless } from './player.ts';
 import { HOSTILE } from '../src/sim/relations.ts';
 import { initialRelations } from '../src/sim/setup.ts';
 import { Director } from '../src/sim/director.ts';
@@ -44,7 +45,7 @@ for (let run = 0; run < RUNS; run++) {
       const ids = [...new Set(Object.entries(c.roles)
         .filter(([r]) => r !== 'other').map(([, id]) => id))].sort();
       if (ids.length === 2) pairs.set(ids.join('|'), (pairs.get(ids.join('|')) ?? 0) + 1);
-      d.choose(c, c.options[Math.floor(rng() * 2)]!.id);
+      d.choose(c, careless(c, rng).id);
     }
     const s = d.endDay();
     let worst = 0;

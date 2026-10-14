@@ -141,3 +141,30 @@ test('somebody who walked out stops eating the stockpile', () => {
   assert.equal(d3.endDay().production.consumed, before,
     'a missing villager should still be counted at mealtimes');
 });
+
+test('somebody who is not in camp does not speak in the evening group chat', async () => {
+  // The bystander is drawn from the roster, so a missing villager chatting
+  // about the harvest would have happened on every day of every such arc.
+  // It is the fastest way to break the fiction the whole game runs on.
+  const { buildReport } = await import('../src/sim/report.ts');
+  const c = cast();
+  const rng = makeRng(404);
+  const rel = initialRelations(c, rng);
+  const d = new Director(c, rel, rng, 404);
+  const gone = c[2].id;
+  d.threads.apply([{ op: 'open', kind: 'missing', subject: gone, days: 4 }], 1);
+
+  for (let day = 0; day < 6; day++) {
+    d.autoAssign('smart');
+    while (!d.dayComplete) { const k = d.nextCard(); d.choose(k, k.options[0].id); }
+    const s = d.endDay();
+    const lines = buildReport({ summary: s, cast: c, memories: d.burnBook, seed: 404, away: d.away });
+    const absent = d.away;
+    for (const m of lines) {
+      if (!m.from) continue;
+      assert.ok(!absent.includes(m.from),
+        `${m.from} spoke on day ${s.day} while not in camp`);
+    }
+    if (s.gameOver) break;
+  }
+});

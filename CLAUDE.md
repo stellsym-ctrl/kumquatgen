@@ -193,6 +193,15 @@ Two consequences to respect:
   lineage, the arcs). Filtering inside the casting selectors alone was not
   enough: generators build supporting casts straight off the list, and an
   absent villager still appeared in 12 of 40 cards.
+- **A damping window and a presentation window are different windows.**
+  Card repetition was damped by 0.3 two cards back, which is right across
+  days — a grudge should be able to resurface the day after next — but a
+  day is three cards the player reads together, and 7.6% of them served
+  the same kind twice. The sickness card is titled "<name> is sick"
+  whatever the state behind it, so the identical headline appeared twice
+  in one evening. Tune a repetition rule against the span the player
+  perceives as one unit, not the span the state machine uses.
+
 - **A filter has to sit where the data is read, not where it is used.**
   Twice now a villager who should have been uncastable was cast anyway:
   once absent, once four days old. Both times the exclusion lived in the

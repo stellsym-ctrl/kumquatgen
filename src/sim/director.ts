@@ -334,7 +334,15 @@ export class Director {
    *  Repetition is what makes a systemic game feel small. */
   nextCard(): Card {
     const c = this.ctx();
-    const pool = GENERATORS
+    // Already played today. The two-back damping is 0.3 rather than 0, which
+    // is right ACROSS days — a grudge should be able to resurface the day
+    // after next — but a day is three cards shown together, and 7.6% of them
+    // were serving the same kind twice. The sickness card is titled
+    // "<name> is sick" whatever the state behind it, so the player read the
+    // identical headline twice in one evening and the game looked broken.
+    const today = this.state.log.map(e => e.kind);
+
+    const weigh = (excludeToday: boolean) => GENERATORS
       .map(gen => {
         let w = gen.weight(c);
         // The card just played cannot play again; the one before it is damped.
@@ -342,9 +350,16 @@ export class Director {
         else if (this.recent.includes(gen.kind)) w *= 0.3;
         // A crisis outranks the damping, but still cannot play twice running.
         if (gen.kind === 'sickness' && gen.kind !== this.recent[0]) w = gen.weight(c);
+        // ...and not even a crisis gets to be today's headline twice.
+        if (excludeToday && today.includes(gen.kind)) w = 0;
         return { gen, w };
       })
       .filter(x => x.w > 0);
+
+    // Soft, not hard: on a quiet island only a handful of generators have any
+    // weight at all, and an empty pool here would throw rather than repeat.
+    const pool = weigh(true).length ? weigh(true) : weigh(false);
+
     const total = pool.reduce((n, x) => n + x.w, 0);
     let roll = this.rng() * total;
     const chosen = pool.find(x => (roll -= x.w) <= 0) ?? pool[0]!;

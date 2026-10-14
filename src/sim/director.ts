@@ -39,6 +39,38 @@ export const DEATH_CLOCK = 7;
 /** Memory weight at which an edge stops drifting back toward neutral
  *  entirely. Below it, the ledger only slows the fade. */
 export const MEMORY_GRIP = 18;
+
+/* Escalation window. Depth runs 0 at -25 to 0.75 at the clamp. */
+/** Peak multiplier at the worst of it. */
+export const ESCALATION_MAX = 0.6;
+/** Depth at which escalation reaches full strength (~-60). */
+export const ESCALATION_PEAK = 0.35;
+/** Depth past which it starts fading (~-70). */
+export const ESCALATION_SPEND = 0.45;
+/** How much further depth it takes to fade away entirely. */
+export const ESCALATION_TAPER = 0.3;
+/** What a grievance is worth against a relationship that is already gone. */
+export const ESCALATION_ABSORB = 0.25;
+
+/** The most one event may move one edge.
+ *
+ *  No single thing that happens on this island ends a relationship outright.
+ *  The Burn Book, escalation and drift are the machinery by which a
+ *  friendship dies over days, and that machinery was being bypassed: a
+ *  failed medicine trek lands -45 on every refuser, escalation amplified it
+ *  to -72, and an edge sitting at -40 went to -97 in one tap — three
+ *  quarters of the negative scale in a single step.
+ *
+ *  Three structural fixes to the SHAPE of the decline (an escalation window,
+ *  a chafe floor, a tapered casting selector) all measured as exactly zero,
+ *  because they were adjusting the slope of a hill that was being jumped in
+ *  one leap. A cap on the step is what the floor pile-up needed.
+ *
+ *  Negatives only. The warm channel already has its own brakes — a soft
+ *  ceiling at TEAMWORK_CEILING and a diminishing approach curve — so
+ *  capping gains as well just throttled the trek's gratitude, which is
+ *  what bonding runs on, and settled couples fell from 31% of runs to 22%. */
+export const MAX_EFFECT_STEP = 26;
 export const STARTING_RATIONS = 90;
 
 export interface DayEvent {
@@ -214,13 +246,35 @@ export class Director {
     // pair just makes the whole island decay at once, which produces four
     // shallow feuds instead of one deep one.
     if (current > Director.ESCALATION_FLOOR) return delta;
-    return delta * Math.min(1.6, 1 + (-current - 25) / 100);
+    // A WINDOW, not a ramp. Escalation used to climb all the way to the
+    // clamp, which is a second accelerator pointed at the floor: over twenty
+    // days 18% of all pairs ended jammed between -100 and -80, five of them
+    // at once, and the depth gap between the worst pair and the third-worst
+    // collapsed to 15. That reads as a uniformly hostile island rather than
+    // as one feud.
+    //
+    // It now peaks around -60 and fades after. A relationship at -85 has
+    // nothing left to lose, so a fresh grievance lands LESS hard, not more.
+    // The story is in the fall, not in the basement.
+    const depth = (-current - 25) / 100;              // 0 at -25, 0.75 at -100
+    const ramp = Math.min(1, depth / ESCALATION_PEAK);
+    const spent = Math.min(1, Math.max(0, (depth - ESCALATION_SPEND) / ESCALATION_TAPER));
+    // Past the taper it drops BELOW 1: you cannot take what is not there.
+    // This is the law the floor pile-up actually needed. The biggest blow in
+    // the game is a failed medicine trek, which lands -45 on every refuser —
+    // and a refuser is by definition somebody who already hates the patient,
+    // so the largest effect in the game was systematically aimed at the
+    // deadest edges, at -1.07 affinity per edge-day. Tapering the selector
+    // did nothing because the selector was never choosing them.
+    return delta * ((1 + ESCALATION_MAX * ramp) * (1 - spent) + ESCALATION_ABSORB * spent);
   }
 
   private apply(o: Option): void {
     for (const e of o.effects) {
       const current = this.rel.get(e.from, e.to).affinity;
-      this.rel.nudge(e.from, e.to, Director.escalate(current, e.affinity), e.respect);
+      const scaled = Director.escalate(current, e.affinity);
+      const capped = scaled < 0 ? Math.max(scaled, -MAX_EFFECT_STEP) : scaled;
+      this.rel.nudge(e.from, e.to, capped, e.respect);
     }
     this.state.rations = Math.max(0, this.state.rations + o.rations);
     for (const [id, amount] of o.stress) {

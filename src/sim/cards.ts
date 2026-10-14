@@ -166,6 +166,13 @@ const highest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
 
 /** How tangled up two villagers already are: shared memories, and how far
  *  their mutual affinity has fallen. 0 = strangers, 1 = a running feud. */
+/** Ramps to 1 by `peak`, holds, then fades to 0 by `spent + taper`. */
+function window(x: number, peak: number, spent: number, taper: number): number {
+  const up = Math.min(1, Math.max(0, x) / peak);
+  const down = Math.max(0, (x - spent) / taper);
+  return up * (1 - Math.min(1, down));
+}
+
 export function entanglement(c: Ctx, a: Villager, b: Villager): number {
   const shared = c.memories.filter(m =>
     (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id)).length;
@@ -178,8 +185,19 @@ export function entanglement(c: Ctx, a: Villager, b: Villager): number {
   // and nothing could ever go wrong between them. Warmth has to be a
   // little stronger than resentment to pull as hard — this is still a
   // game about people falling out.
+  // Both ends taper. A pair at -90 has no story left in them: there is
+  // nothing to repair, nothing to escalate, and nobody is surprised. But
+  // this used to saturate at -60 and stay maxed all the way to the clamp,
+  // so the island's deadest pair was permanently its most castable one and
+  // cards kept hammering it at -0.79 affinity per edge-day. Over twenty
+  // days that is what filled the floor: a fifth of all pairs ending between
+  // -100 and -80, five at once, depth gap collapsed to 15.
+  //
+  // Past the point of no return, the game should look elsewhere for a
+  // story. That is what leaves room for a second feud to be distinct from
+  // the first instead of joining it at the bottom.
   const byAffinity = mutual < 0
-    ? Math.min(1, -mutual / 60)
+    ? window(-mutual, 60, 78, 24)
     : Math.min(1, mutual / 85);
   return Math.min(1, 0.55 * byMemory + 0.7 * byAffinity);
 }

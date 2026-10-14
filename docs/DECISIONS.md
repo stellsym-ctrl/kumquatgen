@@ -494,8 +494,8 @@ separate properly again (smart 66%, greedy 57%, spread 48%). At twelve the
 rebalanced economy is a cakewalk for every policy — 96/96/94 — so the sectors
 test now runs at twenty, and so do the harness defaults.
 
-## D35 — The twenty-day island goes to mush, and it is structural
-Open, and the next thing to fix. After D34:
+## D35 — The twenty-day island goes to mush. Partly fixed; still open.
+After D34:
 
       hostile pairs at end    5.2   (want 2.5-3.5)
       depth gap               15    (want >= 25)
@@ -519,6 +519,116 @@ channel needs the same bounds the warm one has — a floor under chafe the way
 villager's grievances can occupy. **Measure before building, and note that
 D25 is the same finding from the other direction** — random casts hit this at
 twelve days, the canonical cast hits it at twenty.
+
+## D36 — Population goes to eight; the story threads are the next content
+Decided up front so the refactors happen once.
+
+**Up to eight villagers.** Seclusion and the arriving newcomer change the
+population mid-run, and six is load-bearing in four places: six villagers
+over five sectors is *the* arithmetic that forces co-location (CLAUDE.md
+rule), the ledger is sized against thirty directed edges, standing is a mean
+over exactly five others with RECENTRE assuming it, and validateSetup's
+quadrant caps assume six slots. Eight leaves room for children in Part C
+without doing this twice.
+
+**Four story threads**, in build order: the missing villager (smallest,
+cleanest, proves the primitive), seclusion, the newcomer and the return vote,
+then the knife. They need a new primitive first — `src/sim/threads.ts`,
+an arc ledger — because every card in the game so far resolves in a single
+tap and three of these four are multi-day arcs with persistent state and a
+pending resolution. It has to live in the deterministic state, not the UI,
+or `?capture` and the daily seed cannot replay a story.
+
+**Seclusion cannot fire before day 6**, and only when the trigger genuinely
+holds: standing below DIMINISHED (they left because the island turned on
+them) or at CHERISHED with high attention (they left because they think they
+are above it). Same mechanic, opposite causes, and the island reads the two
+completely differently. There has to be a relationship worth leaving before
+leaving means anything.
+
+## D37 — The knife: near-miss by default, lethal at the extreme
+A concealed knife resolves as a confrontation and an injury — the aggressor
+is disgraced beyond recovery and the group exiles them — EXCEPT when
+hostility between the two is extreme, where it lands and the villager dies,
+ending the run.
+
+Chosen over always-near-miss so the game is neither too easy nor
+predictable, and over always-lethal because a death ends the story while an
+injury leaves two living villagers, one permanently disgraced, a group that
+has to decide what to do about it, and an exile that means something.
+
+Fair rather than cheap because the trigger is state the player is already
+shown: the Burn Book names the pair and the number. The threat is legible.
+
+On ad funding, which is what the decision turned on: AdMob puts violence
+under its shocking-content restriction but gives gameplay imagery an
+explicit exception — it only counts as violent if it depicts torture, sexual
+violence, violence against minors, violence against prominent real people,
+or violence against groups targeted by systemic discrimination. A stylized
+2D stabbing is none of those, so ad eligibility is likely unaffected. IARC
+maps this to T/12+ rather than M/16+, and the game already has starvation
+and death-by-illness as its two lose states, so the rating line is mostly
+already crossed. The binding constraint is on the ART, not the mechanic:
+rendering blood crosses into graphic and genuinely costs inventory.
+
+**The lethal threshold must be calibrated after D35, not before.** D35-A
+makes the approach to the affinity floor taper, so pairs below -90 get
+rarer; a bar set against today's distribution — where 18% of pairs jam
+between -100 and -80 — would fire constantly now and never afterwards.
+
+## D38 — No single event ends a relationship, and three fixes that measured zero
+The D35 map named three causes. Measuring each in turn, all three were wrong,
+and the record of that is worth more than the fix.
+
+**The escalation ramp.** Mapped as the cause: escalation climbed monotonically
+to the clamp, a second accelerator pointed at the floor. Rebuilt as a window
+peaking at -60 and tapering after. Measured change: 18% of pairs at the floor
+became 20%. None.
+
+**A floor under chafe.** Mapped as the mirror of TEAMWORK_CEILING. Measured
+chafe's contribution to edges already below -60 first: **exactly 0.00 per
+edge-day**, because smart assignment already keeps hostile pairs off the same
+sector. The fix was never built; there was nothing to fix.
+
+**The casting selector.** `entanglement()` saturated at -60 and stayed maxed
+to the clamp, so the island's deadest pair was permanently its most castable.
+Tapered it past the point of no return. Measured change: none. The selector
+was never the thing choosing them.
+
+What was actually happening: a failed medicine trek lands -45 on every
+refuser, and a refuser is by definition somebody who already hates the
+patient. Escalation amplified that to -72. An edge at -40 went to **-97 in a
+single tap**, and an edge at -60 straight through the clamp. Three quarters
+of the negative scale in one step.
+
+All three mapped fixes were adjusting the slope of a hill that was being
+jumped in one leap. `MAX_EFFECT_STEP = 26` caps how far one event may move
+one edge — no single thing that happens on this island ends a relationship
+outright, because the Burn Book, escalation and drift are supposed to be the
+machinery by which one dies. Negatives only: the warm channel already has a
+soft ceiling and a diminishing curve, and capping gains throttled the trek's
+gratitude and dropped settled couples from 31% of runs to 22%.
+
+      pairs ending -100..-80     20%  ->  17%
+      pairs below -90          17.8%  -> 14.6%
+      depth gap                   14  ->  18   (want >= 25)
+      hostile pairs at end       5.4  ->  5.0  (want 2.5-3.5)
+      settled couples             31%  ->  34%
+      survival, skilled           66%  ->  64%
+
+**Still short, and the remaining work is a different question than the one I
+mapped.** The slope is no longer the problem; the upstream number is. 32% of
+all pairs reach HOSTILE at all, and once there they slide at about -0.5 a day
+from many small sources rather than one big one. Thinning the floor means
+fewer pairs going hostile in the first place, not a gentler decline — which
+is a question about how much negative affinity the card set emits in total
+over twenty days, and that is measured with `npm run flow`.
+
+The escalation window and the tapered entanglement are kept. Both are
+defensible on their own terms and neither costs anything; they are simply not
+what was wrong. **Logged in full because "the obvious cause measured zero"
+happened three times in one sitting, and the next person to look at the floor
+should not re-map the same three things.**
 
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling

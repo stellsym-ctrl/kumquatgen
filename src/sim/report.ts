@@ -7,11 +7,12 @@
  * legible in a two-second scroll.
  * ------------------------------------------------------------------ */
 
-import type { Rng } from '../core/rng.ts';
+import { streamFor } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { DayEvent, DaySummary } from './director.ts';
 import type { Memory } from './memory.ts';
 import { MEMORY_PHRASE } from './cards.ts';
+import type { Rng } from '../core/rng.ts';
 import { fill, plural } from './template.ts';
 import threads from '../content/chat.json' with { type: 'json' };
 import templates from '../content/templates.json' with { type: 'json' };
@@ -29,10 +30,45 @@ export interface ReportInput {
   summary: DaySummary;
   cast: Villager[];
   memories: readonly Memory[];
-  rng: Rng;
+  /** The island seed, NOT an rng. Taking the seed makes it impossible to
+   *  hand the report the simulation's stream by accident. */
+  seed: number;
 }
 
-export function buildReport({ summary, cast, memories, rng }: ReportInput): Message[] {
+/** Holds variant history across days. Uniform random with replacement makes
+ *  six variants feel like three — the same line turns up on day 6 and day 8
+ *  word for word. Deliberately NOT owned by the director: presentation state
+ *  stays out of the simulation. */
+export class Reporter {
+  private readonly seed: number;
+  private readonly recent = new Map<string, number[]>();
+  constructor(seed: number) { this.seed = seed; }
+
+  /** Pick an index, avoiding the last ceil(n/2) used for this key. */
+  private pick(key: string, n: number, rng: Rng): number {
+    const used = this.recent.get(key) ?? [];
+    const free = Array.from({ length: n }, (_, i) => i).filter(i => !used.includes(i));
+    const pool = free.length ? free : Array.from({ length: n }, (_, i) => i);
+    const choice = pool[Math.floor(rng() * pool.length)]!;
+    const window = Math.max(1, Math.ceil(n / 2));
+    this.recent.set(key, [choice, ...(free.length ? used : [])].slice(0, window));
+    return choice;
+  }
+
+  build(input: ReportInput): Message[] {
+    return render(input, (key, n, rng) => this.pick(key, n, rng));
+  }
+}
+
+/** One-off report with no history. Used by tests and anything stateless. */
+export function buildReport(input: ReportInput): Message[] {
+  return render(input, (_key, n, rng) => Math.floor(rng() * n));
+}
+
+type Choose = (key: string, n: number, rng: Rng) => number;
+
+function render({ summary, cast, memories, seed }: ReportInput, choose: Choose): Message[] {
+  const rng = streamFor(seed, 'report', summary.day);
   const byId = new Map(cast.map(v => [v.id, v]));
   const out: Message[] = [];
 
@@ -44,7 +80,7 @@ export function buildReport({ summary, cast, memories, rng }: ReportInput): Mess
       out.push({ from: null, text: ev.outcome, kind: 'system' });
       continue;
     }
-    const thread = variants[Math.floor(rng() * variants.length)]!;
+    const thread = variants[choose(ev.threadKey, variants.length, rng)]!;
     const slots = roleSlots(ev, byId, cast, rng);
     for (const [role, line] of thread) {
       const speaker = resolveSpeaker(role, ev, byId, cast, rng);
@@ -54,7 +90,7 @@ export function buildReport({ summary, cast, memories, rng }: ReportInput): Mess
   }
 
   const usedPhrases = new Set(summary.events.map(e => e.slots['MEM']).filter(Boolean));
-  const receipt = pickReceipt(memories, summary.day, byId, rng, usedPhrases);
+  const receipt = pickReceipt(memories, summary.day, byId, rng, usedPhrases, choose);
   if (receipt) out.push(receipt);
 
   out.push({ from: null, text: `${summary.rations} rations in the stockpile`, kind: 'system' });
@@ -100,7 +136,7 @@ function pickBystander(ev: DayEvent, cast: Villager[], rng: Rng): Villager | und
  *  the entire product, so it gets a guaranteed slot. */
 function pickReceipt(
   memories: readonly Memory[], day: number, byId: Map<VillagerId, Villager>, rng: Rng,
-  skip: Set<string | undefined> = new Set()
+  skip: Set<string | undefined>, choose: Choose
 ): Message | null {
   const ripe = memories.filter(m =>
     m.day < day && m.weight > 6 && !skip.has(MEMORY_PHRASE[m.kind]));
@@ -109,7 +145,7 @@ function pickReceipt(
   const holder = byId.get(m.holder), about = byId.get(m.about);
   if (!holder || !about) return null;
   const lines = (templates as { grudge: string[] }).grudge;
-  const tpl = lines[Math.floor(rng() * lines.length)]!;
+  const tpl = lines[choose('receipt', lines.length, rng)]!;
   return {
     from: null,
     kind: 'receipt',

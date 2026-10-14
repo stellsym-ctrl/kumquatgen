@@ -38,3 +38,36 @@ test('no Math.random in the simulation', async () => {
     }
   }
 });
+
+test('building the evening report does not advance the simulation', async () => {
+  const { makeRng, range } = await import('../src/core/rng.ts');
+  const { Relations } = await import('../src/sim/relations.ts');
+  const { Director } = await import('../src/sim/director.ts');
+  const { buildReport } = await import('../src/sim/report.ts');
+  const { defaultSlots, buildCast } = await import('../src/sim/setup.ts');
+
+  const play = (withReports) => {
+    const rng = makeRng(4242);
+    const cast = buildCast(defaultSlots('daily'), 'daily');
+    const rel = new Relations();
+    for (const a of cast) for (const b of cast) {
+      if (a === b) continue;
+      rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
+    }
+    const d = new Director(cast, rel, rng, 4242);
+    for (let day = 0; day < 10; day++) {
+      while (!d.dayComplete) {
+        const c = d.nextCard();
+        d.choose(c, c.options[Math.floor(rng() * 2)].id);
+      }
+      const s = d.endDay();
+      if (withReports) buildReport({ summary: s, cast, memories: d.burnBook, seed: 4242 });
+      if (s.gameOver) break;
+    }
+    return JSON.stringify(rel.toJSON());
+  };
+
+  // If rendering touches the simulation's stream, these diverge — and every
+  // content edit becomes a balance change.
+  assert.equal(play(true), play(false));
+});

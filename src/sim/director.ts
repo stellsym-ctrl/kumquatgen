@@ -6,6 +6,7 @@ import { ageMemories, remember } from './memory.ts';
 import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
+import { World } from './world.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -60,6 +61,8 @@ export class Director {
   private recentCast: VillagerId[] = [];
   /** Cleared each dawn. Mediators and trekkers do not farm. */
   private offWork = new Set<VillagerId>();
+  /** What has been built and what is in effect. */
+  readonly world = new World();
 
   // Written out rather than as constructor parameter properties: Node's
   // strip-only TypeScript mode cannot transform those, and the harnesses
@@ -67,11 +70,14 @@ export class Director {
   private readonly cast: Villager[];
   private readonly rel: Relations;
   private readonly rng: Rng;
+  /** Kept so presentation can derive its own stream without touching this one. */
+  readonly seed: number;
 
-  constructor(cast: Villager[], rel: Relations, rng: Rng) {
+  constructor(cast: Villager[], rel: Relations, rng: Rng, seed: number) {
     this.cast = cast;
     this.rel = rel;
     this.rng = rng;
+    this.seed = seed;
   }
 
   private by = (id: VillagerId): Villager => {
@@ -89,6 +95,7 @@ export class Director {
       memories: this.memories,
       rations: this.state.rations,
       sickId: this.state.sickId,
+      world: this.world,
       recentCast: this.recentCast,
       by: this.by
     };
@@ -145,6 +152,7 @@ export class Director {
       v.stress = Math.max(0, Math.min(100, v.stress + amount));
     }
     for (const id of o.offWork ?? []) this.offWork.add(id);
+    if (o.world) this.world.apply(o.world, this.state.day);
     if (o.cures) this.cure();
     if (o.memory) {
       // Decay is read off the holder's axes, never authored per event.
@@ -159,6 +167,7 @@ export class Director {
     const production = produce(this.cast, this.rel, { offWork: this.offWork, sick: s.sickId });
     s.rations = Math.max(0, Math.round(s.rations + production.net));
     this.offWork.clear();
+    this.world.tick(s.day);
     this.memories = ageMemories(this.memories);
 
     // Stress drifts up for the overworked and down for everyone else.

@@ -30,6 +30,23 @@ into and adopt from.
    Burn Book or one more attempt at the medicine trek. The moment the comedy
    feels paywalled, word of mouth stops.
 
+6. **Presentation never draws from the simulation's random stream.** The
+   director owns `rng`; anything that renders derives its own with
+   `streamFor(seed, label, n)`. Otherwise picking a chat variant advances the
+   simulation and adding a seventh line of dialogue rebalances every island.
+   `npm test` asserts that building reports leaves relationship state
+   identical.
+
+7. **`weight()` on a card generator must be pure.** It runs for every
+   generator during selection, so a random draw there makes the stream depend
+   on how many generators happen to apply. Use `worstScore()` / `peak()`,
+   never `worstPair()` / `highest()`, inside `weight()`.
+
+8. **The world remembers facts, not just grudges.** `world.ts` holds what has
+   been built and what is in effect. A generator that produces a thing must
+   check whether it already exists — otherwise the same cabana gets built
+   three times and a "three-day cleanse" is announced five days running.
+
 ## Content rules
 
 - Flavour text is ~400 hand-curated templates with slots resolving against

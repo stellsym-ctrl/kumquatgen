@@ -12,7 +12,7 @@ import { Relations } from '../src/sim/relations.ts';
 import { Director } from '../src/sim/director.ts';
 import { forecast } from '../src/sim/cards.ts';
 import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup.ts';
-import { buildReport } from '../src/sim/report.ts';
+import { Reporter } from '../src/sim/report.ts';
 
 const DAYS = Number(process.argv[2] ?? 6);
 const SEED = Number(process.argv[3] ?? dailySeed());
@@ -32,7 +32,8 @@ for (const a of cast) for (const b of cast) {
   if (a === b) continue;
   rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
 }
-const d = new Director(cast, rel, rng);
+const d = new Director(cast, rel, rng, SEED);
+const reporter = new Reporter(SEED);
 const name = (id: string) => cast.find(v => v.id === id)!.name;
 
 console.log(`\n  THE KUMQUAT GENERATION — seed ${SEED}, ${STRATEGY} player, ${DAYS} days`);
@@ -48,8 +49,10 @@ for (let day = 0; day < DAYS; day++) {
     console.log(`  \x1b[1m${card.title}\x1b[0m`);
     console.log(`  ${card.prompt}`);
     for (const o of card.options) {
-      const f = forecast(o).map(([id, n]) =>
-        `${name(id)} ${n > 0 ? '+' : ''}${n}`).join('  ');
+      const fc = forecast(o);
+      const f = fc.entries.map(e =>
+        `${name(e.id)} ${e.delta > 0 ? '+' : ''}${e.delta}${e.count > 1 ? ` \u00d7${e.count}` : ''}`)
+        .join('  ') + (fc.more ? `  +${fc.more} more` : '');
       console.log(`    [${o.id}] ${o.label.padEnd(26)} \x1b[2m${f}\x1b[0m`);
     }
     const choice =
@@ -61,7 +64,7 @@ for (let day = 0; day < DAYS; day++) {
   }
   const s = d.endDay();
   console.log('\n  \x1b[1mEVENING REPORT\x1b[0m');
-  for (const m of buildReport({ summary: s, cast, memories: d.burnBook, rng })) {
+  for (const m of reporter.build({ summary: s, cast, memories: d.burnBook, seed: SEED })) {
     if (m.kind === 'system') console.log(`      \x1b[2m— ${m.text} —\x1b[0m`);
     else if (m.kind === 'receipt') console.log(`      \x1b[36m${m.text}\x1b[0m`);
     else console.log(`      \x1b[1m${m.from}\x1b[0m  ${m.text}`);

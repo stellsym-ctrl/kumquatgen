@@ -7,6 +7,7 @@ import { pick } from '../core/rng.ts';
 import { friction } from './traits.ts';
 import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
+import type { World, WorldOp } from './world.ts';
 
 /* ------------------------------------------------------------------ *
  * A card is DATA, never prose with side effects. Effects are declared
@@ -34,6 +35,9 @@ export interface Option {
   rations: number;
   stress: Array<[VillagerId, number]>;
   memory: PlantedMemory | null;
+  /** Changes to the world this option makes: a structure raised, a
+   *  condition begun. Applied by the director, read by generators. */
+  world?: WorldOp[];
   /** Villagers who do not farm today. Costs food through lost yield rather
    *  than a flat number, so the loss is legible and self-consistent. */
   offWork?: VillagerId[];
@@ -70,6 +74,8 @@ export interface Ctx {
   memories: Memory[];
   rations: number;
   sickId: VillagerId | null;
+  /** What has been built and what is currently in effect. */
+  world: World;
   /** Villagers featured in the last few cards — damped so the same two
    *  people are not the subject of every situation on the island. */
   recentCast: VillagerId[];
@@ -128,6 +134,19 @@ const highest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
   roulette(c, f, not);
 const lowest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
   roulette(c, v => -f(v), not);
+
+/** Pure: the worst affinity on the island, with no random draw. Used by
+ *  weight(), which must not touch the stream. */
+export function worstScore(c: Ctx): number {
+  let worst = 0;
+  for (const a of c.cast) for (const b of c.cast)
+    if (a !== b) worst = Math.min(worst, c.rel.get(a.id, b.id).affinity);
+  return worst;
+}
+
+/** Pure: the highest value of `score` across the cast. */
+export const peak = (c: Ctx, score: (v: Villager) => number): number =>
+  Math.max(...c.cast.map(score));
 
 export function worstPair(c: Ctx): { a: Villager; b: Villager; score: number } {
   const pairs: Array<{ a: Villager; b: Villager; score: number }> = [];
@@ -203,9 +222,14 @@ const labour: Generator = {
 
 const vanity: Generator = {
   kind: 'vanity',
-  weight: c => 6 + Math.round(highest(c, v => v.axes.attention).axes.attention * 6),
+  weight(c) {
+    // Nobody asks for a second cabana.
+    const without = c.cast.filter(v => !c.world.has('cabana', v.id));
+    if (!without.length) return 0;
+    return 6 + Math.round(peak(c, v => v.axes.attention) * 6);
+  },
   build(c) {
-    const diva = highest(c, v => v.axes.attention);
+    const diva = highest(c, v => v.axes.attention, c.world.owners('cabana'));
     const others = c.cast.filter(v => v !== diva);
     return {
       kind: 'vanity',
@@ -218,6 +242,7 @@ const vanity: Generator = {
         {
           id: 'approve',
           label: 'Approve the siphon',
+          world: [{ op: 'build', kind: 'cabana', owner: diva.id }],
           effects: [
             ...others.map(o => ({ from: o.id, to: diva.id, affinity: -11, respect: -7 })),
             ...others.map(o => ({ from: diva.id, to: o.id, affinity: 7, respect: 0 }))
@@ -246,10 +271,15 @@ const vanity: Generator = {
 
 const cleanse: Generator = {
   kind: 'cleanse',
-  weight: c => (c.rations > 60 ? 7 : 2),
+  weight(c) {
+    // One cleanse at a time, and nobody re-announces one already running.
+    if (c.world.under('cleanse').length >= c.cast.length - 1) return 0;
+    return c.rations > 60 ? 7 : 2;
+  },
   build(c) {
-    const diva = highest(c, v => v.axes.attention * 0.6 + v.axes.volatility * 0.4);
-    const quiet = lowest(c, v => v.axes.attention, [diva.id]);
+    const busy = c.world.under('cleanse');
+    const diva = highest(c, v => v.axes.attention * 0.6 + v.axes.volatility * 0.4, busy);
+    const quiet = lowest(c, v => v.axes.attention, [diva.id, ...busy]);
     return {
       kind: 'cleanse',
       kicker: 'Favour · food premium',
@@ -261,6 +291,7 @@ const cleanse: Generator = {
         {
           id: 'allow',
           label: `Let ${diva.name} have them`,
+          world: [{ op: 'begin', kind: 'cleanse', who: diva.id, days: 3 }],
           effects: [
             { from: quiet.id, to: diva.id, affinity: -19, respect: -9 },
             { from: diva.id, to: quiet.id, affinity: 6, respect: 0 }
@@ -289,7 +320,7 @@ const cleanse: Generator = {
 
 const mediation: Generator = {
   kind: 'mediation',
-  weight(c) { return worstPair(c).score <= HOSTILE ? 18 : 0; },
+  weight(c) { return worstScore(c) <= HOSTILE ? 18 : 0; },
   build(c) {
     const { a, b, score } = worstPair(c);
     const mediator = highest(c, v => v.axes.loyalty - v.axes.volatility, [a.id, b.id]);
@@ -464,11 +495,30 @@ const sickness: Generator = {
 
 export const GENERATORS: Generator[] = [labour, vanity, cleanse, mediation, grudge, sickness];
 
-/** Net affinity change per villager — what the card UI shows before committing. */
-export function forecast(o: Option): Array<[VillagerId, number]> {
-  const net = new Map<VillagerId, number>();
-  for (const e of o.effects) net.set(e.from, (net.get(e.from) ?? 0) + e.affinity);
-  return [...net.entries()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+export interface ForecastEntry {
+  id: VillagerId;
+  /** Rounded MEAN of this villager's affinity changes, not the sum. */
+  delta: number;
+  /** How many of their relationships move. */
+  count: number;
+}
+
+/** What the card shows before the player commits.
+ *
+ *  Summing across targets was wrong and unreadable: one villager feeling +30
+ *  toward three different people is not "+90" toward anything, and the trek
+ *  reported "-110". The mean plus a count says the same thing truthfully. */
+export function forecast(o: Option, limit = 3): { entries: ForecastEntry[]; more: number } {
+  const acc = new Map<VillagerId, { sum: number; n: number }>();
+  for (const e of o.effects) {
+    const a = acc.get(e.from) ?? { sum: 0, n: 0 };
+    a.sum += e.affinity; a.n++;
+    acc.set(e.from, a);
+  }
+  const all = [...acc.entries()]
+    .map(([id, a]) => ({ id, delta: Math.round(a.sum / a.n), count: a.n }))
+    .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
+  return { entries: all.slice(0, limit), more: Math.max(0, all.length - limit) };
 }
 
 export { pick, friction, nameOf };

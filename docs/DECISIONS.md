@@ -49,6 +49,14 @@ Survival after: smart 87%, random 54%, harsh 13% (deaths), kind 3% (starvation).
 no loop. Retune the constants in `economy.ts` and `COST` in `cards.ts`, not the
 structure. Re-measure with `npx tsx tools/economy.ts 300 12`.
 
+## D8 — Simulation and presentation have separate random streams
+A playtest showed no feuds for eight days on seed 42; the same seed with the
+report not consuming rng crossed hostile on day 7. The report was handed the
+director's stream, so rendering advanced the simulation. Both runs were
+"deterministic", but content edits were silently balance changes. Streams are
+now derived per purpose with `streamFor(seed, label, n)`.
+**Reverses if:** never. The regression test is in `determinism.test.mjs`.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

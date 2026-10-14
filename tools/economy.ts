@@ -24,7 +24,7 @@ for (const strategy of strategies) {
       if (a === b) continue;
       rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
     }
-    const d = new Director(cast, rel, rng);
+    const d = new Director(cast, rel, rng, 1000 + run);
     const curve: number[] = [];
     let dead = 0;
     for (let day = 0; day < DAYS; day++) {

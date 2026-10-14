@@ -162,6 +162,17 @@ Two consequences to respect:
 - **The island is twenty days.** Harnesses and tests default to it. A balance
   figure taken at twelve describes a game nobody plays.
 
+- **Five hostile pairs is the intended texture, not a failure.** What matters
+  is that the player can name the one that is the story. Rank feuds by
+  accumulated grievance in the Burn Book, never by affinity: affinity is
+  clamped at -100, a fifth of all pairs end pressed against it, and the
+  affinity gap between the worst feud and the third-worst is ~15 points
+  where the grievance gap is ~110.
+- **Before concluding a signal is absent, check you are reading the right
+  field.** A whole pass was spent trying to make feuds distinguishable by
+  tuning the simulation. They already were. The game was reporting the
+  clamped number, and named the right feud 52% of the time.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

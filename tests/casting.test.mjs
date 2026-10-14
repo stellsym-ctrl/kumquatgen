@@ -85,3 +85,57 @@ test('simrun-style specs carry traits, not just names', () => {
   assert.deepEqual(slots[1].traits, ['freerider', 'minimum']);
   assert.equal(slots[2].name, 'Dev', 'missing slots fall back to canonical');
 });
+
+test('the island reports the feud it is actually about', async () => {
+  // Affinity is clamped at -100 and about a fifth of all pairs end pressed
+  // against it, so among an island's hostile pairs the gap between worst and
+  // third-worst is ~15 points while the gap in accumulated grievance is
+  // ~110. Ranking the feuds by affinity picked the same one as the Burn Book
+  // only 52% of the time: the information was never missing, it was being
+  // read off the wrong field.
+  const { HOSTILE } = await import('../src/sim/relations.ts');
+  let checked = 0, agreed = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    const { cast, rel, d } = run(5500 + seed, 20);
+    const pairs = [];
+    for (const a of cast) for (const b of cast) {
+      if (a.id >= b.id) continue;
+      if (rel.worst(a.id, b.id) > HOSTILE) continue;
+      const weight = d.burnBook
+        .filter(m => (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id))
+        .reduce((n, m) => n + (m.weight < 0 ? -m.weight : 0), 0);
+      pairs.push({ key: `${a.name}/${b.name}`, weight });
+    }
+    if (pairs.length < 3) continue;
+    checked++;
+    pairs.sort((x, y) => y.weight - x.weight);
+    const reported = d.hostilePairs()[0];
+    if (reported && `${reported.a}/${reported.b}` === pairs[0].key) agreed++;
+  }
+  assert.ok(checked >= 10, 'need islands with several feuds to measure this');
+  assert.equal(agreed, checked,
+    `${agreed}/${checked} islands named the pair with the most history as the feud`);
+});
+
+test('the defining feud is clearly ahead of the pack', async () => {
+  // Five feuds is the intended texture, but the player has to be able to
+  // tell which one is the story.
+  const { HOSTILE } = await import('../src/sim/relations.ts');
+  const shares = [];
+  for (let seed = 0; seed < 60; seed++) {
+    const { cast, rel, d } = run(5600 + seed, 20);
+    const weights = [];
+    for (const a of cast) for (const b of cast) {
+      if (a.id >= b.id) continue;
+      if (rel.worst(a.id, b.id) > HOSTILE) continue;
+      weights.push(d.burnBook
+        .filter(m => (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id))
+        .reduce((n, m) => n + (m.weight < 0 ? -m.weight : 0), 0));
+    }
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (weights.length >= 3 && total > 0) shares.push(Math.max(...weights) / total);
+  }
+  const mean = shares.reduce((a, b) => a + b, 0) / shares.length;
+  assert.ok(mean > 0.33,
+    `the top feud holds only ${(mean * 100).toFixed(0)}% of the island's grievance — no protagonist`);
+});

@@ -89,11 +89,21 @@ export interface DayEvent {
 /** Two ways to lose, and they want different fixes from the player. */
 export type GameOver = 'starvation' | 'death' | null;
 
+export interface HostilePair {
+  a: string;
+  b: string;
+  /** Mutual floor, clamped at -100. */
+  affinity: number;
+  /** Unclamped sum of grievance in the Burn Book. This is what ranks them. */
+  grievance: number;
+}
+
 export interface DaySummary {
   day: number;
   events: DayEvent[];
   rations: number;
-  hostilePairs: Array<[string, string, number]>;
+  /** Ranked by accumulated grievance, worst first. */
+  hostilePairs: HostilePair[];
   production: Production;
   sick: string | null;
   /** Couples standing at the end of the day. */
@@ -520,15 +530,40 @@ export class Director {
   /** Cured when the trek succeeds — the sickness card's effects are the signal. */
   cure(): void { this.state.sickId = null; this.state.sickDays = 0; }
 
-  hostilePairs(): Array<[string, string, number]> {
-    const out: Array<[string, string, number]> = [];
+  /** Accumulated grievance between a pair, both directions, unclamped.
+   *
+   *  Affinity is clamped at -100 and a fifth of all pairs end up pressed
+   *  against it, so as a way of telling feuds apart it is lossy exactly
+   *  where it matters: among the island's hostile pairs the gap between the
+   *  worst and the third-worst is 13 points. The Burn Book is not clamped,
+   *  and the same comparison there is 140 points, with the top pair holding
+   *  51% of all the grievance on the island. The information was never
+   *  missing. It was being read off the wrong field. */
+  grievanceWeight(a: VillagerId, b: VillagerId): number {
+    return this.memories
+      .filter(m => (m.holder === a && m.about === b) || (m.holder === b && m.about === a))
+      .reduce((n, m) => n + (m.weight < 0 ? -m.weight : 0), 0);
+  }
+
+  /** Every pair past HOSTILE, ranked by how much history they have, not by
+   *  how far the clamp let their affinity fall. Ranking by affinity picked
+   *  the same feud as this one only 52% of the time. */
+  hostilePairs(): HostilePair[] {
+    const out: HostilePair[] = [];
     for (const a of this.cast) for (const b of this.cast) {
       if (a.id >= b.id) continue;
-      const worst = this.rel.worst(a.id, b.id);
-      if (worst <= HOSTILE) out.push([a.name, b.name, worst]);
+      const affinity = this.rel.worst(a.id, b.id);
+      if (affinity > HOSTILE) continue;
+      out.push({
+        a: a.name, b: b.name, affinity,
+        grievance: this.grievanceWeight(a.id, b.id)
+      });
     }
-    return out.sort((x, y) => x[2] - y[2]);
+    return out.sort((x, y) => y.grievance - x.grievance || x.affinity - y.affinity);
   }
+
+  /** The island's defining conflict, if it has one. */
+  get feud(): HostilePair | undefined { return this.hostilePairs()[0]; }
 
   get burnBook(): readonly Memory[] { return this.memories; }
 }

@@ -85,7 +85,7 @@ for (let day = 0; day < DAYS; day++) {
   console.log(`  rations ${s.rations}` +
     (s.sick ? `   \x1b[31msick: ${s.sick}\x1b[0m` : '') +
     (s.hostilePairs.length
-      ? `\n  hostile: ${s.hostilePairs.map(([a, b, n]) => `${a}/${b} ${n}`).join(', ')}`
+      ? `\n  hostile: ${s.hostilePairs.map(h => `${h.a}/${h.b} ${h.affinity} (grievance ${h.grievance.toFixed(0)})`).join(', ')}`
       : '\n  no active feuds'));
   if (d.burnBook.length) {
     console.log('  burn book: ' + d.burnBook.slice(-4).map(m =>

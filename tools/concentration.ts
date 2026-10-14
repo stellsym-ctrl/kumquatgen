@@ -15,6 +15,8 @@ const kindCount = new Map<string, number>();
 const firstFeud: number[] = [];
 const pairShare: number[] = [];   // within one run: top pair's share of pairings
 const depthGap: number[] = [];    // worst affinity minus third-worst
+const grievGap: number[] = [];    // the same comparison on the Burn Book
+const grievShare: number[] = [];  // top feud's share of all grievance
 const slope: number[] = [];
 const dominant: number[] = [];
 
@@ -57,6 +59,19 @@ for (let run = 0; run < RUNS; run++) {
         if (a.id < b.id) sorted.push(rel.worst(a.id, b.id));
       sorted.sort((x, y) => x - y);
       depthGap.push((sorted[2] ?? 0) - (sorted[0] ?? 0));
+      // Affinity is clamped, so at the floor it cannot tell feuds apart.
+      // The Burn Book is not clamped and is what the game now ranks by.
+      const weights: number[] = [];
+      for (const a of cast) for (const b of cast) {
+        if (a.id >= b.id) continue;
+        weights.push(d.burnBook
+          .filter(m => (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id))
+          .reduce((n, m) => n + (m.weight < 0 ? -m.weight : 0), 0));
+      }
+      weights.sort((x, y) => y - x);
+      grievGap.push((weights[0] ?? 0) - (weights[2] ?? 0));
+      const tot = weights.reduce((x, y) => x + y, 0);
+      if (tot > 0) grievShare.push((weights[0] ?? 0) / tot);
       break;
     }
   }
@@ -74,11 +89,13 @@ for (const [role, m] of roleHits) {
 }
 console.log(`\n  PAIR CONCENTRATION  (within a single run)`);
 console.log(`    top pair's share of pairings  ${(mean(pairShare) * 100).toFixed(0)}%   (15 pairs uniform = 7%)`);
-console.log(`    depth gap, worst vs 3rd-worst ${mean(depthGap).toFixed(0)}   (higher = one dominant feud)`);
+console.log(`    depth gap by affinity         ${mean(depthGap).toFixed(0)}   (clamped: lossy at the floor)`);
+console.log(`    depth gap by grievance        ${mean(grievGap).toFixed(0)}   (unclamped: what the game ranks by)`);
+console.log(`    top feud's share of grievance ${(mean(grievShare) * 100).toFixed(0)}%   (uniform over 15 = 7%)`);
 console.log(`\n  FEUDS`);
 console.log(`    runs reaching hostile   ${(firstFeud.length / RUNS * 100).toFixed(0)}%`);
 console.log(`    mean day of first feud  ${mean(firstFeud).toFixed(1)}`);
 console.log(`    days from -20 to -45    ${mean(slope).toFixed(1)}   (lower = sharper cliff)`);
-console.log(`    hostile pairs at end    ${mean(dominant).toFixed(1)}   (want 1-2, not 5)`);
+console.log(`    hostile pairs at end    ${mean(dominant).toFixed(1)}   (five is the intended texture)`);
 const totalCards = [...kindCount.values()].reduce((a, b) => a + b, 0);
 console.log(`\n  CARD MIX  ${[...kindCount].map(([k, n]) => `${k} ${(n / totalCards * 100).toFixed(0)}%`).join('  ')}\n`);

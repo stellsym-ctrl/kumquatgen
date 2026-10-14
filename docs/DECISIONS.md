@@ -630,6 +630,44 @@ what was wrong. **Logged in full because "the obvious cause measured zero"
 happened three times in one sitting, and the next person to look at the floor
 should not re-map the same three things.**
 
+## D39 — Five feuds is the texture; the game was naming the wrong one
+Decision from the owner: five hostile pairs at the end is not a failure, it
+is what makes the game fun. The 2.5-3.5 target in D21 and D35 was mine and is
+withdrawn. What matters is not how many feuds an island has but whether the
+player can name the one that is the story.
+
+Measured on that question instead, and the answer reframes the whole D35
+effort:
+
+      among an island's hostile pairs, worst vs 3rd-worst
+        by affinity (what the game reported)      13 points
+        by grievance weight (the Burn Book)      140 points
+      top pair's share of all grievance           51%   (uniform over 5 = 20%)
+      the two rankings agreed on THE feud         52%
+
+Every island already has a clearly defining feud. Affinity is clamped at
+-100 and about a fifth of all pairs end pressed against it, so as a way of
+telling feuds apart it is lossy exactly where it matters — and that is the
+field `hostilePairs()`, the evening report and the mediation selector were
+all reading. The signal was never missing. The readout was lossy.
+
+`hostilePairs()` now returns `{a, b, affinity, grievance}` ranked by
+grievance, `Director.feud` names the defining one, the evening report leads
+with it, and `worstPair()` sends the mediator to the feud the island is
+actually about rather than to whichever pair had the lowest clamped number.
+
+      the game names the pair with the most history   52% -> 100%
+      distinct pairs that can be THE feud             15, top one 18% of runs
+
+Mediation targeting the real feud also spread the distribution: the most
+common defining feud fell from 28% of runs to 18%, so which story an island
+tells got less predictable as a side effect.
+
+**And the gate I had been tuning against was reading the clamped field.** The
+depth gap of 18 chased through D35 and D38 is a clamp artifact. The
+concentration harness now reports both, labelled, so this does not happen
+twice.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

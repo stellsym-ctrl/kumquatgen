@@ -95,8 +95,14 @@ function render({ summary, cast, memories, seed }: ReportInput, choose: Choose):
 
   out.push({ from: null, text: `${summary.rations} rations in the stockpile`, kind: 'system' });
   if (summary.sick) out.push({ from: null, text: `${summary.sick} is sick`, kind: 'system' });
-  for (const [a, b, n] of summary.hostilePairs.slice(0, 2))
-    out.push({ from: null, text: `${a} and ${b} are at ${n}`, kind: 'system' });
+  // The defining feud first and loudest, because that is the one the island
+  // is actually about. hostilePairs() ranks by accumulated grievance rather
+  // than by clamped affinity for exactly this line's benefit.
+  const [feud, next] = summary.hostilePairs;
+  if (feud) out.push({ from: null, kind: 'system',
+    text: `${feud.a} and ${feud.b} are the story of this island. ${feud.affinity}.` });
+  if (next) out.push({ from: null, kind: 'system',
+    text: `${next.a} and ${next.b} are not speaking either` });
   return out;
 }
 

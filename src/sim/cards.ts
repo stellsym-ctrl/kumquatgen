@@ -243,13 +243,29 @@ export function worstScore(c: Ctx): number {
 export const peak = (c: Ctx, score: (v: Villager) => number): number =>
   Math.max(...c.cast.map(score));
 
+/** Accumulated grievance between a pair, both directions, unclamped. */
+export function grievanceBetween(c: Ctx, a: Villager, b: Villager): number {
+  return c.memories
+    .filter(m => (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id))
+    .reduce((n, m) => n + (m.weight < 0 ? -m.weight : 0), 0);
+}
+
 export function worstPair(c: Ctx): { a: Villager; b: Villager; score: number } {
-  const pairs: Array<{ a: Villager; b: Villager; score: number }> = [];
+  const pairs: Array<{ a: Villager; b: Villager; score: number; weight: number }> = [];
   for (const a of c.cast) for (const b of c.cast) {
     if (a === b) continue;
-    pairs.push({ a, b, score: c.rel.get(a.id, b.id).affinity });
+    pairs.push({
+      a, b,
+      score: c.rel.get(a.id, b.id).affinity,
+      weight: grievanceBetween(c, a, b)
+    });
   }
-  pairs.sort((x, y) => x.score - y.score);
+  // Ranked by history, not by how far the clamp let affinity fall. Among the
+  // island's hostile pairs the affinity gap between worst and third-worst is
+  // 13 points while the grievance gap is 140, so sorting on affinity sent
+  // the mediator to fix a pair that merely had a low number rather than the
+  // pair the island is actually about — the two agreed only 52% of the time.
+  pairs.sort((x, y) => y.weight - x.weight || x.score - y.score);
   // Pick among the three worst so a long-running feud is not the only story.
   const top = pairs.slice(0, 3);
   return top[Math.floor(c.rng() * top.length)] ?? pairs[0]!;

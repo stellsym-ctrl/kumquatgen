@@ -16,7 +16,8 @@
     "atlas": "node tools/blender/atlas.mjs",
     "concentration": "node --experimental-strip-types tools/concentration.ts",
     "bonds": "node --experimental-strip-types tools/bonds.ts",
-    "standing": "node --experimental-strip-types tools/standing.ts"
+    "standing": "node --experimental-strip-types tools/standing.ts",
+    "flow": "node --experimental-strip-types tools/flow.ts"
   },
   "devDependencies": {
     "playwright": "^1.64.0",

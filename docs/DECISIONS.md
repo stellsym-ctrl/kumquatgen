@@ -230,9 +230,7 @@ still rules out one-sided infatuation.
 Everything above is measured at 12 days, where a couple settles on day 9.8
 and 6% of runs see a break-up. The same build at 20 days: 71% of runs produce
 a settled couple, 18% see a break-up, hostile pairs at end 3.3, depth gap 31.
-The system is healthy; the run is short. **Open:** either the run lengthens
-toward ~18-20 days, or the climb to SOULMATE has to be front-loaded, before
-children can have a childhood inside one island.
+The system is healthy; the run is short. **Closed by D34:** the island is twenty days.
 
 ## D24 — Chemistry sets the clock, not just the destination
 `tempo(a, b)` in traits.ts multiplies a pair's warm gain, and `initialRelations`
@@ -497,7 +495,7 @@ separate properly again (smart 66%, greedy 57%, spread 48%). At twelve the
 rebalanced economy is a cakewalk for every policy — 96/96/94 — so the sectors
 test now runs at twenty, and so do the harness defaults.
 
-## D35 — The twenty-day island goes to mush. Partly fixed; still open.
+## D35 — CLOSED by D39. The metric was reading the clamped field.
 After D34:
 
       hostile pairs at end    5.2   (want 2.5-3.5)
@@ -1001,6 +999,43 @@ player rather than the game.
 
 54 new chat threads across nine outcome keys, written after the triggers
 measured firing.
+
+## D47 — Housekeeping: what the four arcs moved, and what is now closed
+Stock-take after the story threads landed.
+
+**`CHERISHED` recalibrated 56 to 50.** The arcs are 7% of the card mix and
+they diluted the acclaim-bearing cards — sickness went from 14% to 10% — so
+peak standing fell and the top band went from being reached in 20% of runs to
+7%. Set to the p85 of peak standing on the shuffled cast, which is the
+production path since D45. Same reasoning as D33: bands follow the
+distribution the engine produces, they are not chosen in advance. Back to 19%.
+
+**Redemption at 26% is the arc working, not a regression.** Climbing 20+
+points off a trough was 39% before seclusion existed. A disgraced villager now
+LEAVES instead of grinding back, which is exactly the outlet D29 accepted and
+D37 built exile for. Tuning it back would undo the thing that makes exile an
+answer. It reads 33% after the band change, which is fine.
+
+**Closed:**
+- **D35** (the twenty-day island goes to mush) — superseded by D39. The depth
+  gap it chased reads the clamped affinity field; by grievance weight the
+  concentration is 110 points with the top feud holding 27%, and five hostile
+  pairs is the intended texture per D39.
+- **D23** (twelve days is short for the romance arc) — the island is twenty.
+- **D25** was already closed by D40, **D44's "personal islands only" clause**
+  by D45.
+
+**Confirmed not dead:** `CHAFE_FLOOR` was mapped in D35 and never written,
+because chafe measured 0.00 per edge-day on the pairs it was supposed to
+affect. There is no orphan constant from that null result.
+
+Current state, twenty days, shuffled cast, skilled player:
+
+      survival                n5 73%   n6 73%   n8 73%
+      settled couples         45%      hostile pairs at end   4.7
+      feud AND bond           88%      top feud's grievance   27%
+      well liked              83%      cherished              19%
+      disgraced               48%      ...climbing back       33%
 
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling

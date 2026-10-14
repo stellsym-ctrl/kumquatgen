@@ -28,8 +28,15 @@ import type { Relations } from './relations.ts';
  * holds, an absolute threshold IS a relative one, which is what being well
  * regarded on an island of six should mean. */
 
-/** The island would do anything for them. Reached in roughly a fifth of runs. */
-export const CHERISHED = 56;
+/** The island would do anything for them. Reached in roughly a fifth of runs.
+ *
+ *  Recalibrated from 56 after the four story arcs landed: they are 7% of the
+ *  card mix and they diluted the acclaim-bearing cards (sickness went 14% to
+ *  10%), so peak standing fell and the top band went from being reached in
+ *  20% of runs to 7%. Set to the p85 of peak standing on the shuffled cast,
+ *  which is the production path since D45. Bands follow the distribution the
+ *  engine produces; they are not chosen in advance. */
+export const CHERISHED = 50;
 /** Well liked: people are glad they are here. Roughly two thirds of runs. */
 export const WELL_LIKED = 32;
 /** @deprecated the old single band above zero; WELL_LIKED replaced it. */

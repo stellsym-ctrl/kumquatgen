@@ -4,7 +4,7 @@ import { makeRng } from '../src/core/rng.ts';
 import { choose } from './player.ts';
 
 import { Director } from '../src/sim/director.ts';
-import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
+import { defaultSlots, buildCast, initialRelations, randomCast, dailyCast } from '../src/sim/setup.ts';
 import type { Policy } from '../src/sim/sectors.ts';
 
 const RUNS = Number(process.argv[2] ?? 200);
@@ -24,9 +24,12 @@ for (const strategy of strategies) {
     const rng = makeRng(1000 + run);
     const SIZE = Number(process.argv[6] ?? 6);
     const MODE = SIZE === 6 ? 'daily' : 'personal';
-    const cast = (process.argv[5] ?? 'daily') === 'random'
+    const CASTING = process.argv[5] ?? 'daily';
+    const cast = CASTING === 'random'
       ? buildCast(randomCast(makeRng(400000 + run), 'personal', SIZE), 'personal')
-      : buildCast(defaultSlots(MODE, [], SIZE), MODE);
+      : CASTING === 'shuffled'
+        ? buildCast(dailyCast(500000 + run), 'personal')
+        : buildCast(defaultSlots(MODE, [], SIZE), MODE);
     const rel = initialRelations(cast, rng);
     const d = new Director(cast, rel, rng, 1000 + run);
     const curve: number[] = [];

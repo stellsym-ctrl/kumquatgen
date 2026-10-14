@@ -1,19 +1,22 @@
 /** How much does the story vary, on a fixed cast versus generated ones? */
 import { makeRng } from '../src/core/rng.ts';
 import { Director } from '../src/sim/director.ts';
-import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
+import { defaultSlots, buildCast, initialRelations, randomCast, dailyCast } from '../src/sim/setup.ts';
 import { standing } from '../src/sim/standing.ts';
 import { skilled } from './player.ts';
 
-for (const casting of ['daily', 'random'] as const) {
+for (const casting of ['daily', 'shuffled', 'random'] as const) {
   const feud = new Map<string, number>(), bond = new Map<string, number>();
   const topStand = new Map<string, number>(), lowStand = new Map<string, number>();
+  const exileWho = new Map<string, number>();
   let runs = 0;
   for (let run = 0; run < 400; run++) {
     const rng = makeRng(9000 + run);
     const cast = casting === 'random'
       ? buildCast(randomCast(makeRng(400000 + run)), 'personal')
-      : buildCast(defaultSlots('daily'), 'daily');
+      : casting === 'shuffled'
+        ? buildCast(dailyCast(500000 + run), 'personal')
+        : buildCast(defaultSlots('daily'), 'daily');
     const rel = initialRelations(cast, rng);
     const d = new Director(cast, rel, rng, 9000 + run);
     for (let i = 0; i < 20; i++) {
@@ -34,6 +37,15 @@ for (const casting of ['daily', 'random'] as const) {
         // Slot index, because random casts have the same NAMES in each slot.
         const slot = (v) => `slot${cast.indexOf(v)}`;
         topStand.set(slot(rank[0]!.v), (topStand.get(slot(rank[0]!.v)) ?? 0) + 1);
+        // Who the island would plausibly send to The Void: written off and
+        // in a dead feud with somebody.
+        for (const x of rank) {
+          const worstEdge = Math.min(...cast.filter(o => o !== x.v).map(o => rel.worst(x.v.id, o.id)));
+          if (x.s <= -48 && worstEdge <= -45) {
+            exileWho.set(slot(x.v), (exileWho.get(slot(x.v)) ?? 0) + 1);
+            break;
+          }
+        }
         lowStand.set(slot(rank[rank.length - 1]!.v), (lowStand.get(slot(rank[rank.length - 1]!.v)) ?? 0) + 1);
         break;
       }

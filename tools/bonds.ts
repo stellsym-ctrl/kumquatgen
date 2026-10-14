@@ -11,7 +11,7 @@ import { makeRng } from '../src/core/rng.ts';
 import { choose } from './player.ts';
 import { HOSTILE } from '../src/sim/relations.ts';
 import { Director } from '../src/sim/director.ts';
-import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
+import { defaultSlots, buildCast, initialRelations, randomCast, dailyCast } from '../src/sim/setup.ts';
 import { produce } from '../src/sim/economy.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
@@ -42,7 +42,9 @@ for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
   const cast = CASTING === 'random'
     ? buildCast(randomCast(makeRng(400000 + run), 'personal', SIZE), 'personal')
-    : buildCast(defaultSlots(SIZE === 6 ? 'daily' : 'personal', [], SIZE), SIZE === 6 ? 'daily' : 'personal');
+    : CASTING === 'shuffled'
+      ? buildCast(dailyCast(500000 + run), 'personal')
+      : buildCast(defaultSlots(SIZE === 6 ? 'daily' : 'personal', [], SIZE), SIZE === 6 ? 'daily' : 'personal');
   const rel = initialRelations(cast, rng);
   const d = new Director(cast, rel, rng, 9000 + run);
   const curve: Curve = new Map();

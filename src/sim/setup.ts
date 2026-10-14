@@ -12,7 +12,7 @@ import { friction, spark, stagnation } from './traits.ts';
 import { makeVillager, type Villager } from './villager.ts';
 import { normalizeName, duplicateWarning, seedNames, CANONICAL, type CastMode } from './names.ts';
 import { Relations } from './relations.ts';
-import { range, type Rng } from '../core/rng.ts';
+import { range, streamFor, type Rng } from '../core/rng.ts';
 import traitData from '../content/traits.json' with { type: 'json' };
 
 export const TRAITS = traitData.traits;
@@ -108,10 +108,16 @@ export function parseCast(spec: string, mode: CastMode): Slot[] {
 
 export interface SetupIssue { slot: number | null; level: 'error' | 'warning'; message: string }
 
-export function validateSetup(slots: Slot[], mode: CastMode): SetupIssue[] {
+export function validateSetup(
+  slots: Slot[], mode: CastMode, expected?: Slot[]
+): SetupIssue[] {
   const out: SetupIssue[] = [];
   if (mode === 'daily') {
-    const canon = defaultSlots('daily');
+    // Today's island, which is now seeded rather than hand-picked: the same
+    // six people with their personalities redrawn each day. The check is
+    // still "the player did not edit this", it just compares against what
+    // the seed produced instead of against a constant.
+    const canon = expected ?? defaultSlots('daily');
     const tampered = slots.some((s, i) =>
       s.name !== canon[i]!.name || s.traits.join() !== canon[i]!.traits.join());
     if (tampered) out.push({ slot: null, level: 'error',
@@ -248,6 +254,83 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
  *  for trait pairs nobody chose on purpose.
  *
  *  Rejection sampling against the same rules the setup screen enforces. */
+/** The daily island: the same six people, different personalities.
+ *
+ *  The fixed six were hand-picked, and that showed up as concentration
+ *  nobody wanted: the island turned on the SAME villager 43% of the time
+ *  and the exile candidate was the same 62% of the time, because standing
+ *  tracks effort and effort comes from traits. Shuffling the traits each
+ *  day moves that without touching what makes the cast worth knowing.
+ *
+ *  Anchored, not free. Each slot keeps a home quadrant, so Marcus is always
+ *  recognisably somewhere hostile and Faye is usually warm — and the days
+ *  he is drawn from next door are the funny ones. A free shuffle would give
+ *  variety and destroy the joke, because "Marcus is a Sweetheart today"
+ *  only lands if there is a usual Marcus to be surprised about.
+ *
+ *  Seeded, so it is still the same island for everybody who plays today. */
+const HOME_QUADRANT: Quadrant[] = ['hostile', 'crazy', 'phlegmatic', 'friendly', 'phlegmatic', 'friendly'];
+/** Chance a slot is drawn from somewhere other than its home corner. */
+export const WANDER = 0.25;
+/** Chance two villagers swap home corners entirely for the day.
+ *
+ *  Anchoring the homes fixed the standing concentration (the island turned
+ *  on the same villager 43% of the time, now 23%) but made the feud WORSE:
+ *  a permanently hostile Marcus and a permanently loud Priya are
+ *  structurally combustible, so the defining feud was the same pair 25% of
+ *  the time against 16% on the hand-picked cast. Swapping a pair of homes
+ *  now and then breaks that without costing the identities on the other
+ *  days — and a day where Marcus woke up warm is the memorable one. */
+export const HOME_SWAP = 0.3;
+
+const NEIGHBOURS: Record<Quadrant, Quadrant[]> = {
+  friendly: ['crazy', 'phlegmatic'],
+  crazy: ['friendly', 'hostile'],
+  hostile: ['crazy', 'phlegmatic'],
+  phlegmatic: ['hostile', 'friendly']
+};
+
+/** Today's island. The canonical entry point for daily play. */
+export function dailyCast(seed: number): Slot[] {
+  const base = defaultSlots('daily');
+  const rng = streamFor(seed, 'daily-traits');
+  const homes = [...HOME_QUADRANT];
+  if (rng() < HOME_SWAP) {
+    const i = Math.floor(rng() * homes.length);
+    let j = Math.floor(rng() * homes.length);
+    if (j === i) j = (j + 1) % homes.length;
+    [homes[i], homes[j]] = [homes[j]!, homes[i]!];
+  }
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const slots = base.map((b, i) => {
+      const home = homes[i]!;
+      const pool = (q: Quadrant) => TRAITS.filter(t => t.quadrant === q);
+      const draw = (q: Quadrant) => {
+        const p = pool(q);
+        return p[Math.floor(rng() * p.length)]!.id;
+      };
+      // BOTH traits wander independently. Anchoring the first one meant a
+      // villager's core always carried their home corner, which is a
+      // costume rather than a personality: Dev's first trait was
+      // phlegmatic 95% of days. Now home is where they usually are, not
+      // a component they can never be without.
+      const corner = () => rng() < WANDER
+        ? NEIGHBOURS[home]![Math.floor(rng() * 2)]!
+        : home;
+      const a = draw(corner());
+      let c = draw(corner());
+      let guard = 0;
+      while (c === a && guard++ < 20) c = draw(corner());
+      return { ...b, traits: [a, c] as [TraitId, TraitId] };
+    });
+    // Judged by the rules the setup screen enforces, not by the daily
+    // tamper check — which is about the player not editing it, not about
+    // whether the island is playable.
+    if (!validateSetup(slots, 'personal').some(i => i.level === 'error')) return slots;
+  }
+  return base;
+}
+
 export function randomCast(rng: Rng, mode: CastMode = 'personal', size = 6): Slot[] {
   const base = defaultSlots(mode, [], size);
   const ids = TRAITS.map(t => t.id);

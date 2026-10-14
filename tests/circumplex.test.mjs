@@ -91,3 +91,53 @@ test('the daily cast is playable: a mediator, a worker and an antagonist', () =>
   assert.ok(cast.some(v => v.core.warmth < -0.2), 'no antagonist');
   assert.equal(new Set(cast.map(v => v.archetype)).size, cast.length, 'archetypes should differ');
 });
+
+test('the daily island keeps its people and changes their personalities', async () => {
+  // The hand-picked six concentrated the things that follow from traits:
+  // the island turned on the same villager 43% of the time and the exile
+  // candidate was the same 59% of the time, because standing tracks effort
+  // and effort comes from traits. Redrawing the traits each day fixes that
+  // (23% and 25%, matching fully generated casts) without giving up the
+  // cast the audience knows.
+  const { dailyCast, buildCast } = await import('../src/sim/setup.ts');
+  const { CANONICAL } = await import('../src/sim/names.ts');
+
+  const seen = new Set();
+  const homes = new Map();
+  for (let seed = 0; seed < 60; seed++) {
+    const slots = dailyCast(seed);
+    const cast = buildCast(slots, 'personal');
+
+    // Same people every day: same names, in the same order, same looks.
+    assert.deepEqual(cast.map(v => v.name), CANONICAL.slice(0, 6));
+    seen.add(cast.map(v => v.traits.join('+')).join('|'));
+
+    for (const v of cast) {
+      assert.notEqual(v.traits[0], v.traits[1], `${v.name} got the same trait twice`);
+      // Both quadrants, because both traits wander — measuring only the
+      // first one measures the draw, not the character.
+      const list = homes.get(v.name) ?? [];
+      list.push(...v.quadrants);
+      homes.set(v.name, list);
+    }
+  }
+  assert.ok(seen.size > 45, `only ${seen.size} distinct casts in 60 days`);
+
+  // And an identity worth recognising: each villager has a corner they are
+  // usually from, so the days they are drawn from elsewhere are the joke.
+  for (const [name, list] of homes) {
+    const counts = new Map();
+    for (const q of list) counts.set(q, (counts.get(q) ?? 0) + 1);
+    const top = Math.max(...counts.values()) / list.length;
+    assert.ok(top > 0.45, `${name} has no home quadrant (top corner only ${(top * 100).toFixed(0)}%)`);
+    assert.ok(top < 0.9, `${name} never varies (top corner ${(top * 100).toFixed(0)}%)`);
+  }
+});
+
+test('today’s island is the same island for everybody', async () => {
+  const { dailyCast } = await import('../src/sim/setup.ts');
+  for (const seed of [1, 7, 4242]) {
+    assert.deepEqual(dailyCast(seed), dailyCast(seed), 'the daily cast is not deterministic');
+  }
+  assert.notDeepEqual(dailyCast(1), dailyCast(2), 'every day is the same island');
+});

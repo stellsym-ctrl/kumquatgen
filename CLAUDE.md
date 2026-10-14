@@ -219,10 +219,15 @@ Two consequences to respect:
   A grudge about somebody on another island cannot move a relationship —
   there is nobody here to hold it against — which is exactly why a
   stranger's text is safe to let near it.
-- **The Void is fed by personal islands, not the daily one.** On the daily
-  cast the exile candidate is the same villager 62% of the time, against
-  24% on generated casts, so a shared pool fed by the daily island would
-  fill with one character.
+- **The daily island is the same six people with their personalities
+  redrawn each day** (`dailyCast(seed)`). Each slot has a home quadrant it
+  is usually drawn from, so Marcus is recognisably Marcus and the days he
+  is drawn from next door are the joke — which only lands because there is
+  a usual Marcus to be surprised about. Seeded, so it is still the same
+  island for everybody playing today.
+- **Both traits wander, not just the second.** Anchoring the first one gave
+  a villager's core a component they could never be without — a costume
+  rather than a personality.
 
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be

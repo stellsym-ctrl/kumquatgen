@@ -833,7 +833,7 @@ And a fiction bug the arc exposed: the evening report draws its bystander
 from the roster, so a missing villager would have chatted about the harvest
 on every day of every such arc. There is a test for it now.
 
-## D44 — The Void, and why it is fed by personal islands only
+## D44 — The Void (its "personal islands only" clause is superseded by D45)
 Measured the trigger first: a case for getting rid of somebody arises in 99%
 of runs, a strong case (disgraced AND hated) in 31%, and it arrives around
 day 5-6. The pool will fill.
@@ -892,6 +892,47 @@ same chemistry as day one, a shade cooler in both directions since nobody has
 any history with a stranger. It is shared infrastructure: the seclusion
 newcomer arrives the same way, so that arc now has a destination rather than
 needing one retrofitted.
+
+## D45 — The daily island: same people, new personalities each day
+Owner's idea, and better than the troupe option it replaces. The cast stays
+the six the audience knows; their traits are redrawn from the daily seed.
+
+It fixes exactly what the hand-picked six were concentrating. Everything that
+follows from traits was landing on the same villager, because standing tracks
+effort and effort comes from traits:
+
+                              fixed   shuffled   random
+      defining feud            16%      19%       12%
+      the island's best pair   23%      18%       17%
+      most-regarded villager   41%      23%       35%
+      least-regarded villager  43%      23%       20%
+      exile candidate          59%      25%       21%
+
+**That supersedes D44's "personal islands only" clause.** The reason the
+daily island could not feed The Void was that everyone would exile the same
+villager — 59% Dev. At 25% it is indistinguishable from a generated cast, so
+the daily island can feed the pool after all. The constraint was downstream
+of the fixed cast, not a real one.
+
+**Anchored, not free.** Each slot has a home quadrant it is usually drawn
+from, so Marcus is recognisably Marcus. A free shuffle would give the same
+variety and destroy the joke: "Marcus is a Sweetheart today" only lands if
+there is a usual Marcus to be surprised about. `WANDER` is the chance a trait
+comes from a neighbouring corner; `HOME_SWAP` occasionally trades two
+villagers' corners outright, which is the memorable day.
+
+**Both traits wander, not just the second.** Anchoring the first one meant a
+villager's core always carried their home corner — Dev's first trait was
+phlegmatic on 95% of days, which is a costume rather than a personality.
+Letting both wander independently also improved every concentration number
+(the defining feud went 24% to 19%).
+
+Balance holds: survival 71% against 69% on the fixed cast, settled couples
+46% against 56%, hostile pairs 4.7 against 4.3.
+
+It also quietly fixes the measurement problem that has recurred all project:
+the daily island is now a SAMPLE over trait space rather than a single point,
+so a figure measured on it describes the game rather than one cast.
 
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling

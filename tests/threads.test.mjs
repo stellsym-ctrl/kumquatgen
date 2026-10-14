@@ -1,0 +1,143 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { Threads } from '../src/sim/threads.ts';
+import { makeRng } from '../src/core/rng.ts';
+import { GENERATORS } from '../src/sim/cards.ts';
+import { Director } from '../src/sim/director.ts';
+import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
+
+const cast = () => buildCast(defaultSlots('daily'), 'daily');
+
+test('a thread has a subject, a date and a clock', () => {
+  const t = new Threads();
+  t.apply([{ op: 'open', kind: 'missing', subject: 'v2', days: 3, state: { searched: false } }], 5);
+  const live = t.active('missing');
+  assert.equal(live.length, 1);
+  assert.equal(live[0].subject, 'v2');
+  assert.equal(live[0].since, 5);
+  assert.equal(live[0].deadline, 8);
+  assert.equal(t.age(live[0], 7), 2);
+
+  // Opening the same arc twice for the same villager is a no-op, not a dupe.
+  t.apply([{ op: 'open', kind: 'missing', subject: 'v2', days: 3 }], 6);
+  assert.equal(t.active('missing').length, 1);
+  assert.equal(t.active('missing')[0].since, 5, 'the original date survives');
+});
+
+test('running out of time is a beat, not a resolution', () => {
+  const t = new Threads();
+  t.apply([{ op: 'open', kind: 'missing', subject: 'v1', days: 2 }], 1);
+  assert.equal(t.tick(2).length, 0, 'not due yet');
+  assert.equal(t.tick(3).length, 1, 'due');
+  assert.equal(t.active('missing').length, 1,
+    'the arc stays open — the director decides what the deadline costs');
+  t.apply([{ op: 'close', kind: 'missing', subject: 'v1' }], 4);
+  assert.equal(t.active().length, 0);
+});
+
+test('state is mutable, plain, and survives a save', () => {
+  const t = new Threads();
+  t.apply([{ op: 'open', kind: 'knife', subject: 'v0', state: { concealed: true } }], 2);
+  t.apply([{ op: 'set', kind: 'knife', subject: 'v0', key: 'beats', value: 3 }], 4);
+  assert.equal(t.find('knife', 'v0').state.beats, 3);
+
+  // ?capture and the daily island both need a story to replay identically,
+  // so the arcs have to round-trip through JSON with nothing lost.
+  const saved = JSON.parse(JSON.stringify(t.toJSON()));
+  const loaded = new Threads();
+  loaded.load(saved);
+  assert.deepEqual(loaded.active(), t.active());
+  assert.equal(loaded.find('knife', 'v0').state.concealed, true);
+
+  // And loading must deep-copy, or two Threads share one state object.
+  loaded.apply([{ op: 'set', kind: 'knife', subject: 'v0', key: 'beats', value: 9 }], 5);
+  assert.equal(t.find('knife', 'v0').state.beats, 3, 'load() must not alias');
+});
+
+test('only some arcs take a villager out of camp', () => {
+  const t = new Threads();
+  t.apply([
+    { op: 'open', kind: 'knife', subject: 'v0' },
+    { op: 'open', kind: 'missing', subject: 'v1' },
+    { op: 'open', kind: 'seclusion', subject: 'v2' }
+  ], 1);
+  const away = t.awayNow().sort();
+  assert.deepEqual(away, ['v1', 'v2'],
+    'a hidden knife does not remove you from the island');
+});
+
+test('weight() may read the threads but must not touch them', () => {
+  // The existing rule is that weight() draws nothing from the rng stream,
+  // because presentation must never consume the simulation's randomness.
+  // Threads are the same hazard one level up: a generator that mutated an
+  // arc while being WEIGHED would advance a story that never got picked.
+  const c = cast();
+  const rng = makeRng(31);
+  const rel = initialRelations(c, rng);
+  const d = new Director(c, rel, rng, 31);
+  d.threads.apply([{ op: 'open', kind: 'missing', subject: c[1].id, days: 3, state: { n: 1 } }], 1);
+
+  const ctx = d['ctx']();
+  const before = JSON.stringify(d.threads.toJSON());
+  let draws = 0;
+  const counted = { ...ctx, rng: () => { draws++; return 0.5; } };
+  for (const gen of GENERATORS) gen.weight(counted);
+
+  assert.equal(draws, 0, 'a weight() drew from the random stream');
+  assert.equal(JSON.stringify(d.threads.toJSON()), before,
+    'a weight() changed a story arc');
+});
+
+test('an absent villager is not assigned, does not produce, and is not cast', () => {
+  const c = cast();
+  const rng = makeRng(77);
+  const rel = initialRelations(c, rng);
+  const d = new Director(c, rel, rng, 77);
+  const gone = c[3].id;
+  d.threads.apply([{ op: 'open', kind: 'missing', subject: gone, days: 4 }], 1);
+
+  assert.deepEqual(d.away, [gone]);
+  assert.ok(!d.present.some(v => v.id === gone));
+
+  d.autoAssign('smart');
+  assert.equal(d.assignment[gone], undefined, 'an absent villager was given a sector');
+
+  let seen = 0;
+  for (let i = 0; i < 40; i++) {
+    const card = d.nextCard();
+    if (card.cast.includes(gone)) seen++;
+    d.choose(card, card.options[0].id);
+  }
+  assert.equal(seen, 0, 'an absent villager was cast in a camp situation');
+
+  const s = d.endDay();
+  const row = s.production.yields.find(y => y.villager === gone);
+  assert.equal(row.reason, 'away');
+  assert.equal(row.amount, 0);
+});
+
+test('somebody who walked out stops eating the stockpile', () => {
+  const c = cast();
+  const rng = makeRng(78);
+  const rel = initialRelations(c, rng);
+  const d = new Director(c, rel, rng, 78);
+  d.autoAssign('smart');
+  while (!d.dayComplete) { const k = d.nextCard(); d.choose(k, k.options[0].id); }
+  const before = d.endDay().production.consumed;
+
+  const d2 = new Director(cast(), initialRelations(cast(), makeRng(78)), makeRng(78), 78);
+  d2.threads.apply([{ op: 'open', kind: 'seclusion', subject: 'v4' }], 1);
+  d2.autoAssign('smart');
+  while (!d2.dayComplete) { const k = d2.nextCard(); d2.choose(k, k.options[0].id); }
+  const after = d2.endDay().production.consumed;
+  assert.ok(after < before, `seclusion did not reduce consumption: ${before} -> ${after}`);
+
+  // But a missing villager still eats — nobody has noticed they are gone.
+  const d3 = new Director(cast(), initialRelations(cast(), makeRng(78)), makeRng(78), 78);
+  d3.threads.apply([{ op: 'open', kind: 'missing', subject: 'v4', days: 4 }], 1);
+  d3.autoAssign('smart');
+  while (!d3.dayComplete) { const k = d3.nextCard(); d3.choose(k, k.options[0].id); }
+  assert.equal(d3.endDay().production.consumed, before,
+    'a missing villager should still be counted at mealtimes');
+});

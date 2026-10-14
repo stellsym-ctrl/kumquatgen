@@ -69,7 +69,7 @@ export interface Yield {
    *  who will work with them is a comeback — which puts the way out of
    *  disgrace on the assignment screen, where the player can reach it. */
   expected: number;
-  reason: 'worked' | 'off work' | 'sick' | 'feud' | 'understaffed';
+  reason: 'worked' | 'off work' | 'sick' | 'away' | 'feud' | 'understaffed';
 }
 
 /** Affinity earned by working a good day together. The counterweight the
@@ -150,6 +150,15 @@ export interface Production {
 export interface ProduceOpts {
   offWork: Set<VillagerId>;
   sick: VillagerId | null;
+  /** Not in camp at all: missing, or walked out. Unlike offWork this
+   *  persists across days, and unlike sickness they are not here to be
+   *  assigned anywhere. */
+  away?: readonly VillagerId[];
+  /** Away AND feeding themselves. Somebody who walked out of camp is not
+   *  eating the stockpile; somebody who has gone missing still is, because
+   *  nobody has noticed yet. The stockpile quietly stopping its drain is
+   *  itself a tell that someone left on purpose. */
+  notEating?: readonly VillagerId[];
   assignment: Assignment;
   world?: World;
 }
@@ -158,9 +167,12 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
   const yields: Yield[] = [];
   const halted: Array<[string, string, string]> = [];
   const teamwork: Teamwork[] = [];
-  const available = (v: Villager) => v.id !== opts.sick && !opts.offWork.has(v.id);
+  const gone = opts.away ?? [];
+  const available = (v: Villager) =>
+    v.id !== opts.sick && !opts.offWork.has(v.id) && !gone.includes(v.id);
 
   for (const v of cast) {
+    if (gone.includes(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'away' }); continue; }
     if (v.id === opts.sick) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'sick' }); continue; }
     if (opts.offWork.has(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'off work' }); continue; }
   }
@@ -266,7 +278,8 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
   }
 
   const produced = yields.reduce((n, y) => n + y.amount, 0);
-  const consumed = cast.length * CONSUMPTION;
+  const fed = cast.length - (opts.notEating?.length ?? 0);
+  const consumed = Math.max(0, fed) * CONSUMPTION;
   return { yields, teamwork, produced, consumed, net: produced - consumed, halted };
 }
 

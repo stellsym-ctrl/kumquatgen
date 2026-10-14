@@ -7,6 +7,7 @@ import { pick } from '../core/rng.ts';
 import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
 import type { World, WorldOp } from './world.ts';
+import type { Threads, ThreadOp } from './threads.ts';
 import type { Assignment } from './sectors.ts';
 
 /* ------------------------------------------------------------------ *
@@ -41,6 +42,8 @@ export interface Option {
   /** Changes to the world this option makes: a structure raised, a
    *  condition begun. Applied by the director, read by generators. */
   world?: WorldOp[];
+  /** Story arcs this option opens, closes or updates. */
+  thread?: ThreadOp[];
   /** Villagers who do not farm today. Costs food through lost yield rather
    *  than a flat number, so the loss is legible and self-consistent. */
   offWork?: VillagerId[];
@@ -81,7 +84,16 @@ export interface Card {
 export interface Ctx {
   day: number;
   rng: Rng;
+  /** Everyone in camp. This is the default on purpose: a card is a
+   *  situation that happens IN the camp, so a villager who has gone missing
+   *  or walked out cannot be in one. Filtering only inside the casting
+   *  selectors was not enough — generators build their supporting casts
+   *  straight off this list, and an absent villager still turned up in 12
+   *  of 40 cards. */
   cast: Villager[];
+  /** Everyone on the island, present or not. For anything that is about the
+   *  whole roster rather than about today: standing, lineage, the arcs. */
+  roster: Villager[];
   rel: Relations;
   memories: Memory[];
   rations: number;
@@ -95,6 +107,11 @@ export interface Ctx {
   /** Villagers featured in the last few cards — damped so the same two
    *  people are not the subject of every situation on the island. */
   recentCast: VillagerId[];
+  /** Unfinished stories: who has gone missing, hidden a knife, walked out. */
+  threads: Threads;
+  /** Villagers who are not in camp, so cannot be cast in a situation that
+   *  happens in it. Derived from the threads. */
+  away: readonly VillagerId[];
   by(id: VillagerId): Villager;
 }
 
@@ -150,6 +167,10 @@ const PROXIMITY_WEIGHT = 1.6; // sharing a sector today
  *  Uses the seeded rng, so casting stays deterministic for a given seed. */
 function roulette(c: Ctx, score: (v: Villager) => number, not: VillagerId[] = []): Villager {
   const pool = c.cast
+    // Somebody who is not in camp cannot be the subject of something that
+    // happens in it. The one exception is a card built BY their own thread,
+    // which names them directly rather than going through a selector.
+    .filter(v => !c.away.includes(v.id))
     .filter(v => !not.includes(v.id))
     .map(v => {
       const seen = c.recentCast.filter(id => id === v.id).length;
@@ -299,7 +320,9 @@ const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
 
 /** Pure read of standing from a card context — weight() must not draw. */
 const standingOf = (c: Ctx, id: VillagerId): number => {
-  const others = c.cast.filter(v => v.id !== id);
+  // The whole roster: the island's opinion of somebody does not reset
+  // because they are not standing in front of it today.
+  const others = c.roster.filter(v => v.id !== id);
   return others.reduce((n, o) => n + c.rel.get(o.id, id).respect, 0) / Math.max(1, others.length);
 };
 

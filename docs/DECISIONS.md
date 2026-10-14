@@ -750,6 +750,43 @@ The standing bands needed no recalibration, which I had expected them to —
 Plus D40's residual: a cast whose best spark is below `NO_ROMANCE` now says
 so on the setup screen rather than letting the player find out on day twenty.
 
+## D42 — threads.ts: the arcs that do not resolve in one tap
+Every card in the game is self-contained — it fires, the player chooses, the
+result applies, it is gone. `World` remembers facts and the Burn Book
+remembers grievances, but nothing held an UNFINISHED story, and three of the
+four planned story threads are exactly that: a subject, a clock, and a
+resolution the player has not reached yet.
+
+`Threads` holds `{id, kind, subject, since, state, deadline?}` as arrays of
+plain data, same discipline as `World`, because it has to serialize for saves
+and for villagers travelling through The Void. It lives in the deterministic
+state rather than the UI: a story that cannot be replayed from the seed
+cannot be captured for a trailer and cannot be the same story for two people
+playing the same daily island.
+
+Running out of time is a **beat, not a resolution** — `tick()` reports the
+arcs whose deadline passed and leaves them open, because what a deadline
+costs is the director's decision and often the most interesting one.
+
+**`away` is derived, never stored.** A villager is not in camp because a
+thread says so, so there is no second source of truth. Four consumers filter
+on it: production, assignment, casting and humiliation witnesses. A missing
+villager still eats the stockpile because nobody has noticed they are gone;
+somebody who walked out does not, which makes the drain quietly stopping a
+tell in its own right.
+
+And the fix that mattered: **`Ctx.cast` now means who is in camp**, with
+`Ctx.roster` as the opt-in for the whole island. Filtering inside the casting
+selectors was the obvious move and was not enough — generators build their
+supporting casts straight off the list, and an absent villager still turned
+up in 12 of 40 cards. Inverting the default makes the safe roster the one you
+get by accident.
+
+Verified inert: survival 64/76/67 at four, six and eight villagers, settled
+couples 50%, cherished 20%, disgraced 52%, hostile pairs 4.5 — every number
+identical to before the primitive existed. That is the test that it has not
+quietly become a mechanic.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

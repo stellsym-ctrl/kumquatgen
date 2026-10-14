@@ -7,6 +7,7 @@ import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
+import { Threads, type Thread } from './threads.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
@@ -106,6 +107,9 @@ export interface DaySummary {
   hostilePairs: HostilePair[];
   production: Production;
   sick: string | null;
+  /** Unfinished stories, and the ones whose clock just ran out. */
+  threads: Thread[];
+  expiredThreads: Thread[];
   /** Couples standing at the end of the day. */
   bonds: Bond[];
   /** Couples who have held long enough to count — what procreation reads. */
@@ -141,6 +145,8 @@ export class Director {
   readonly world = new World();
   /** Who is a couple, since when, and who stopped being one. */
   readonly bonds = new Bonds();
+  /** Unfinished stories. */
+  readonly threads = new Threads();
   /** The morning assignment. Persists until changed, so an untouched
    *  morning costs the player nothing. */
   assignment: Assignment;
@@ -162,6 +168,16 @@ export class Director {
     this.assignment = autoAssign(cast, rel, 'spread');
   }
 
+  /** Villagers not in camp: gone missing, walked out. Derived from the
+   *  threads so there is no second source of truth to fall out of step. */
+  get away(): VillagerId[] { return this.threads.awayNow(); }
+
+  /** Everyone who is actually here. */
+  get present(): Villager[] {
+    const gone = this.away;
+    return this.cast.filter(v => !gone.includes(v.id));
+  }
+
   /** Move one villager. Everything else stays where it was. */
   assign(villager: VillagerId, sector: Assignment[string]): void {
     this.assignment[villager] = sector;
@@ -169,7 +185,7 @@ export class Director {
 
   /** The one-tap morning button. */
   autoAssign(policy: Policy = 'smart'): void {
-    this.assignment = autoAssign(this.cast, this.rel, policy);
+    this.assignment = autoAssign(this.present, this.rel, policy);
   }
 
   private by = (id: VillagerId): Villager => {
@@ -182,7 +198,8 @@ export class Director {
     return {
       day: this.state.day,
       rng: this.rng,
-      cast: this.cast,
+      cast: this.present,
+      roster: this.cast,
       rel: this.rel,
       memories: this.memories,
       rations: this.state.rations,
@@ -190,6 +207,8 @@ export class Director {
       world: this.world,
       assignment: this.assignment,
       recentCast: this.recentCast,
+      threads: this.threads,
+      away: this.away,
       by: this.by
     };
   }
@@ -293,6 +312,7 @@ export class Director {
     }
     for (const id of o.offWork ?? []) this.offWork.add(id);
     if (o.world) this.world.apply(o.world, this.state.day);
+    if (o.thread) this.threads.apply(o.thread, this.state.day);
     if (o.cures) this.cure();
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
@@ -308,7 +328,7 @@ export class Director {
    *  a humiliation in front of one person is not a humiliation. */
   witnessesFor(subject: VillagerId): VillagerId[] {
     const where = this.assignment[subject];
-    return this.cast
+    return this.present
       .filter(v => v.id !== subject && this.assignment[v.id] === where)
       .map(v => v.id);
   }
@@ -351,7 +371,8 @@ export class Director {
   endDay(): DaySummary {
     const s = this.state;
     const production = produce(this.cast, this.rel, {
-      offWork: this.offWork, sick: s.sickId,
+      offWork: this.offWork, sick: s.sickId, away: this.away,
+      notEating: this.threads.active('seclusion').map(t => t.subject),
       assignment: this.assignment, world: this.world
     });
     s.rations = Math.max(0, Math.round(s.rations + production.net));
@@ -447,6 +468,8 @@ export class Director {
       hostilePairs: this.hostilePairs(),
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
+      threads: this.threads.active(),
+      expiredThreads: this.threads.tick(s.day),
       bonds: this.bonds.all(),
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,

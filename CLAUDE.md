@@ -187,6 +187,20 @@ Two consequences to respect:
   tuning the simulation. They already were. The game was reporting the
   clamped number, and named the right feud 52% of the time.
 
+- **`Ctx.cast` is who is in camp, not who is on the island.** A card is a
+  situation that happens in the camp, so the safe roster is the default and
+  `Ctx.roster` is the opt-in for things about the whole island (standing,
+  lineage, the arcs). Filtering inside the casting selectors alone was not
+  enough: generators build supporting casts straight off the list, and an
+  absent villager still appeared in 12 of 40 cards.
+- **`away` is derived from the threads, never stored.** One source of truth
+  for who is not in camp, so it cannot fall out of step. A missing villager
+  still eats the stockpile — nobody has noticed — and somebody who walked
+  out does not, which makes the drain quietly stopping its own tell.
+- **A new primitive must be inert.** Adding `threads.ts` moved no balance
+  number at any population: that is the test that it has not accidentally
+  become a mechanic.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

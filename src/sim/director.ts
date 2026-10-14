@@ -1,0 +1,183 @@
+import type { Rng } from '../core/rng';
+import type { Villager, VillagerId } from './villager';
+import type { Memory } from './memory';
+import { Relations, HOSTILE } from './relations';
+import { ageMemories, remember } from './memory';
+import { decayRate } from './traits';
+import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards';
+
+/* ------------------------------------------------------------------ *
+ * The director decides WHICH situation fires and applies the result.
+ * It owns no prose and no rendering. Everything it returns is data the
+ * UI or a console harness can present however it likes.
+ * ------------------------------------------------------------------ */
+
+export const CARDS_PER_DAY = 3;
+export const RATIONS_PER_DAY = 18;
+
+export interface DayEvent {
+  day: number;
+  kind: CardKind;
+  title: string;
+  choice: string;
+  outcome: string;
+  cast: VillagerId[];
+}
+
+export interface DaySummary {
+  day: number;
+  events: DayEvent[];
+  rations: number;
+  hostilePairs: Array<[string, string, number]>;
+  sick: string | null;
+  gameOver: 'collapse' | null;
+}
+
+export interface DirectorState {
+  day: number;
+  rations: number;
+  sickId: VillagerId | null;
+  sickDays: number;
+  cardsToday: number;
+  log: DayEvent[];
+}
+
+export class Director {
+  readonly state: DirectorState = {
+    day: 1, rations: 120, sickId: null, sickDays: 0, cardsToday: 0, log: []
+  };
+  private memories: Memory[] = [];
+  private recent: CardKind[] = [];
+  private recentCast: VillagerId[] = [];
+
+  constructor(
+    private readonly cast: Villager[],
+    private readonly rel: Relations,
+    private readonly rng: Rng
+  ) {}
+
+  private by = (id: VillagerId): Villager => {
+    const v = this.cast.find(x => x.id === id);
+    if (!v) throw new Error(`no villager ${id}`);
+    return v;
+  };
+
+  private ctx(): Ctx {
+    return {
+      day: this.state.day,
+      rng: this.rng,
+      cast: this.cast,
+      rel: this.rel,
+      memories: this.memories,
+      rations: this.state.rations,
+      sickId: this.state.sickId,
+      recentCast: this.recentCast,
+      by: this.by
+    };
+  }
+
+  /** Weighted pick, with a penalty for anything seen in the last two cards.
+   *  Repetition is what makes a systemic game feel small. */
+  nextCard(): Card {
+    const c = this.ctx();
+    const pool = GENERATORS
+      .map(gen => {
+        let w = gen.weight(c);
+        // The card just played cannot play again; the one before it is damped.
+        if (gen.kind === this.recent[0]) w = 0;
+        else if (this.recent.includes(gen.kind)) w *= 0.3;
+        // A crisis outranks the damping, but still cannot play twice running.
+        if (gen.kind === 'sickness' && gen.kind !== this.recent[0]) w = gen.weight(c);
+        return { gen, w };
+      })
+      .filter(x => x.w > 0);
+    const total = pool.reduce((n, x) => n + x.w, 0);
+    let roll = this.rng() * total;
+    const chosen = pool.find(x => (roll -= x.w) <= 0) ?? pool[0]!;
+    this.recent = [chosen.gen.kind, ...this.recent].slice(0, 2);
+    return chosen.gen.build(c);
+  }
+
+  choose(card: Card, optionId: string): DayEvent {
+    const opt = card.options.find(o => o.id === optionId) ?? card.options[0];
+    this.apply(opt);
+    // Keep roughly two cards' worth of casting history.
+    this.recentCast = [...card.cast, ...this.recentCast].slice(0, 8);
+    const ev: DayEvent = {
+      day: this.state.day,
+      kind: card.kind,
+      title: card.title,
+      choice: opt.label,
+      outcome: opt.outcome,
+      cast: card.cast
+    };
+    this.state.log.push(ev);
+    this.state.cardsToday++;
+    return ev;
+  }
+
+  private apply(o: Option): void {
+    for (const e of o.effects) this.rel.nudge(e.from, e.to, e.affinity, e.respect);
+    this.state.rations = Math.max(0, this.state.rations + o.rations);
+    for (const [id, amount] of o.stress) {
+      const v = this.by(id);
+      v.stress = Math.max(0, Math.min(100, v.stress + amount));
+    }
+    if (o.cures) this.cure();
+    if (o.memory) {
+      // Decay is read off the holder's axes, never authored per event.
+      remember(this.memories, { ...o.memory, decay: decayRate(this.by(o.memory.holder).axes) });
+    }
+  }
+
+  get dayComplete(): boolean { return this.state.cardsToday >= CARDS_PER_DAY; }
+
+  endDay(): DaySummary {
+    const s = this.state;
+    s.rations = Math.max(0, s.rations - RATIONS_PER_DAY);
+    this.memories = ageMemories(this.memories);
+
+    // Stress drifts up for the overworked and down for everyone else.
+    for (const v of this.cast) {
+      v.stress = Math.max(0, Math.min(100, v.stress + (v.axes.effort > 0.4 ? 4 : -5)));
+    }
+
+    // Illness: starvation and sustained stress, not a dice roll out of nowhere.
+    if (!s.sickId) {
+      const risk = this.cast
+        .map(v => ({ v, r: v.stress / 100 + (s.rations < 40 ? 0.35 : 0) }))
+        .filter(x => x.r > 0.6)
+        .sort((a, b) => b.r - a.r)[0];
+      if (risk && this.rng() < risk.r * 0.5) { s.sickId = risk.v.id; s.sickDays = 0; }
+    } else {
+      s.sickDays++;
+    }
+
+    const summary: DaySummary = {
+      day: s.day,
+      events: [...s.log],
+      rations: s.rations,
+      hostilePairs: this.hostilePairs(),
+      sick: s.sickId ? this.by(s.sickId).name : null,
+      gameOver: s.sickDays >= 4 || s.rations === 0 ? 'collapse' : null
+    };
+
+    s.day++; s.cardsToday = 0; s.log = [];
+    return summary;
+  }
+
+  /** Cured when the trek succeeds — the sickness card's effects are the signal. */
+  cure(): void { this.state.sickId = null; this.state.sickDays = 0; }
+
+  hostilePairs(): Array<[string, string, number]> {
+    const out: Array<[string, string, number]> = [];
+    for (const a of this.cast) for (const b of this.cast) {
+      if (a.id >= b.id) continue;
+      const worst = this.rel.worst(a.id, b.id);
+      if (worst <= HOSTILE) out.push([a.name, b.name, worst]);
+    }
+    return out.sort((x, y) => x[2] - y[2]);
+  }
+
+  get burnBook(): readonly Memory[] { return this.memories; }
+}

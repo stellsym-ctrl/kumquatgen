@@ -1,0 +1,46 @@
+# The Kumquat Generation — working rules
+
+A browser 2D social simulation. Six villagers on one island, a relationship
+engine that generates the drama, and a shared pool players exile villagers
+into and adopt from.
+
+## Non-negotiables
+
+1. **The simulation is deterministic.** Fixed timestep (1/60 with an
+   accumulator), one seeded PRNG passed explicitly. No `Math.random`, no
+   `Date`, no `performance` inside `src/sim` or `src/core` (except `loop.ts`,
+   which owns the clock). The daily island, playable share links and the
+   trailer pipeline all depend on this. `npm test` enforces it.
+
+2. **No file per character.** Villagers are nine shapes posed by code. A
+   villager is a hair name and three colours. Adopted villagers arrive from
+   other players' islands as that payload and nothing else — any pipeline
+   producing a sprite sheet or a mesh per character breaks The Void.
+
+3. **No engine.** Plain TypeScript to a 2D canvas. Vite compiles and bundles;
+   that is the whole build. If something seems to need Godot or Unity, it is
+   almost certainly a hand-rolled 200 lines instead.
+
+4. **Payload budget is 2 MB gzipped.** `npm run size` fails the build over it.
+   Rendered environment sprites are the line that grows without anyone
+   noticing. Every second of mobile load costs double-digit percent of
+   arriving traffic, and TikTok traffic is the whole acquisition plan.
+
+5. **Gate information and retries, never the drama.** Ads sell a peek at the
+   Burn Book or one more attempt at the medicine trek. The moment the comedy
+   feels paywalled, word of mouth stops.
+
+## Content rules
+
+- Flavour text is ~400 hand-curated templates with slots resolving against
+  the Burn Book, not thousands of generated lines. Use an LLM to draft 20
+  candidates per slot offline, then keep three. Curation is the work.
+- Trait display names live in `src/content/traits.json` and are expected to
+  age. Never rename a trait **id**; axes are permanent.
+- Keep romance fade-to-black and the drama social rather than sexual. This
+  protects both the store rating and ad demand.
+
+## Rhythm
+
+Add one system at a time, and open the build on a real phone after every
+pass. Most real bugs here are visual and will not show up in a test.

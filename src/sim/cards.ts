@@ -1,0 +1,422 @@
+import type { Villager, VillagerId } from './villager';
+import type { Relations } from './relations';
+import type { Memory } from './memory';
+import type { Rng } from '../core/rng';
+import { latest } from './memory';
+import { pick } from '../core/rng';
+import { friction } from './traits';
+import { HOSTILE } from './relations';
+
+/* ------------------------------------------------------------------ *
+ * A card is DATA, never prose with side effects. Effects are declared
+ * up front so the UI can show the player a forecast before they commit
+ * — the difference between "I misjudged that" and "this game is random".
+ * ------------------------------------------------------------------ */
+
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness';
+
+export interface Effect {
+  from: VillagerId;      // who changes their mind
+  to: VillagerId;        // about whom
+  affinity: number;
+  respect: number;
+}
+
+/** A memory the option plants. `decay` is filled by the director from the
+ *  holder's axes — volatile people forget, loyal people never do. */
+export type PlantedMemory = Omit<Memory, 'decay'>;
+
+export interface Option {
+  id: string;
+  label: string;
+  effects: Effect[];
+  rations: number;
+  stress: Array<[VillagerId, number]>;
+  memory: PlantedMemory | null;
+  /** Set by the medicine trek when it actually succeeds. The director reads
+   *  this rather than inferring recovery from the effects. */
+  cures?: boolean;
+  /** One line for the day log and the evening report. */
+  outcome: string;
+}
+
+export interface Card {
+  kind: CardKind;
+  kicker: string;
+  title: string;
+  prompt: string;
+  cast: VillagerId[];
+  options: [Option, Option];
+}
+
+export interface Ctx {
+  day: number;
+  rng: Rng;
+  cast: Villager[];
+  rel: Relations;
+  memories: Memory[];
+  rations: number;
+  sickId: VillagerId | null;
+  /** Villagers featured in the last few cards — damped so the same two
+   *  people are not the subject of every situation on the island. */
+  recentCast: VillagerId[];
+  by(id: VillagerId): Villager;
+}
+
+export interface Generator {
+  kind: CardKind;
+  /** 0 means not applicable today. Higher competes harder. */
+  weight(c: Ctx): number;
+  build(c: Ctx): Card;
+}
+
+/* ---------------------------- selectors --------------------------- */
+
+const SHARPNESS = 5;      // higher = more predictable casting
+const RECENCY_DAMP = 0.3; // each recent appearance multiplies weight by this
+
+/** Weighted pick over the cast. The best-fitting villager is the most likely
+ *  one, not the certain one — argmax selectors make a systemic game feel tiny.
+ *  Uses the seeded rng, so casting stays deterministic for a given seed. */
+function roulette(c: Ctx, score: (v: Villager) => number, not: VillagerId[] = []): Villager {
+  const pool = c.cast
+    .filter(v => !not.includes(v.id))
+    .map(v => {
+      const seen = c.recentCast.filter(id => id === v.id).length;
+      return { v, w: Math.exp(SHARPNESS * score(v)) * Math.pow(RECENCY_DAMP, seen) };
+    });
+  const total = pool.reduce((n, x) => n + x.w, 0);
+  if (!(total > 0)) return pool[0]?.v ?? c.cast[0]!;
+  let roll = c.rng() * total;
+  return (pool.find(x => (roll -= x.w) <= 0) ?? pool[pool.length - 1]!).v;
+}
+
+const highest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
+  roulette(c, f, not);
+const lowest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
+  roulette(c, v => -f(v), not);
+
+export function worstPair(c: Ctx): { a: Villager; b: Villager; score: number } {
+  const pairs: Array<{ a: Villager; b: Villager; score: number }> = [];
+  for (const a of c.cast) for (const b of c.cast) {
+    if (a === b) continue;
+    pairs.push({ a, b, score: c.rel.get(a.id, b.id).affinity });
+  }
+  pairs.sort((x, y) => x.score - y.score);
+  // Pick among the three worst so a long-running feud is not the only story.
+  const top = pairs.slice(0, 3);
+  return top[Math.floor(c.rng() * top.length)] ?? pairs[0]!;
+}
+
+/** A memory is only a grudge once it has survived a night. */
+const ripeMemories = (c: Ctx) => c.memories.filter(m => m.day < c.day && m.weight > 4);
+
+/** Phrases memories resolve to. A memory is useless if it cannot be said
+ *  out loud later — this map is what turns a number into a grievance. */
+export const MEMORY_PHRASE: Record<string, string> = {
+  kumquats: 'the kumquats',
+  shift: 'the extra shift',
+  cabana: 'the cabana',
+  mediation: 'that conversation',
+  refusal: 'who did not go'
+};
+
+const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
+
+/* --------------------------- generators --------------------------- */
+
+const labour: Generator = {
+  kind: 'labour',
+  weight: () => 10,
+  build(c) {
+    const slacker = lowest(c, v => v.axes.effort);
+    const worker = highest(c, v => v.axes.effort, [slacker.id]);
+    return {
+      kind: 'labour',
+      kicker: 'Favour · labour swap',
+      title: 'Cover my shift',
+      prompt: `${slacker.name} says they are at their absolute limit and wants ${worker.name} to take the harvest as well as their own.`,
+      cast: [slacker.id, worker.id],
+      options: [
+        {
+          id: 'approve',
+          label: `Make ${worker.name} do it`,
+          effects: [
+            { from: worker.id, to: slacker.id, affinity: -15, respect: -11 },
+            { from: slacker.id, to: worker.id, affinity: 10, respect: 4 }
+          ],
+          rations: 14,
+          stress: [[slacker.id, -30], [worker.id, 26]],
+          memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: 15 },
+          outcome: `${worker.name} worked both shifts.`
+        },
+        {
+          id: 'deny',
+          label: `Tell ${slacker.name} to work`,
+          effects: [
+            { from: slacker.id, to: worker.id, affinity: -17, respect: 3 },
+            { from: worker.id, to: slacker.id, affinity: 7, respect: 8 }
+          ],
+          rations: 6,
+          stress: [[slacker.id, 12]],
+          memory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'shift', weight: 12 },
+          outcome: `${slacker.name} was made to work and did not enjoy it.`
+        }
+      ]
+    };
+  }
+};
+
+const vanity: Generator = {
+  kind: 'vanity',
+  weight: c => 6 + Math.round(highest(c, v => v.axes.attention).axes.attention * 6),
+  build(c) {
+    const diva = highest(c, v => v.axes.attention);
+    const others = c.cast.filter(v => v !== diva);
+    return {
+      kind: 'vanity',
+      kicker: 'Favour · resource siphon',
+      title: 'The cabana',
+      prompt: `${diva.name} wants twenty premium kumquats and half the good bamboo to build a private cabana. For morale, apparently.`,
+      cast: [diva.id],
+      options: [
+        {
+          id: 'approve',
+          label: 'Approve the siphon',
+          effects: [
+            ...others.map(o => ({ from: o.id, to: diva.id, affinity: -11, respect: -7 })),
+            ...others.map(o => ({ from: diva.id, to: o.id, affinity: 7, respect: 0 }))
+          ],
+          rations: -26,
+          stress: [[diva.id, -20]],
+          memory: { day: c.day, holder: others[0]!.id, about: diva.id, kind: 'cabana', weight: 14 },
+          outcome: `${diva.name} got the cabana. Everyone else counted the kumquats.`
+        },
+        {
+          id: 'deny',
+          label: 'Deny it',
+          effects: [
+            ...others.slice(0, 2).map(o => ({ from: diva.id, to: o.id, affinity: -9, respect: 0 })),
+            ...others.map(o => ({ from: o.id, to: diva.id, affinity: 5, respect: 4 }))
+          ],
+          rations: 0,
+          stress: [[diva.id, 22]],
+          memory: null,
+          outcome: `${diva.name} was refused and has told everyone about it.`
+        }
+      ]
+    };
+  }
+};
+
+const cleanse: Generator = {
+  kind: 'cleanse',
+  weight: c => (c.rations > 60 ? 7 : 2),
+  build(c) {
+    const diva = highest(c, v => v.axes.attention * 0.6 + v.axes.volatility * 0.4);
+    const quiet = lowest(c, v => v.axes.attention, [diva.id]);
+    return {
+      kind: 'cleanse',
+      kicker: 'Favour · food premium',
+      title: 'The cleanse',
+      prompt: `${diva.name} has announced a three-day cleanse and will eat only kumquats. That is ${quiet.name}'s share of the kumquats.`,
+      cast: [diva.id, quiet.id],
+      options: [
+        {
+          id: 'allow',
+          label: `Let ${diva.name} have them`,
+          effects: [
+            { from: quiet.id, to: diva.id, affinity: -19, respect: -9 },
+            { from: diva.id, to: quiet.id, affinity: 6, respect: 0 }
+          ],
+          rations: -12,
+          stress: [[quiet.id, 18]],
+          memory: { day: c.day, holder: quiet.id, about: diva.id, kind: 'kumquats', weight: 19 },
+          outcome: `${quiet.name} went without so ${diva.name} could cleanse.`
+        },
+        {
+          id: 'ration',
+          label: 'Ration them equally',
+          effects: [
+            { from: diva.id, to: quiet.id, affinity: -14, respect: -6 },
+            { from: quiet.id, to: diva.id, affinity: 4, respect: 5 }
+          ],
+          rations: 0,
+          stress: [[diva.id, 16]],
+          memory: { day: c.day, holder: diva.id, about: quiet.id, kind: 'kumquats', weight: 11 },
+          outcome: 'The kumquats were split evenly. Nobody was happy.'
+        }
+      ]
+    };
+  }
+};
+
+const mediation: Generator = {
+  kind: 'mediation',
+  weight(c) { return worstPair(c).score <= HOSTILE ? 18 : 0; },
+  build(c) {
+    const { a, b, score } = worstPair(c);
+    const mediator = highest(c, v => v.axes.loyalty - v.axes.volatility, [a.id, b.id]);
+    const odds = Math.round(Math.max(8, Math.min(88, 52 + mediator.axes.loyalty * 26 + score * 0.4)));
+    const works = c.rng() * 100 < odds;
+    return {
+      kind: 'mediation',
+      kicker: 'Social favour · mediation',
+      title: 'Send a mediator',
+      prompt: `${a.name} and ${b.name} are at ${score} and will not share a sector. ${mediator.name} could spend a full day on it instead of working. The engine puts it at ${odds}%.`,
+      cast: [a.id, b.id, mediator.id],
+      options: [
+        {
+          id: 'send',
+          label: `Send ${mediator.name} in`,
+          effects: works
+            ? [
+                { from: a.id, to: b.id, affinity: 26, respect: 8 },
+                { from: b.id, to: a.id, affinity: 26, respect: 8 },
+                { from: a.id, to: mediator.id, affinity: 9, respect: 6 },
+                { from: b.id, to: mediator.id, affinity: 9, respect: 6 }
+              ]
+            : [
+                { from: a.id, to: mediator.id, affinity: -18, respect: -10 },
+                { from: b.id, to: mediator.id, affinity: -18, respect: -10 }
+              ],
+          rations: -8,
+          stress: [[mediator.id, 20]],
+          memory: works
+            ? null
+            : { day: c.day, holder: a.id, about: mediator.id, kind: 'mediation', weight: 16 },
+          outcome: works
+            ? `${mediator.name} actually fixed it.`
+            : `${mediator.name} failed, and both of them blame ${mediator.name} now.`
+        },
+        {
+          id: 'leave',
+          label: 'Leave them to it',
+          effects: [
+            { from: a.id, to: b.id, affinity: -9, respect: -4 },
+            { from: b.id, to: a.id, affinity: -9, respect: -4 }
+          ],
+          rations: -4,
+          stress: [[a.id, 10], [b.id, 10]],
+          memory: null,
+          outcome: `Nothing was harvested where ${a.name} and ${b.name} were both assigned.`
+        }
+      ]
+    };
+  }
+};
+
+const grudge: Generator = {
+  kind: 'grudge',
+  weight(c) { return ripeMemories(c).length ? 9 : 0; },
+  build(c) {
+    const ripe = ripeMemories(c);
+    // Weight by how much it still stings, so the loudest grievance surfaces
+    // most often without being the only one that ever does.
+    const total = ripe.reduce((n, m) => n + m.weight, 0);
+    let roll = c.rng() * total;
+    const m = ripe.find(x => (roll -= x.weight) <= 0) ?? ripe[ripe.length - 1]!;
+    const phrase = MEMORY_PHRASE[m.kind] ?? 'it';
+    const holder = c.by(m.holder), about = c.by(m.about);
+    return {
+      kind: 'grudge',
+      kicker: `Burn book · day ${m.day}`,
+      title: 'It comes up again',
+      prompt: `${holder.name} has brought up ${phrase} at every meal since day ${m.day}. ${about.name} has stopped responding.`,
+      cast: [holder.id, about.id],
+      options: [
+        {
+          id: 'drop',
+          label: `Make ${holder.name} drop it`,
+          effects: [
+            { from: holder.id, to: about.id, affinity: -12, respect: 0 },
+            { from: about.id, to: holder.id, affinity: 14, respect: 6 }
+          ],
+          rations: 4,
+          stress: [[holder.id, 14]],
+          memory: null,
+          outcome: `${holder.name} was told to let ${phrase} go.`
+        },
+        {
+          id: 'run',
+          label: 'Let it run',
+          effects: [
+            { from: about.id, to: holder.id, affinity: -16, respect: -8 },
+            { from: holder.id, to: about.id, affinity: 5, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[about.id, 16]],
+          memory: { day: c.day, holder: about.id, about: holder.id, kind: m.kind, weight: 13 },
+          outcome: `${phrase} came up again. It will come up again tomorrow.`
+        }
+      ]
+    };
+  }
+};
+
+/** The climax card. Whether the trek happens is not the player's call —
+ *  it is a query against the Burn Book of everyone healthy. */
+const sickness: Generator = {
+  kind: 'sickness',
+  weight: c => (c.sickId ? 40 : 0),
+  build(c) {
+    const sick = c.by(c.sickId!);
+    const healthy = c.cast.filter(v => v.id !== sick.id);
+    const willing = healthy.filter(v => c.rel.get(v.id, sick.id).affinity > -10);
+    const enough = willing.length >= 3;
+    const trio = willing.slice(0, 3);
+    const refusers = healthy.filter(v => !willing.includes(v));
+    return {
+      kind: 'sickness',
+      kicker: 'Crisis · the medicine trek',
+      title: `${sick.name} is sick`,
+      prompt: enough
+        ? `Three villagers must cross the island for the medicine. ${trio.map(v => v.name).join(', ')} are willing to go.`
+        : `Three villagers must cross the island for the medicine. Only ${willing.length} will go. ${refusers.map(v => v.name).join(' and ')} refuse to walk that far for ${sick.name}.`,
+      cast: [sick.id, ...healthy.map(v => v.id)],
+      options: [
+        {
+          id: 'send',
+          label: enough ? 'Send the trek' : 'Send them anyway',
+          cures: enough,
+          effects: enough
+            ? trio.flatMap(v => [
+                { from: v.id, to: sick.id, affinity: 18, respect: 10 },
+                { from: sick.id, to: v.id, affinity: 30, respect: 14 }
+              ])
+            : refusers.flatMap(v => [
+                { from: sick.id, to: v.id, affinity: -45, respect: -20 }
+              ]),
+          rations: -20,
+          stress: trio.map(v => [v.id, 24] as [VillagerId, number]),
+          memory: enough
+            ? null
+            : { day: c.day, holder: sick.id, about: refusers[0]?.id ?? healthy[0]!.id, kind: 'refusal', weight: 45 },
+          outcome: enough
+            ? `${trio.map(v => v.name).join(', ')} made the trek. ${sick.name} will live.`
+            : `The trek failed. ${sick.name} is worse, and remembers exactly who stayed behind.`
+        },
+        {
+          id: 'wait',
+          label: 'Keep everyone working',
+          effects: healthy.map(v => ({ from: sick.id, to: v.id, affinity: -22, respect: -8 })),
+          rations: 10,
+          stress: [[sick.id, 30]],
+          memory: { day: c.day, holder: sick.id, about: healthy[0]!.id, kind: 'refusal', weight: 40 },
+          outcome: `Nobody went. ${sick.name} noticed.`
+        }
+      ]
+    };
+  }
+};
+
+export const GENERATORS: Generator[] = [labour, vanity, cleanse, mediation, grudge, sickness];
+
+/** Net affinity change per villager — what the card UI shows before committing. */
+export function forecast(o: Option): Array<[VillagerId, number]> {
+  const net = new Map<VillagerId, number>();
+  for (const e of o.effects) net.set(e.from, (net.get(e.from) ?? 0) + e.affinity);
+  return [...net.entries()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+}
+
+export { pick, friction, nameOf };

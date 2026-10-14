@@ -1,0 +1,12 @@
+:root { color-scheme: dark; --bg:#0D1310; --fg:#E4EBE3; --line:#27332B; --accent:#FF8A42; }
+* { box-sizing: border-box }
+html, body { height:100%; margin:0; background:var(--bg); color:var(--fg);
+  font-family: system-ui, sans-serif; overflow:hidden }
+#app { max-width:520px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:10px }
+canvas { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:10px;
+  background:#0b1620; touch-action:manipulation }
+#hud { display:flex; gap:8px }
+#hud button { flex:1; padding:14px; font-size:16px; font-weight:700; border-radius:10px;
+  border:1px solid var(--line); background:#161F1A; color:var(--fg) }
+#hud button:active { background:var(--accent); color:#111 }
+#panel { font-size:13px; opacity:.75; min-height:2.4em; line-height:1.4 }

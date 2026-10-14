@@ -1,0 +1,16 @@
+{
+  "_comment": "~400 of these is the target. Slots resolve against the Burn Book, which is what makes a line feel specific to one island. Curate by hand; the LLM drafts candidates offline.",
+  "grudge": [
+    "{A} has not forgotten {MEM} on day {DAY}. {A} will bring it up at every meal for the rest of their life.",
+    "{A} keeps a list. {B} is on it twice, both times for {MEM}.",
+    "Nobody has mentioned {MEM} since day {DAY}, which is how you know {A} is still thinking about it."
+  ],
+  "labour": [
+    "{A} says they are at their absolute limit and would like {B} to take the {PLACE} harvest as well as their own.",
+    "{A} has developed a condition that flares up exactly at harvest time."
+  ],
+  "vanity": [
+    "{A} needs twenty premium kumquats and half the good bamboo for a private cabana. For morale.",
+    "{A} has drawn plans. The plans require everyone else's rations."
+  ]
+}

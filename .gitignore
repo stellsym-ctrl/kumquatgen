@@ -1,0 +1,6 @@
+node_modules/
+dist/
+art/out/
+.DS_Store
+*.local
+captures/

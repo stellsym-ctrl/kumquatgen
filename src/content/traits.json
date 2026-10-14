@@ -1,0 +1,17 @@
+{
+  "_comment": "Display names are seasonal and swappable. Axes are permanent. Never rename an id.",
+  "traits": [
+    { "id": "tryhard",   "name": "Try-hard",         "effort":  0.9, "volatility":  0.2, "attention":  0.3, "loyalty":  0.4 },
+    { "id": "receipts",  "name": "Keeps receipts",   "effort":  0.3, "volatility":  0.1, "attention": -0.2, "loyalty":  0.9 },
+    { "id": "mainchar",  "name": "Main character",   "effort":  0.1, "volatility":  0.6, "attention":  0.95,"loyalty": -0.3 },
+    { "id": "shortfuse", "name": "Short fuse",       "effort":  0.2, "volatility":  0.95,"attention":  0.4, "loyalty":  0.0 },
+    { "id": "avoidant",  "name": "Avoidant",         "effort": -0.6, "volatility": -0.8, "attention": -0.5, "loyalty": -0.2 },
+    { "id": "minimum",   "name": "Bare minimum",     "effort": -0.9, "volatility": -0.2, "attention": -0.1, "loyalty": -0.4 },
+    { "id": "prepper",   "name": "Prepper",          "effort":  0.7, "volatility":  0.3, "attention": -0.3, "loyalty":  0.1 },
+    { "id": "nofilter",  "name": "No filter",        "effort":  0.4, "volatility":  0.7, "attention":  0.5, "loyalty":  0.2 },
+    { "id": "golden",    "name": "Golden retriever", "effort":  0.6, "volatility": -0.6, "attention":  0.3, "loyalty":  0.8 },
+    { "id": "scattered", "name": "Scattered",        "effort": -0.4, "volatility":  0.1, "attention":  0.2, "loyalty":  0.1 },
+    { "id": "martyr",    "name": "Martyr",           "effort":  0.8, "volatility":  0.4, "attention":  0.6, "loyalty":  0.5 },
+    { "id": "freerider", "name": "Free rider",       "effort": -0.8, "volatility": -0.3, "attention":  0.1, "loyalty": -0.6 }
+  ]
+}

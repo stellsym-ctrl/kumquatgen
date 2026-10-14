@@ -1,0 +1,9 @@
+{
+  "name": "The Kumquat Generation",
+  "short_name": "Kumquat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D1310",
+  "theme_color": "#0D1310",
+  "orientation": "portrait"
+}

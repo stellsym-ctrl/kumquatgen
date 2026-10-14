@@ -66,7 +66,12 @@ for (let day = 0; day < DAYS; day++) {
     else if (m.kind === 'receipt') console.log(`      \x1b[36m${m.text}\x1b[0m`);
     else console.log(`      \x1b[1m${m.from}\x1b[0m  ${m.text}`);
   }
-  console.log(`\n  rations ${s.rations}` +
+  const p = s.production;
+  console.log(`\n  harvest ${p.produced.toFixed(0)} − eaten ${p.consumed} = ` +
+    `${p.net >= 0 ? '\x1b[32m+' : '\x1b[31m'}${p.net.toFixed(0)}\x1b[0m` +
+    (p.halted.length ? `   \x1b[31m${p.halted.map(h => `${h[0]}: ${h[1]}/${h[2]} halted`).join(', ')}\x1b[0m` : '') +
+    (p.yields.some(y => y.reason === 'off work') ? `   off work: ${p.yields.filter(y => y.reason === 'off work').map(y => y.name).join(', ')}` : ''));
+  console.log(`  rations ${s.rations}` +
     (s.sick ? `   \x1b[31msick: ${s.sick}\x1b[0m` : '') +
     (s.hostilePairs.length
       ? `\n  hostile: ${s.hostilePairs.map(([a, b, n]) => `${a}/${b} ${n}`).join(', ')}`
@@ -76,5 +81,10 @@ for (let day = 0; day < DAYS; day++) {
       `${name(m.holder)}→${name(m.about)} ${m.kind} d${m.day} (${m.weight.toFixed(0)})`).join(', '));
   }
   console.log();
-  if (s.gameOver) { console.log(`\x1b[31m  THE ISLAND COLLAPSED on day ${s.day}.\x1b[0m\n`); break; }
+  if (s.gameOver) {
+    console.log(s.gameOver === 'starvation'
+      ? `\x1b[31m  THE ISLAND STARVED on day ${s.day}.\x1b[0m\n`
+      : `\x1b[31m  ${s.sick ?? 'Someone'} DIED on day ${s.day}. Nobody went for the medicine.\x1b[0m\n`);
+    break;
+  }
 }

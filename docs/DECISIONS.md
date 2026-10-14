@@ -37,6 +37,18 @@ case rests on a remove-ads purchase and cosmetics, with the web build acting
 as marketing. **Reverses if:** share rate per session exceeds ~10%, which
 would make pure ad scale plausible.
 
+## D7 — Food is produced by people, not by cards
+Measured 600 runs: the old economy had no production at all, every ration came
+from a card side effect, and the net was negative under every strategy — 0%
+survival, with the *kindest* player dying fastest (day 4.1) and the cruellest
+living longest (day 9.5). The game punished the behaviour it is about.
+Production now depends on effort, stress and whether a sector holds a hostile
+pair, so the relationship engine drives the economy rather than decorating it.
+Survival after: smart 87%, random 54%, harsh 13% (deaths), kind 3% (starvation).
+**Reverses if:** never; a social sim whose economy ignores the social state has
+no loop. Retune the constants in `economy.ts` and `COST` in `cards.ts`, not the
+structure. Re-measure with `npx tsx tools/economy.ts 300 12`.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

@@ -5,6 +5,7 @@ import { Relations, HOSTILE } from './relations';
 import { ageMemories, remember } from './memory';
 import { decayRate } from './traits';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards';
+import { produce, type Production } from './economy';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -13,7 +14,7 @@ import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './c
  * ------------------------------------------------------------------ */
 
 export const CARDS_PER_DAY = 3;
-export const RATIONS_PER_DAY = 18;
+export const STARTING_RATIONS = 90;
 
 export interface DayEvent {
   day: number;
@@ -28,13 +29,17 @@ export interface DayEvent {
   slots: Record<string, string>;
 }
 
+/** Two ways to lose, and they want different fixes from the player. */
+export type GameOver = 'starvation' | 'death' | null;
+
 export interface DaySummary {
   day: number;
   events: DayEvent[];
   rations: number;
   hostilePairs: Array<[string, string, number]>;
+  production: Production;
   sick: string | null;
-  gameOver: 'collapse' | null;
+  gameOver: GameOver;
 }
 
 export interface DirectorState {
@@ -48,11 +53,13 @@ export interface DirectorState {
 
 export class Director {
   readonly state: DirectorState = {
-    day: 1, rations: 120, sickId: null, sickDays: 0, cardsToday: 0, log: []
+    day: 1, rations: STARTING_RATIONS, sickId: null, sickDays: 0, cardsToday: 0, log: []
   };
   private memories: Memory[] = [];
   private recent: CardKind[] = [];
   private recentCast: VillagerId[] = [];
+  /** Cleared each dawn. Mediators and trekkers do not farm. */
+  private offWork = new Set<VillagerId>();
 
   constructor(
     private readonly cast: Villager[],
@@ -130,6 +137,7 @@ export class Director {
       const v = this.by(id);
       v.stress = Math.max(0, Math.min(100, v.stress + amount));
     }
+    for (const id of o.offWork ?? []) this.offWork.add(id);
     if (o.cures) this.cure();
     if (o.memory) {
       // Decay is read off the holder's axes, never authored per event.
@@ -141,7 +149,9 @@ export class Director {
 
   endDay(): DaySummary {
     const s = this.state;
-    s.rations = Math.max(0, s.rations - RATIONS_PER_DAY);
+    const production = produce(this.cast, this.rel, { offWork: this.offWork, sick: s.sickId });
+    s.rations = Math.max(0, Math.round(s.rations + production.net));
+    this.offWork.clear();
     this.memories = ageMemories(this.memories);
 
     // Stress drifts up for the overworked and down for everyone else.
@@ -165,8 +175,9 @@ export class Director {
       events: [...s.log],
       rations: s.rations,
       hostilePairs: this.hostilePairs(),
+      production,
       sick: s.sickId ? this.by(s.sickId).name : null,
-      gameOver: s.sickDays >= 4 || s.rations === 0 ? 'collapse' : null
+      gameOver: s.sickDays >= 4 ? 'death' : s.rations === 0 ? 'starvation' : null
     };
 
     s.day++; s.cardsToday = 0; s.log = [];

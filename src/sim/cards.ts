@@ -34,6 +34,9 @@ export interface Option {
   rations: number;
   stress: Array<[VillagerId, number]>;
   memory: PlantedMemory | null;
+  /** Villagers who do not farm today. Costs food through lost yield rather
+   *  than a flat number, so the loss is legible and self-consistent. */
+  offWork?: VillagerId[];
   /** Set by the medicine trek when it actually succeeds. The director reads
    *  this rather than inferring recovery from the effects. */
   cures?: boolean;
@@ -79,6 +82,26 @@ export interface Generator {
   weight(c: Ctx): number;
   build(c: Ctx): Card;
 }
+
+/* ------------------------- tuning constants ------------------------ *
+ * One-off shocks only. Day-to-day food comes from production in
+ * economy.ts — if you find yourself raising these to keep the island
+ * alive, the problem is yield or stress, not the cards.
+ * Measured with: npx tsx tools/economy.ts
+ * ------------------------------------------------------------------ */
+export const COST = {
+  labourApprove: 4,    // the worker covers both fields
+  labourDeny: 1,
+  vanityApprove: -15,  // the single biggest discretionary drain
+  vanityDeny: 0,
+  cleanseAllow: -6,
+  cleanseRation: 0,
+  mediationLeave: -2,  // a halted sector also loses yield in economy.ts
+  grudgeDrop: 2,
+  grudgeRun: 0,
+  sicknessSend: -4,    // the trek party is offWork, which is the real cost
+  sicknessWait: 2
+} as const;
 
 /* ---------------------------- selectors --------------------------- */
 
@@ -156,7 +179,7 @@ const labour: Generator = {
             { from: worker.id, to: slacker.id, affinity: -15, respect: -11 },
             { from: slacker.id, to: worker.id, affinity: 10, respect: 4 }
           ],
-          rations: 14,
+          rations: COST.labourApprove,
           stress: [[slacker.id, -30], [worker.id, 26]],
           memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: 15 },
           outcome: `${worker.name} worked both shifts.`
@@ -168,7 +191,7 @@ const labour: Generator = {
             { from: slacker.id, to: worker.id, affinity: -17, respect: 3 },
             { from: worker.id, to: slacker.id, affinity: 7, respect: 8 }
           ],
-          rations: 6,
+          rations: COST.labourDeny,
           stress: [[slacker.id, 12]],
           memory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'shift', weight: 12 },
           outcome: `${slacker.name} was made to work and did not enjoy it.`
@@ -199,7 +222,7 @@ const vanity: Generator = {
             ...others.map(o => ({ from: o.id, to: diva.id, affinity: -11, respect: -7 })),
             ...others.map(o => ({ from: diva.id, to: o.id, affinity: 7, respect: 0 }))
           ],
-          rations: -26,
+          rations: COST.vanityApprove,
           stress: [[diva.id, -20]],
           memory: { day: c.day, holder: others[0]!.id, about: diva.id, kind: 'cabana', weight: 14 },
           outcome: `${diva.name} got the cabana. Everyone else counted the kumquats.`
@@ -211,7 +234,7 @@ const vanity: Generator = {
             ...others.slice(0, 2).map(o => ({ from: diva.id, to: o.id, affinity: -9, respect: 0 })),
             ...others.map(o => ({ from: o.id, to: diva.id, affinity: 5, respect: 4 }))
           ],
-          rations: 0,
+          rations: COST.vanityDeny,
           stress: [[diva.id, 22]],
           memory: null,
           outcome: `${diva.name} was refused and has told everyone about it.`
@@ -242,7 +265,7 @@ const cleanse: Generator = {
             { from: quiet.id, to: diva.id, affinity: -19, respect: -9 },
             { from: diva.id, to: quiet.id, affinity: 6, respect: 0 }
           ],
-          rations: -12,
+          rations: COST.cleanseAllow,
           stress: [[quiet.id, 18]],
           memory: { day: c.day, holder: quiet.id, about: diva.id, kind: 'kumquats', weight: 19 },
           outcome: `${quiet.name} went without so ${diva.name} could cleanse.`
@@ -254,7 +277,7 @@ const cleanse: Generator = {
             { from: diva.id, to: quiet.id, affinity: -14, respect: -6 },
             { from: quiet.id, to: diva.id, affinity: 4, respect: 5 }
           ],
-          rations: 0,
+          rations: COST.cleanseRation,
           stress: [[diva.id, 16]],
           memory: { day: c.day, holder: diva.id, about: quiet.id, kind: 'kumquats', weight: 11 },
           outcome: 'The kumquats were split evenly. Nobody was happy.'
@@ -295,7 +318,8 @@ const mediation: Generator = {
                 { from: a.id, to: mediator.id, affinity: -18, respect: -10 },
                 { from: b.id, to: mediator.id, affinity: -18, respect: -10 }
               ],
-          rations: -8,
+          rations: 0,
+          offWork: [mediator.id],
           stress: [[mediator.id, 20]],
           memory: works
             ? null
@@ -311,7 +335,7 @@ const mediation: Generator = {
             { from: a.id, to: b.id, affinity: -9, respect: -4 },
             { from: b.id, to: a.id, affinity: -9, respect: -4 }
           ],
-          rations: -4,
+          rations: COST.mediationLeave,
           stress: [[a.id, 10], [b.id, 10]],
           memory: null,
           outcome: `Nothing was harvested where ${a.name} and ${b.name} were both assigned.`
@@ -353,7 +377,7 @@ const grudge: Generator = {
             { from: holder.id, to: about.id, affinity: -12, respect: 0 },
             { from: about.id, to: holder.id, affinity: 14, respect: 6 }
           ],
-          rations: 4,
+          rations: COST.grudgeDrop,
           stress: [[holder.id, 14]],
           memory: null,
           outcome: `${holder.name} was told to let ${phrase} go.`
@@ -365,7 +389,7 @@ const grudge: Generator = {
             { from: about.id, to: holder.id, affinity: -16, respect: -8 },
             { from: holder.id, to: about.id, affinity: 5, respect: 0 }
           ],
-          rations: 0,
+          rations: COST.grudgeRun,
           stress: [[about.id, 16]],
           memory: { day: c.day, holder: about.id, about: holder.id, kind: m.kind, weight: 13 },
           outcome: `${phrase} came up again. It will come up again tomorrow.`
@@ -414,7 +438,8 @@ const sickness: Generator = {
             : refusers.flatMap(v => [
                 { from: sick.id, to: v.id, affinity: -45, respect: -20 }
               ]),
-          rations: -20,
+          rations: COST.sicknessSend,
+          offWork: trio.map(v => v.id),
           stress: trio.map(v => [v.id, 24] as [VillagerId, number]),
           memory: enough
             ? null
@@ -427,7 +452,7 @@ const sickness: Generator = {
           id: 'wait',
           label: 'Keep everyone working',
           effects: healthy.map(v => ({ from: sick.id, to: v.id, affinity: -22, respect: -8 })),
-          rations: 10,
+          rations: COST.sicknessWait,
           stress: [[sick.id, 30]],
           memory: { day: c.day, holder: sick.id, about: healthy[0]!.id, kind: 'refusal', weight: 40 },
           outcome: `Nobody went. ${sick.name} noticed.`

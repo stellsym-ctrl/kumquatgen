@@ -284,6 +284,22 @@ export class Director {
     });
   }
 
+  /** The villagers whose yield the economy will actually count tonight.
+   *
+   *  Derived from `produce` rather than rebuilt from the same four
+   *  conditions, because this is the second place that question gets asked
+   *  and the first place a second copy would go wrong. It already did: the
+   *  morning screen warned that "Marcus and Otto are at -53 and both in The
+   *  Fields" on a day Otto was sick in his hammock. A sick villager is not
+   *  standing beside anyone, so the economy applied no feud penalty and the
+   *  warning described a fight that was not happening. */
+  get atWork(): Villager[] {
+    const idle = new Set(this.preview().yields
+      .filter(y => y.reason !== 'worked' && y.reason !== 'feud')
+      .map(y => y.villager));
+    return this.present.filter(v => !idle.has(v.id));
+  }
+
   /** Who the player may move this morning, and who is merely listed.
    *  The screen needs the second group too — an absent villager the player
    *  cannot find is a bug report, an absent villager with a reason beside

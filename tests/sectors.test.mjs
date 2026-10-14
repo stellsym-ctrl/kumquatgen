@@ -258,3 +258,35 @@ test('the morning preview predicts exactly what the night delivers', () => {
       `seed ${seed}: previewed ${predicted.toFixed(1)}, delivered ${delivered.toFixed(1)}`);
   }
 });
+
+test('the morning never warns about a feud the economy will not apply', () => {
+  // The screen warned "Marcus and Otto are at -53 and both in The Fields" on
+  // a day Otto was sick and producing nothing. produce() excludes the sick,
+  // the away and children from co-location, so no penalty was ever applied:
+  // the warning described a fight that was not happening. Nobody the economy
+  // leaves idle may be named in a co-location warning.
+  let checked = 0, idleSeen = 0;
+  for (let seed = 0; seed < 50; seed++) {
+    const rng = makeRng(4300 + seed);
+    const cast = buildCast(defaultSlots('daily'), 'daily');
+    const rel = initialRelations(cast, rng);
+    const d = new Director(cast, rel, rng, 4300 + seed);
+    for (let day = 0; day < 14; day++) {
+      d.autoAssign('smart');
+      const working = d.atWork;
+      const idle = d.present.filter(v => !working.includes(v));
+      idleSeen += idle.length;
+      for (const w of assignmentWarnings(working, rel, d.assignment)) {
+        checked++;
+        for (const v of idle)
+          assert.ok(!w.message.includes(v.name),
+            `${v.name} is idle but named in: ${w.message}`);
+      }
+      while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, c.options[0].id); }
+      if (d.endDay().gameOver) break;
+    }
+  }
+  // The test is worthless if it never saw an idle villager or a warning.
+  assert.ok(idleSeen > 50, `only ${idleSeen} idle villagers seen`);
+  assert.ok(checked > 100, `only ${checked} warnings checked`);
+});

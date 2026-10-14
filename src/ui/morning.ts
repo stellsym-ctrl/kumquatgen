@@ -52,7 +52,13 @@ function draw(
   const cast = d.present;
   const open = openSectors(cast.length);
   const live = d.preview();
-  const warnings = assignmentWarnings(cast, rel, d.assignment);
+  // Only the people actually working are on any ground together, so they are
+  // the only ones who can crowd a sector or fall out in one. Warning about a
+  // feud between somebody at the dock and somebody sick in his hammock
+  // describes a fight that is not happening, and the economy agrees: it
+  // applies no penalty for it.
+  const working = d.atWork;
+  const warnings = assignmentWarnings(working, rel, d.assignment);
   const byId = (id: VillagerId) => cast.find(v => v.id === id);
 
   /** Projected output for one villager, and why it is that number. */
@@ -91,7 +97,7 @@ function draw(
   /* ------------------------------ sectors ------------------------------ */
 
   const sectorCard = (s: typeof open[number]) => {
-    const here = cast.filter(v => d.assignment[v.id] === s.id);
+    const here = working.filter(v => d.assignment[v.id] === s.id);
     const mine = warnings.filter(w => w.sector === s.id);
 
     // What happens if the held villager goes here. Computed by running the
@@ -142,7 +148,7 @@ function draw(
 
   /* ------------------------------ the page ----------------------------- */
 
-  const loose = cast.filter(v => !open.some(s => s.id === d.assignment[v.id]));
+  const loose = working.filter(v => !open.some(s => s.id === d.assignment[v.id]));
   const eat = live.consumed;
   const net = live.net;
 

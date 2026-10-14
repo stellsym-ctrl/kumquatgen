@@ -193,6 +193,20 @@ Two consequences to respect:
   lineage, the arcs). Filtering inside the casting selectors alone was not
   enough: generators build supporting casts straight off the list, and an
   absent villager still appeared in 12 of 40 cards.
+- **A filter has to sit where the data is read, not where it is used.**
+  Twice now a villager who should have been uncastable was cast anyway:
+  once absent, once four days old. Both times the exclusion lived in the
+  casting selectors and the generator went around them — `grudge` builds
+  from the Burn Book directly, so it never consults a cast list at all.
+  The exclusion has to be upstream of every reader: keep children out of
+  the systems that write memories in the first place, rather than
+  remembering to exclude them at each of seventeen generators.
+
+- **A child is not a social actor.** Drift, jealousy, standing, acclaim
+  and recentre run on `adults`, which is not the same list as `present` —
+  an adult who is away still drifts, because a secluded villager's
+  relationships decaying is the whole reason coming back is urgent.
+
 - **`away` is derived from the threads, never stored.** One source of truth
   for who is not in camp, so it cannot fall out of step. A missing villager
   still eats the stockpile — nobody has noticed — and somebody who walked

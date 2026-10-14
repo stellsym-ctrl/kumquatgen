@@ -702,6 +702,54 @@ Survival on the canonical cast also rose from 64% to 76% between D38 and
 here, because `worstPair()` now sends the mediator to the feud that is
 actually costing food.
 
+## D41 — Population 4 to 8, and two things that never scaled with the cast
+Seclusion, exile, death and an arriving newcomer all move the population, so
+none of 4..8 may be a dead configuration. Unhardcoding six turned up two real
+scaling bugs; survival ran **13% at four villagers and 94% at eight** on the
+same code.
+
+**Card costs were absolute.** The medicine trek sends a party of three — out
+of four villagers. Three quarters of the labour force in the forest for a
+day. The party now scales with the cast.
+
+**Every extra villager was net positive.** They eat 3 and harvest about 3.6,
+so a bigger island was simply an easier one, which is the wrong shape for a
+game where a newcomer arrives mid-run and should be a mixed blessing.
+`landFactor` makes the ground a fixed asset — five sectors do not get larger
+because more people stand on them. A first attempt used a flat
+`capacity/population`, which makes TOTAL output constant while consumption
+grows linearly: the eighth villager became a cliff rather than a cost (39%
+at capacity 6, 83% at capacity 7, same population). `LAND_ELASTICITY` makes
+it sublinear instead.
+
+**Co-location is pigeonhole arithmetic, not a rule** — more villagers than
+open sectors means at least one sector holds two, and that is the only place
+relationship state touches the harvest. It holds at six into five and more
+strongly at eight. It breaks at the LOW end, where four villagers can spread
+into four separate sectors, so `openSectors(population)` closes the marginal
+ground as the island shrinks.
+
+And a regression worth recording: `needs` became a planner that filled every
+sector to its minimum first. At exactly six villagers the minimums total six,
+so that placed the entire cast deterministically — the player had no decision
+left and co-location collapsed to the single dock pair, taking settled
+couples from 50% of runs to 31%. It is now a guard on OPENING a sector, never
+a planner.
+
+Also scaled: the memory ledger (`ledgerSize(population)`, since a flat 60
+would have brought D34's day-three saturation straight back at eight, where
+there are 56 edges), the quadrant cap, and the looks, homes and names tables.
+
+      survival, 20 days, skilled:  n4 64%  n5 89%  n6 76%  n7 76%  n8 67%
+      settled couples:             n4 49%  n6 51%  n8 74%
+      standing bands:              hold at 4, 6 and 8 unchanged
+
+The standing bands needed no recalibration, which I had expected them to —
+`RECENTRE` pins the island mean whatever the population, so the bands travel.
+
+Plus D40's residual: a cast whose best spark is below `NO_ROMANCE` now says
+so on the setup screen rather than letting the player find out on day twenty.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

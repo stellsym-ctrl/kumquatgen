@@ -163,6 +163,18 @@ Two consequences to respect:
   or a cap, not a per-day delta that happens to look right.
 - **The island is twenty days.** Harnesses and tests default to it. A balance
   figure taken at twelve describes a game nobody plays.
+- **The population is 4 to 8 and none of those may be a dead configuration.**
+  Seclusion, exile, death and an arriving newcomer all move it. Two things
+  must scale with the cast and did not: the COSTS of a card (a trek sent
+  three of four villagers into the forest) and the land's carrying capacity
+  (every extra villager ate 3 and harvested 3.6, so a bigger island was
+  simply an easier one). Anything sized against "six" is a bug waiting.
+- **Co-location is pigeonhole arithmetic, so the sectors close as the island
+  shrinks.** `openSectors(population)` keeps more villagers than sectors at
+  every size. And `needs` is a GUARD on opening a sector, never a planner
+  that fills them: at exactly six the minimums total six, so planning
+  placed the whole cast deterministically and took the player's decision
+  away along with most of the co-location.
 
 - **Five hostile pairs is the intended texture, not a failure.** What matters
   is that the player can name the one that is the story. Rank feuds by

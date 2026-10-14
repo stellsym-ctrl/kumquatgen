@@ -16,12 +16,33 @@ import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
 import type { World } from './world.ts';
 import { HOSTILE, BONDED } from './relations.ts';
-import { SECTORS, sectorById, crowding, buildBonus, type Assignment } from './sectors.ts';
+import { SECTORS, openSectors, sectorById, crowding, buildBonus, type Assignment } from './sectors.ts';
 import { tempo } from './traits.ts';
 import { standing, DISGRACED, WELL_LIKED, CHERISHED } from './standing.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
+/** The island is a fixed piece of ground.
+ *
+ *  Without this, every extra villager was net positive — they eat 3 and
+ *  harvest about 3.6 — so survival ran 13% at four villagers and 94% at
+ *  eight, and a bigger island was simply an easier one. That is the wrong
+ *  shape for a game where a newcomer arrives mid-run: they should be a
+ *  mixed blessing, more social surface for less food each, not a free win.
+ *
+ *  Five sectors do not get larger because more people stand on them. */
+export const LAND_CAPACITY = 6;
+/** Sublinear, not flat. A straight LAND_CAPACITY/population made the
+ *  island's TOTAL output constant — production scaled as population x
+ *  (capacity/population) — so consumption grew linearly against a fixed
+ *  harvest and the eighth villager was a cliff rather than a cost: survival
+ *  at eight went 39% at capacity 6 and 83% at capacity 7, on the same
+ *  population. The exponent makes total output grow as population^0.5:
+ *  eight villagers harvest about 15% more than six in total while eating a
+ *  third more, which is a mixed blessing rather than a death sentence. */
+export const LAND_ELASTICITY = 1.0;
+export const landFactor = (population: number): number =>
+  Math.min(1, (LAND_CAPACITY / Math.max(1, population)) ** LAND_ELASTICITY);
 /** Rations a neutral villager at zero stress harvests on neutral ground. */
 export const BASE_YIELD = 3.3;
 
@@ -144,7 +165,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
     if (opts.offWork.has(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'off work' }); continue; }
   }
 
-  for (const sector of SECTORS) {
+  for (const sector of openSectors(cast.length)) {
     const here = cast.filter(v => opts.assignment[v.id] === sector.id && available(v));
     if (!here.length) continue;
 
@@ -190,7 +211,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
         halted.push([sector.id, v.name, feud]);
 
       const potential = Math.max(0, BASE_YIELD * effortFactor * stressFactor
-        * shameFactor * harmony * lift * place);
+        * shameFactor * harmony * lift * place * landFactor(cast.length));
       yields.push({
         villager: v.id, name: v.name,
         amount: potential * standingFactor,

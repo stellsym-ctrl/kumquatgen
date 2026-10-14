@@ -18,16 +18,23 @@ export interface Memory {
   decay: number;        // per-day falloff, from the holder's axes
 }
 
-/** Six villagers have thirty directed edges between them, and the ledger
- *  used to hold exactly thirty entries — so it was full from day three of
- *  every run and stayed pinned there. On a twenty-day island that means
- *  two thirds of the game is played with the Burn Book at capacity, where
- *  every new memory silently evicts an existing one. */
-export const MAX_MEMORIES = 60;
+/** Sized from the cast, not from a constant.
+ *
+ *  Six villagers have thirty directed edges between them and the ledger used
+ *  to hold exactly thirty entries, so it was full from day three of every
+ *  run and stayed pinned there: two thirds of a twenty-day island played at
+ *  capacity, where every new memory evicts an existing one. A flat 60 fixed
+ *  that for six villagers and would have brought the identical bug back at
+ *  eight, where there are 56 edges. */
+export const ledgerSize = (population: number): number =>
+  Math.max(30, population * (population - 1) * 2);
 
-export function remember(list: Memory[], m: Memory): void {
+/** @deprecated the six-villager value; call `ledgerSize(cast.length)`. */
+export const MAX_MEMORIES = ledgerSize(6);
+
+export function remember(list: Memory[], m: Memory, cap = MAX_MEMORIES): void {
   list.push(m);
-  if (list.length <= MAX_MEMORIES) return;
+  if (list.length <= cap) return;
   // Forget the most trivial thing, never the oldest. Evicting by age meant
   // the island's defining grudge could be pushed off the end by a routine
   // teamwork credit — and a memory is what keeps a feud from drifting back

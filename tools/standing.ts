@@ -14,6 +14,7 @@ import { DISGRACED, DIMINISHED, WELL_LIKED, CHERISHED, bandOf } from '../src/sim
 const RUNS = Number(process.argv[2] ?? 300);
 const DAYS = Number(process.argv[3] ?? 20);
 const CASTING = process.argv[4] ?? 'daily';
+const SIZE = Number(process.argv[6] ?? 6);
 const REDEEM = process.argv[5] !== 'no-redeem';
 const byDay: number[][] = [];          // island mean standing
 const spreadByDay: number[][] = [];    // best villager minus worst
@@ -31,8 +32,8 @@ let esteemedRuns = 0, cherishedRuns = 0;
 for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
   const cast = CASTING === 'random'
-    ? buildCast(randomCast(makeRng(400000 + run)), 'personal')
-    : buildCast(defaultSlots('daily'), 'daily');
+    ? buildCast(randomCast(makeRng(400000 + run), 'personal', SIZE), 'personal')
+    : buildCast(defaultSlots(SIZE === 6 ? 'daily' : 'personal', [], SIZE), SIZE === 6 ? 'daily' : 'personal');
   const rel = initialRelations(cast, rng);
   const d = new Director(cast, rel, rng, 9000 + run);
   const standing = (v) => cast.filter(o => o !== v)
@@ -120,7 +121,7 @@ for (let run = 0; run < RUNS; run++) {
   }
 }
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-const cast0 = buildCast(defaultSlots('daily'), 'daily');
+const cast0 = buildCast(defaultSlots(SIZE === 6 ? 'daily' : 'personal', [], SIZE), SIZE === 6 ? 'daily' : 'personal');
 console.log(`\n  ISLAND MEAN STANDING BY DAY`);
 console.log(`    ${byDay.map((xs, i) => `d${i + 1} ${mean(xs).toFixed(0)}`).join('  ')}`);
 console.log(`\n  SPREAD (best villager - worst) BY DAY`);

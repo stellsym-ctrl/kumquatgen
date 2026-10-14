@@ -2,7 +2,7 @@ import type { Rng } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Memory } from './memory.ts';
 import { Relations, HOSTILE, BONDED } from './relations.ts';
-import { ageMemories, remember, refresh } from './memory.ts';
+import { ageMemories, remember, refresh, ledgerSize } from './memory.ts';
 import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
@@ -299,7 +299,8 @@ export class Director {
     for (const m of [o.memory, o.alsoMemory]) {
       if (!m) continue;
       // Decay is read off the holder's axes, never authored per event.
-      remember(this.memories, { ...m, decay: decayRate(this.by(m.holder).axes) });
+      remember(this.memories, { ...m, decay: decayRate(this.by(m.holder).axes) },
+        ledgerSize(this.cast.length));
     }
   }
 

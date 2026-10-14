@@ -137,3 +137,90 @@ test('smart assignment beats spread — the mechanic is a decision', () => {
   assert.ok(smart - spread > 0.02,
     `smart ${(smart * 100).toFixed(0)}% did not clearly beat spread ${(spread * 100).toFixed(0)}%`);
 });
+
+test('co-location is guaranteed at every population the island can reach', async () => {
+  // Pigeonhole, not a rule: more villagers than open sectors means at least
+  // one sector holds two, and co-location is the only place relationship
+  // state touches the harvest. Six into five holds and eight into five holds
+  // more strongly — it is the LOW end that breaks, where four villagers can
+  // spread into four separate sectors and nobody ever works beside anyone.
+  // Seclusion, exile and death can all take an island there.
+  const { openSectors, autoAssign } = await import('../src/sim/sectors.ts');
+  const { Relations } = await import('../src/sim/relations.ts');
+  const { defaultSlots, buildCast } = await import('../src/sim/setup.ts');
+
+  for (let n = 3; n <= 8; n++) {
+    const open = openSectors(n);
+    assert.ok(open.length < n,
+      `${n} villagers with ${open.length} sectors open — nobody has to share`);
+    assert.ok(open.length >= 1, `${n} villagers and no sector open`);
+    const capacity = open.reduce((t, s) => t + s.capacity, 0);
+    assert.ok(capacity >= n,
+      `${n} villagers cannot fit in ${capacity} places`);
+
+    // And the assignment policies actually produce a shared sector.
+    const cast = buildCast(defaultSlots('personal', [], n), 'personal');
+    const rel = new Relations();
+    for (const policy of ['spread', 'greedy', 'smart']) {
+      const a = autoAssign(cast, rel, policy);
+      const counts = new Map();
+      for (const v of cast) counts.set(a[v.id], (counts.get(a[v.id]) ?? 0) + 1);
+      assert.ok(Math.max(...counts.values()) >= 2,
+        `${policy} at ${n} villagers left everyone working alone`);
+      assert.ok([...counts.keys()].every(id => open.some(s => s.id === id)),
+        `${policy} at ${n} villagers used a sector that should be closed`);
+    }
+  }
+});
+
+test('the memory ledger is sized from the cast, not from a constant', async () => {
+  // A flat 60 fixed the day-three saturation for six villagers and would
+  // have brought the identical bug back at eight, where there are 56 edges.
+  const { ledgerSize } = await import('../src/sim/memory.ts');
+  for (const n of [4, 6, 8]) {
+    const edges = n * (n - 1);
+    assert.ok(ledgerSize(n) > edges,
+      `${n} villagers have ${edges} edges and a ledger of ${ledgerSize(n)}`);
+  }
+  assert.ok(ledgerSize(8) > ledgerSize(6), 'a bigger island needs a bigger ledger');
+});
+
+test('the island is playable at every population it can reach', async () => {
+  // Seclusion, exile, death and an arriving newcomer all move the
+  // population, so none of 4..8 may be a dead configuration. Two separate
+  // scaling bugs were found this way: card COSTS were absolute, so a
+  // medicine trek sent three of four villagers into the forest, and every
+  // extra villager was net positive (eats 3, harvests ~3.6) so a bigger
+  // island was simply an easier one — survival ran 13% at four and 94% at
+  // eight on the same code.
+  const { makeRng } = await import('../src/core/rng.ts');
+  const { Director } = await import('../src/sim/director.ts');
+  const { defaultSlots, buildCast, initialRelations } = await import('../src/sim/setup.ts');
+
+  for (const n of [4, 6, 8]) {
+    let alive = 0;
+    const RUNS = 80;
+    for (let seed = 0; seed < RUNS; seed++) {
+      const rng = makeRng(7700 + seed);
+      const mode = n === 6 ? 'daily' : 'personal';
+      const cast = buildCast(defaultSlots(mode, [], n), mode);
+      const rel = initialRelations(cast, rng);
+      const d = new Director(cast, rel, rng, 7700 + seed);
+      let dead = false;
+      for (let day = 0; day < 20; day++) {
+        d.autoAssign('smart');
+        while (!d.dayComplete) {
+          const c = d.nextCard();
+          const o = (c.kind === 'sickness' || c.kind === 'mediation') ? c.options[0]
+            : c.options[0].rations >= c.options[1].rations ? c.options[0] : c.options[1];
+          d.choose(c, o.id);
+        }
+        if (d.endDay().gameOver) { dead = true; break; }
+      }
+      if (!dead) alive++;
+    }
+    const rate = alive / RUNS;
+    assert.ok(rate > 0.35, `${n} villagers is unsurvivable: ${(rate * 100).toFixed(0)}%`);
+    assert.ok(rate < 0.97, `${n} villagers is a free win: ${(rate * 100).toFixed(0)}%`);
+  }
+});

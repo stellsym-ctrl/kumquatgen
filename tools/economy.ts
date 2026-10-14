@@ -21,9 +21,11 @@ for (const strategy of strategies) {
 
   for (let run = 0; run < RUNS; run++) {
     const rng = makeRng(1000 + run);
+    const SIZE = Number(process.argv[6] ?? 6);
+    const MODE = SIZE === 6 ? 'daily' : 'personal';
     const cast = (process.argv[5] ?? 'daily') === 'random'
-      ? buildCast(randomCast(makeRng(400000 + run)), 'personal')
-      : buildCast(defaultSlots('daily'), 'daily');
+      ? buildCast(randomCast(makeRng(400000 + run), 'personal', SIZE), 'personal')
+      : buildCast(defaultSlots(MODE, [], SIZE), MODE);
     const rel = initialRelations(cast, rng);
     const d = new Director(cast, rel, rng, 1000 + run);
     const curve: number[] = [];

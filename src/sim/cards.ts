@@ -609,8 +609,13 @@ const sickness: Generator = {
       c.rel.get(v.id, sick.id).affinity
       + v.axes.loyalty * 25
       + standingOf(c, sick.id) * 0.35 > 6);
-    const enough = willing.length >= 3;
-    const trio = willing.slice(0, 3);
+    // The party scales with the island. Three was absolute, which on a
+    // four-person island meant sending three quarters of the labour force
+    // into the forest for a day — survival at four villagers was 19% almost
+    // entirely because the costs of a crisis did not shrink with the cast.
+    const party = Math.max(1, Math.min(3, Math.floor(c.cast.length / 2)));
+    const enough = willing.length >= party;
+    const trio = willing.slice(0, party);
     const refusers = healthy.filter(v => !willing.includes(v));
     return {
       kind: 'sickness',

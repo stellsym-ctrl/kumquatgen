@@ -28,7 +28,13 @@ export const TRAITS_PER_VILLAGER = 2;
  *  matters is QUADRANT balance: six villagers from one corner is one joke
  *  repeated, and an island with no restrained villager never gets any work
  *  done. */
+/** At six villagers. Scaled with the cast by `quadrantCap()` so an
+ *  eight-person island cannot be five Hostiles and still pass. */
 export const MAX_PER_QUADRANT = 3;
+/** Best spark on the island below which romance effectively cannot happen. */
+export const NO_ROMANCE = 0.22;
+export const quadrantCap = (population: number): number =>
+  Math.max(2, Math.round(population / 2));
 export const MIN_QUADRANTS = 2;
 
 export interface Slot {
@@ -44,9 +50,14 @@ const LOOKS: Villager['look'][] = [
   { hair:'bob',   hairCol:'#36281C', skin:'#E0AE82', shirt:'#4C7FA8', dark:'#45503C' },
   { hair:'curls', hairCol:'#6B3A1E', skin:'#F0C49A', shirt:'#7A5BA8', dark:'#3A4450' },
   { hair:'cap',   hairCol:'#4A4036', skin:'#D79B6E', shirt:'#2E8468', dark:'#4A4236' },
-  { hair:'bun',   hairCol:'#8A5A22', skin:'#F2CDA6', shirt:'#D8A227', dark:'#3E4A42' }
+  { hair:'bun',   hairCol:'#8A5A22', skin:'#F2CDA6', shirt:'#D8A227', dark:'#3E4A42' },
+  // Seven and eight: the arrivals. A newcomer walks in while somebody is
+  // in seclusion, so the island can reach eight.
+  { hair:'crop',  hairCol:'#141414', skin:'#8E5A33', shirt:'#2F6F8F', dark:'#333F4A' },
+  { hair:'long',  hairCol:'#A8742E', skin:'#EFD2B4', shirt:'#6B9440', dark:'#44483A' }
 ];
-const HOMES = ['fields', 'camp', 'beach', 'camp', 'ridge', 'dock'];
+// Eight, because seclusion brings a newcomer and the population can reach it.
+const HOMES = ['fields', 'camp', 'beach', 'camp', 'ridge', 'dock', 'fields', 'beach'];
 
 /** The canonical cast. Used verbatim for the daily island, and as editable
  *  defaults everywhere else — six blank fields is the highest-friction
@@ -60,13 +71,13 @@ const CANONICAL_TRAITS: TraitId[][] = [
   ['cheerful', 'adventurous']       // Bea     - The Firework, warm and loud
 ];
 
-export function defaultSlots(mode: CastMode, chosen: readonly string[] = []): Slot[] {
-  const names = seedNames(mode, chosen);
+export function defaultSlots(mode: CastMode, chosen: readonly string[] = [], size = 6): Slot[] {
+  const names = seedNames(mode, chosen).slice(0, size);
   return names.map((name, i) => ({
     name,
-    traits: [...CANONICAL_TRAITS[i]!],
-    look: { ...LOOKS[i]! },
-    home: HOMES[i]!
+    traits: [...CANONICAL_TRAITS[i % CANONICAL_TRAITS.length]!],
+    look: { ...LOOKS[i % LOOKS.length]! },
+    home: HOMES[i % HOMES.length]!
   }));
 }
 
@@ -127,10 +138,11 @@ export function validateSetup(slots: Slot[], mode: CastMode): SetupIssue[] {
     for (const q of qs) present.add(q);
     if (qs.length === 2 && qs[0] === qs[1]) quads.set(qs[0]!, (quads.get(qs[0]!) ?? 0) + 1);
   }
+  const cap = quadrantCap(slots.length);
   for (const [q, n] of quads)
-    if (n > MAX_PER_QUADRANT)
+    if (n > cap)
       out.push({ slot: null, level: 'error',
-        message: `${n} villagers are pure ${q}. Maximum ${MAX_PER_QUADRANT} — one joke repeated is not a cast.` });
+        message: `${n} villagers are pure ${q}. Maximum ${cap} — one joke repeated is not a cast.` });
   if (present.size < MIN_QUADRANTS)
     out.push({ slot: null, level: 'error',
       message: 'Everyone is from the same corner of the chart. Mix at least two.' });
@@ -187,6 +199,12 @@ export function chemistry(cast: Villager[]): Chemistry {
     verdicts.push('This cast gets along. Peaceful, and probably boring.');
   if (hottest && hottest.score > 0.7)
     verdicts.push(`${hottest.a} and ${hottest.b} will not last the week.`);
+  // About one random cast in nine never produces a bond in twenty days,
+  // against one in a hundred for the hand-picked six. That is a fair outcome
+  // — some groups of six have no chemistry — but the player should be told
+  // on the setup screen rather than find out on day twenty.
+  if (romance && romance.score < NO_ROMANCE)
+    verdicts.push('Nobody here is going to fall in love. Pick someone warmer if you want that.');
   if (!verdicts.length) verdicts.push('A workable island. Something will go wrong, but not immediately.');
   return { hottest, mediator: med?.name ?? null, romance, labour, dullest, conflicted, verdicts };
 }
@@ -230,8 +248,8 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
  *  for trait pairs nobody chose on purpose.
  *
  *  Rejection sampling against the same rules the setup screen enforces. */
-export function randomCast(rng: Rng, mode: CastMode = 'personal'): Slot[] {
-  const base = defaultSlots(mode);
+export function randomCast(rng: Rng, mode: CastMode = 'personal', size = 6): Slot[] {
+  const base = defaultSlots(mode, [], size);
   const ids = TRAITS.map(t => t.id);
   for (let attempt = 0; attempt < 200; attempt++) {
     const slots: Slot[] = base.map(b => {

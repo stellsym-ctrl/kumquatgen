@@ -68,16 +68,20 @@ export const fitName = (name: string, max = 10): string =>
  *
  *  So: the daily island uses this fixed cast. Personal islands use the
  *  player's own names. Two modes, two rules. */
+/** The daily island is the first six. Seven and eight are for the arrivals —
+ *  a newcomer walks in while somebody is in seclusion. */
 export const CANONICAL: readonly string[] = [
-  'Marcus', 'Priya', 'Dev', 'Faye', 'Otto', 'Bea'
+  'Marcus', 'Priya', 'Dev', 'Faye', 'Otto', 'Bea', 'Nkem', 'Sol'
 ];
+export const DAILY_CAST_SIZE = 6;
+export const MAX_CAST = 8;
 
 export type CastMode = 'daily' | 'personal';
 
 /** Pre-filled, never required. Six empty text fields at onboarding is the
  *  highest-friction screen in the game; six tappable suggestions is not. */
 export function seedNames(mode: CastMode, chosen: readonly string[] = []): string[] {
-  if (mode === 'daily') return [...CANONICAL];
+  if (mode === 'daily') return CANONICAL.slice(0, DAILY_CAST_SIZE);
   return CANONICAL.map((fallback, i) => chosen[i]?.trim() || fallback);
 }
 

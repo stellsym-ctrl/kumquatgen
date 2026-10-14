@@ -45,6 +45,24 @@ export type Assignment = Record<VillagerId, SectorId>;
 export const buildBonus = (level: number): number => 1 + 0.15 * level;
 
 /** Crowding past capacity costs everyone in the sector. */
+/** Which sectors are open to a population of this size.
+ *
+ *  The co-location guarantee is pigeonhole arithmetic, not a rule: more
+ *  villagers than sectors means at least one sector holds two, and that is
+ *  the only place relationship state touches the harvest. At six into five
+ *  it holds. At eight into five it holds more strongly. It breaks at the LOW
+ *  end — four villagers can spread into four separate sectors and nobody
+ *  ever has to work beside anyone — and seclusion, exile and death can all
+ *  take an island there.
+ *
+ *  So the island pulls back to its core ground when it shrinks: the best
+ *  sectors stay open and the marginal ones close. The guarantee then holds
+ *  at every population, which is what the invariant test asserts. */
+export function openSectors(population: number): Sector[] {
+  const room = Math.max(1, Math.min(SECTORS.length, population - 1));
+  return SECTORS.slice(0, room);
+}
+
 export const crowding = (sector: Sector, workers: number): number =>
   workers <= sector.capacity ? 1 : Math.max(0.5, 1 - 0.22 * (workers - sector.capacity));
 
@@ -70,9 +88,11 @@ export function autoAssign(cast: Villager[], rel: Relations, policy: Policy): As
     members.get(s)!.push(v);
   };
 
+  const open = openSectors(cast.length);
+
   if (policy === 'spread') {
     // Fill every sector once before doubling anyone up.
-    const ring = [...SECTORS];
+    const ring = [...open];
     order.forEach((v, i) => place(v, ring[i % ring.length]!.id));
     return out;
   }
@@ -89,12 +109,12 @@ export function autoAssign(cast: Villager[], rel: Relations, policy: Policy): As
   const rest = order.filter(v => !liked.includes(v));
 
   if (liked.length) {
-    const ring = [...SECTORS].sort((a, b) => b.yield - a.yield);
+    const ring = [...open].sort((a, b) => b.yield - a.yield);
     liked.forEach((v, i) => place(v, ring[i % ring.length]!.id));
   }
 
   for (const v of rest) {
-    const ranked = [...SECTORS].sort((a, b) => {
+    const ranked = [...open].sort((a, b) => {
       const open = (s: Sector) => s.yield * crowding(s, (counts.get(s.id) ?? 0) + 1);
       // Working next to someone the island is glad to have is worth real
       // output, so it belongs in the ranking rather than only in hindsight.
@@ -103,6 +123,18 @@ export function autoAssign(cast: Villager[], rel: Relations, policy: Policy): As
       return open(b) * morale(b) - open(a) * morale(a);
     });
     const pick = ranked.find(s => {
+      // Never OPEN a sector we cannot crew to its minimum: a sector below
+      // `needs` produces nothing, and at four villagers over three sectors
+      // the dock — which needs two — routinely ended up staffed by one
+      // person, throwing away a quarter of the island's labour. Survival at
+      // four villagers was 13%.
+      //
+      // This is a guard, not a planner. An earlier version filled every
+      // sector to its minimum first, which at exactly six villagers
+      // (minimums total six) placed the whole cast deterministically: the
+      // player had no decision left and co-location collapsed to the one
+      // dock pair, taking settled couples from 50% of runs to 31%.
+      if ((counts.get(s.id) ?? 0) === 0 && s.needs > 1 && rest.length < s.needs) return false;
       if (policy !== 'smart') return true;
       return !members.get(s.id)!.some(o => rel.worst(v.id, o.id) <= HOSTILE);
     }) ?? ranked[0]!;
@@ -122,7 +154,7 @@ export function assignmentWarnings(
   cast: Villager[], rel: Relations, a: Assignment
 ): AssignmentWarning[] {
   const out: AssignmentWarning[] = [];
-  for (const s of SECTORS) {
+  for (const s of openSectors(cast.length)) {
     const here = cast.filter(v => a[v.id] === s.id);
     // An empty sector is a choice, not a mistake. Only a part-crewed one
     // below its minimum is wasting people.

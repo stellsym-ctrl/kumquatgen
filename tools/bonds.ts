@@ -19,7 +19,8 @@ const DAYS = Number(process.argv[3] ?? 20);
 const THRESHOLDS = [55, 60, 65, 70, 75, 80, 85, 90];
 const WINDOWS = [1, 2, 3, 4];
 const PLAYER = process.argv[4] ?? 'smart';
-const CASTING = process.argv[5] ?? 'daily';   // 'daily' = the fixed six, 'random' = any valid island
+const CASTING = process.argv[5] ?? 'daily';
+const SIZE = Number(process.argv[6] ?? 6);   // 'daily' = the fixed six, 'random' = any valid island
 
 /** For one run: pairKey -> affinity on each day it existed. */
 type Curve = Map<string, number[]>;
@@ -39,8 +40,8 @@ const runs: Array<{
 for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
   const cast = CASTING === 'random'
-    ? buildCast(randomCast(makeRng(400000 + run)), 'personal')
-    : buildCast(defaultSlots('daily'), 'daily');
+    ? buildCast(randomCast(makeRng(400000 + run), 'personal', SIZE), 'personal')
+    : buildCast(defaultSlots(SIZE === 6 ? 'daily' : 'personal', [], SIZE), SIZE === 6 ? 'daily' : 'personal');
   const rel = initialRelations(cast, rng);
   const d = new Director(cast, rel, rng, 9000 + run);
   const curve: Curve = new Map();

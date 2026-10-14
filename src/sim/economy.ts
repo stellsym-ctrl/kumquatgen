@@ -105,7 +105,7 @@ export const SHAME_DRAG = 170;
  *  skilled player's survival from 78% to 57% without any of it reading as
  *  a story about one person. */
 export const DISGRACE_PENALTY = 0.45;
-export const CONTEMPT = -15;
+export const CONTEMPT = -20;
 /** The other half of what standing is for. A villager the island is glad to
  *  have raises the output of whoever is working beside them — not their own,
  *  which is the point: being well liked is worth something to the GROUP, the

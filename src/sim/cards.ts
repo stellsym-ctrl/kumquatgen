@@ -564,10 +564,17 @@ const sickness: Generator = {
     // on the humiliation systems — a nastier island has fewer willing
     // trekkers and more deaths, and this is what a well-regarded villager
     // gets in return for having earned it.
+    //
+    // The bar is 3 rather than 12 because RECENTRE pins the island's mean
+    // standing near zero. It was set when the mean was free to float up to
+    // 25, so the standing term was quietly worth about nine free points to
+    // everybody; once the centre held, that subsidy vanished and deaths
+    // rose. Any constant compared against standing has to assume a zero
+    // centre now.
     const willing = healthy.filter(v =>
       c.rel.get(v.id, sick.id).affinity
       + v.axes.loyalty * 25
-      + standingOf(c, sick.id) * 0.35 > 12);
+      + standingOf(c, sick.id) * 0.35 > 6);
     const enough = willing.length >= 3;
     const trio = willing.slice(0, 3);
     const refusers = healthy.filter(v => !willing.includes(v));

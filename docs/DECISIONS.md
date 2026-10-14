@@ -410,6 +410,51 @@ n=1000: smart 73%, greedy 72%, spread 67%.
 The sectors test was asserting a six-point difference on 120 seeds, which
 cannot resolve it either way; raised to 400 with a margin.
 
+## D32 — The island's centre of gravity is corrected, not balanced
+Standing's mean drifted 17 -> 25 over 24 days. Decomposing the respect flow
+first was what made the fix obvious, because the flows turned out not to be
+the problem:
+
+      respect up        +294,454      (sickness acclaim 38% of all gains)
+      respect down      -288,433      (exposure humiliation 47% of losses)
+      ratio                1.02 : 1
+      net                 +0.06 per edge per day
+
+The mean was the *residual* of two very large opposing flows. Hand-balancing
+a residual is the knife edge that already broke the redemption curve in D29:
+zeroed today, it returns the moment any card's numbers change.
+
+So two things that had been tangled are now separate. `STANDING_DRIFT` is how
+fast ONE reputation fades, pulling each edge toward DIMINISHED, preserving
+everyone's relative order. `RECENTRE` is a proportional controller on the
+island's centre: take back a quarter of the excess each night. It converges
+without overshoot whatever the cards do, and because the same number comes
+off every edge, no rank and no gap between any two villagers changes.
+
+It is also the better fiction. On an island of six, being well regarded is
+relative to the other five; if everybody has been heroic, the bar moves.
+
+Mean now pins at 4 from day six through day sixty, and the band rates at 24
+and 60 days are identical — the system reached a steady state instead of
+drifting.
+
+## D33 — Pinning the mean invalidated every constant measured against it
+Not a side effect worth burying: the old mean of ~25 had been acting as a
+hidden subsidy, and two systems were silently relying on it.
+
+The bands were absolute numbers floating on a moving centre. Recalibrated
+against the distribution the engine actually produces (peak high p85 = 58,
+peak low p30 = -49): CHERISHED 56, WELL_LIKED 32, DISGRACED -48, CONTEMPT
+-20. Now that the centre holds, an absolute threshold is a relative one.
+
+Trek willingness compared `affinity + loyalty * 25 + standing * 0.35` against
+12. With a mean of 25, the standing term was worth about nine free points to
+everybody; once the centre held that subsidy vanished, deaths rose and
+survival fell to 65%. The bar is now 6 and survival is 78%.
+
+**Any constant compared against standing must assume a zero centre.** In
+CLAUDE.md.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

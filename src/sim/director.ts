@@ -10,7 +10,7 @@ import { World } from './world.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
-import { ranked, humiliate, acclaim, shameFrom, earned, SHAME_RELIEF, REDEMPTION_DAYS, DIMINISHED, STANDING_DRIFT, DISGRACE_STICKS, SHAME_DECAY, type Ranked } from './standing.ts';
+import { islandMean, RECENTRE, RECENTRE_DEADBAND, ranked, humiliate, acclaim, shameFrom, earned, SHAME_RELIEF, REDEMPTION_DAYS, DIMINISHED, STANDING_DRIFT, DISGRACE_STICKS, SHAME_DECAY, type Ranked } from './standing.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -406,6 +406,22 @@ export class Director {
         this.rel.nudge(o.id, v.id, 0, step);
       }
     }
+    this.recentre();
+  }
+
+  /** Take back a share of the island's excess regard, uniformly.
+   *
+   *  Uniformly is the whole point: the same number comes off every edge, so
+   *  every rank and every gap between villagers is untouched and only the
+   *  centre of gravity moves. It makes the scale self-correcting rather than
+   *  balanced by hand — the respect flows run at 1.02 : 1 and the mean used
+   *  to ride that 2% residual upward all run. */
+  private recentre(): void {
+    const excess = islandMean(this.cast, this.rel);
+    if (Math.abs(excess) < RECENTRE_DEADBAND) return;
+    const step = -excess * RECENTRE;
+    for (const a of this.cast) for (const b of this.cast)
+      if (a !== b) this.rel.nudge(a.id, b.id, 0, step);
   }
 
   /** Cured when the trek succeeds — the sickness card's effects are the signal. */

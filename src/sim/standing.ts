@@ -20,17 +20,25 @@
 import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
 
-/** The island would do anything for them. */
-export const CHERISHED = 72;
-/** Well liked: people are glad they are here. */
-export const WELL_LIKED = 45;
+/* The bands are calibrated against the distribution the engine actually
+ * produces once RECENTRE pins the island's mean near zero — measured over
+ * 500 runs of 24 days, peak high p85 = 58 and peak low p30 = -49. They were
+ * 80/55 and then 72/45 while the mean was free to ride up to 25, which made
+ * them absolute numbers floating on a moving centre. Now that the centre
+ * holds, an absolute threshold IS a relative one, which is what being well
+ * regarded on an island of six should mean. */
+
+/** The island would do anything for them. Reached in roughly a fifth of runs. */
+export const CHERISHED = 56;
+/** Well liked: people are glad they are here. Roughly two thirds of runs. */
+export const WELL_LIKED = 32;
 /** @deprecated the old single band above zero; WELL_LIKED replaced it. */
 export const ESTEEMED = WELL_LIKED;
 /** People have stopped taking them seriously. */
 export const DIMINISHED = 0;
 /** Nobody will follow them anywhere. Exile stops being cruel and starts
  *  being the obvious thing to do. */
-export const DISGRACED = -35;
+export const DISGRACED = -48;
 
 export type Band = 'cherished' | 'well liked' | 'held' | 'diminished' | 'disgraced';
 
@@ -83,6 +91,30 @@ export const STANDING_DRIFT = 1.2;
  *  puts the way back where it belongs, in H4: visible competence, not
  *  waiting it out. */
 export const DISGRACE_STICKS = 0.25;
+
+/** How much of the island's excess regard is taken back each night.
+ *
+ *  Two different things were tangled together. STANDING_DRIFT is how fast
+ *  ONE reputation fades when nobody maintains it, and it pulls each edge
+ *  toward DIMINISHED, which preserves everyone's relative order. Where the
+ *  island's centre of gravity sits is a separate question, and nothing was
+ *  answering it: respect flowed +294k up against -288k down over 150 runs,
+ *  a ratio of 1.02 : 1, and the mean rode that 2% residual from 17 to 25
+ *  over 24 days.
+ *
+ *  A residual cannot be fixed by tuning the flows. Balanced by hand today it
+ *  comes back the moment any card's numbers change — the same knife edge
+ *  that broke the redemption curve. So the mean is corrected directly, as a
+ *  proportional controller: take back a quarter of the excess per night and
+ *  it converges without overshoot, whatever the cards do.
+ *
+ *  Subtracting the same amount from every edge changes nobody's rank and no
+ *  gap between any two villagers, so the spread survives intact. It is also
+ *  the better fiction: on an island of six, being well regarded is relative
+ *  to the other five. If everyone has been heroic, the bar moves. */
+export const RECENTRE = 0.25;
+/** Below this much excess, leave it alone — rounding would fight itself. */
+export const RECENTRE_DEADBAND = 2;
 
 /* ------------------------------------------------------------------ *
  * Humiliation.

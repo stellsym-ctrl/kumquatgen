@@ -181,3 +181,72 @@ test('the pecking order is decided by what happened, not by the effort axis', as
   const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
   assert.ok(mean < 0.75, `standing is still mostly the effort ordering: r = ${mean.toFixed(2)}`);
 });
+
+test('the island’s centre of gravity holds, however long the game runs', () => {
+  // The mean was the residual of two very large opposing flows: respect ran
+  // +294k up against -288k down over 150 runs, a ratio of 1.02 : 1, and the
+  // island mean rode that 2% upward from 17 to 25 across 24 days. A residual
+  // cannot be balanced by hand — it comes back whenever a card's numbers
+  // change — so RECENTRE corrects the mean directly instead.
+  //
+  // The long length is the point of this test. Anything that only holds for
+  // twelve days is a coincidence.
+  const series = [];
+  for (let seed = 0; seed < 30; seed++) {
+    const rng = makeRng(8300 + seed);
+    const c = cast();
+    const rel = initialRelations(c, rng);
+    const d = new Director(c, rel, rng, 8300 + seed);
+    const run = [];
+    for (let day = 0; day < 60; day++) {
+      d.autoAssign('smart');
+      while (!d.dayComplete) {
+        const card = d.nextCard();
+        let o;
+        if (card.kind === 'sickness' || card.kind === 'mediation') o = card.options[0];
+        else if (card.kind === 'spectacle')
+          o = Number((card.slots?.ODDS ?? '0%').replace('%', '')) >= 55 ? card.options[0] : card.options[1];
+        else o = card.options[0].rations >= card.options[1].rations ? card.options[0] : card.options[1];
+        d.choose(card, o.id);
+      }
+      const s = d.endDay();
+      run.push(s.standings.reduce((n, r) => n + r.value, 0) / s.standings.length);
+      if (s.gameOver) break;
+    }
+    if (run.length >= 20) series.push(run);
+  }
+  assert.ok(series.length >= 10, 'need surviving islands to measure a long run');
+  const at = (i) => {
+    const vals = series.map(s => s[i]).filter(v => v !== undefined);
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+  const early = at(5), late = at(19);
+  assert.ok(Math.abs(late - early) < 8,
+    `the island inflates over a long run: day 6 ${early.toFixed(0)} -> day 20 ${late.toFixed(0)}`);
+  assert.ok(Math.abs(late) < 15,
+    `the centre has wandered off zero: ${late.toFixed(0)}`);
+});
+
+test('recentring moves the centre without touching anyone’s rank', () => {
+  // Uniform subtraction is what makes this safe: the same number comes off
+  // every edge, so no villager's position relative to another changes. If it
+  // ever stops being uniform it becomes a balance change in disguise.
+  const c = cast(), rel = new Relations();
+  const vals = [60, 40, 20, 0, -20, -40];
+  c.forEach((v, i) => {
+    for (const o of c) if (o !== v) rel.set(o.id, v.id, { affinity: 0, respect: vals[i] });
+  });
+  const before = c.map(v => standing(c, rel, v.id));
+  const gapsBefore = before.slice(1).map((v, i) => before[i] - v);
+
+  // Same operation the director performs each night.
+  const mean = before.reduce((a, b) => a + b, 0) / before.length;
+  for (const a of c) for (const b of c) if (a !== b) rel.nudge(a.id, b.id, 0, -mean * 0.25);
+
+  const after = c.map(v => standing(c, rel, v.id));
+  const gapsAfter = after.slice(1).map((v, i) => after[i] - v);
+  gapsBefore.forEach((g, i) => assert.ok(Math.abs(g - gapsAfter[i]) <= 1,
+    `gap ${i} changed: ${g} -> ${gapsAfter[i]}`));
+  assert.ok(Math.abs(after.reduce((a, b) => a + b, 0) / after.length) < Math.abs(mean),
+    'the centre should have moved toward zero');
+});

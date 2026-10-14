@@ -143,6 +143,17 @@ Two consequences to respect:
   "useful" or "spectacular", and it is the only reason the acclaim channel
   does not collapse back into the effort axis.
 
+- **A drifting mean is a residual, not a leak. Correct it, do not balance
+  it.** Standing's respect flows run at 1.02 : 1 and the mean rode that 2%
+  upward all game. Hand-tuning the flows to cancel works until the next
+  content change; a proportional controller on the mean holds forever. How
+  fast one reputation fades and where the island's centre sits are two
+  separate questions and need two separate mechanisms.
+- **Any constant compared against standing assumes a zero centre.** Before
+  RECENTRE the island mean sat near 25, which was a hidden subsidy inside
+  every threshold measured against it — the trek-willingness bar silently
+  depended on it and survival fell 13 points when it went away.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

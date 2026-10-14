@@ -1,13 +1,15 @@
 import type { Rng } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Memory } from './memory.ts';
-import { Relations, HOSTILE } from './relations.ts';
+import { Relations, HOSTILE, BONDED } from './relations.ts';
 import { ageMemories, remember, refresh } from './memory.ts';
 import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
+import { stings } from './jealousy.ts';
+import { Bonds, type Bond, type Broken } from './bonds.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -41,6 +43,12 @@ export interface DaySummary {
   hostilePairs: Array<[string, string, number]>;
   production: Production;
   sick: string | null;
+  /** Couples standing at the end of the day. */
+  bonds: Bond[];
+  /** Couples who have held long enough to count — what procreation reads. */
+  settled: Bond[];
+  /** Couples who ended today. */
+  brokeUp: Broken[];
   gameOver: GameOver;
 }
 
@@ -64,6 +72,8 @@ export class Director {
   private offWork = new Set<VillagerId>();
   /** What has been built and what is in effect. */
   readonly world = new World();
+  /** Who is a couple, since when, and who stopped being one. */
+  readonly bonds = new Bonds();
   /** The morning assignment. Persists until changed, so an untouched
    *  morning costs the player nothing. */
   assignment: Assignment;
@@ -168,10 +178,17 @@ export class Director {
    *  answer to a dead relationship rather than endless mediation. */
   private static readonly ESCALATION_FLOOR = -25;
   private static escalate(current: number, delta: number): number {
+    if (delta >= 0) return delta;
+    // The other end of the same idea: betrayal cuts deeper than insult.
+    // Nothing in the game could take a high affinity down, so a bond was
+    // the one safe thing on the island and a pair that reached the ceiling
+    // stayed there. Now the closer two people are, the more a grievance
+    // between them costs — which is what makes the fall worth watching.
+    if (current > BONDED) return delta * Math.min(1.5, 1 + (current - BONDED) / 80);
     // Only a real grievance accelerates. Escalating every mildly negative
     // pair just makes the whole island decay at once, which produces four
     // shallow feuds instead of one deep one.
-    if (delta >= 0 || current > Director.ESCALATION_FLOOR) return delta;
+    if (current > Director.ESCALATION_FLOOR) return delta;
     return delta * Math.min(1.6, 1 + (-current - 25) / 100);
   }
 
@@ -207,15 +224,31 @@ export class Director {
 
     // A good day's work together is worth as much as a favour, and it leaves
     // a trace so it does not drift away by morning.
-    for (const { a, b, gain } of production.teamwork) {
-      this.rel.nudge(a, b, gain, 2);
-      this.rel.nudge(b, a, gain, 2);
-      for (const [holder, about] of [[a, b], [b, a]] as const)
-        refresh(this.memories,
-          { day: s.day, holder, about, kind: 'teamwork', weight: 9,
-            decay: decayRate(this.by(holder).axes) }, 26);
+    for (const { from, to, gain } of production.teamwork) {
+      this.rel.nudge(from, to, gain, 2);
+      refresh(this.memories,
+        { day: s.day, holder: from, about: to, kind: 'teamwork', weight: 9,
+          decay: decayRate(this.by(from).axes) }, 26);
     }
+    // What the bond costs everyone outside it. Applied after teamwork so a
+    // couple's good day and the resentment it earns land on the same night.
+    for (const sting of stings(this.cast, this.rel)) {
+      this.rel.nudge(sting.from, sting.to, -sting.amount, 0);
+      refresh(this.memories,
+        { day: s.day, holder: sting.from, about: sting.to,
+          kind: sting.beloved ? 'overlooked' : 'sidelined',
+          // Deliberately heavier than the nudge. The nightly sting is a
+          // trickle and trickles wash out; what makes a feud legible is the
+          // grudge card, and that only casts from memories past its ripeness
+          // bar. Jealousy is the cause, the card is the delivery.
+          weight: -(8 + sting.amount * 3),
+          decay: decayRate(this.by(sting.from).axes) }, 30);
+    }
+
     this.offWork.clear();
+    // After every affinity change today, so a bond's start date is the day
+    // the island could first see it.
+    this.bonds.tick(s.day, this.cast, this.rel);
     this.world.tick(s.day);
     this.memories = ageMemories(this.memories);
     this.drift();
@@ -243,6 +276,9 @@ export class Director {
       hostilePairs: this.hostilePairs(),
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
+      bonds: this.bonds.all(),
+      settled: this.bonds.qualifying(s.day),
+      brokeUp: this.bonds.broke,
       gameOver: s.sickDays >= 4 ? 'death' : s.rations === 0 ? 'starvation' : null
     };
 

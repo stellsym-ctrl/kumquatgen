@@ -205,7 +205,7 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
     const f = friction(a.core, b.core);
     const s = spark(a.core, b.core);
     rel.set(a.id, b.id, {
-      affinity: 14 - 62 * f + 18 * s + range(rng, -9, 9),
+      affinity: 14 - 62 * f + 30 * s + range(rng, -9, 9),
       // Respect tracks what the other person is visibly good for.
       respect: 10 + 45 * b.axes.effort - 12 * a.axes.volatility + range(rng, -10, 10)
     });

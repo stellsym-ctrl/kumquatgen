@@ -159,6 +159,81 @@ while spread collapses to 43%. The morning still decides the game, but the
 decision is mostly "crowd the good ground" and only sometimes "keep those two
 apart". **Revisit if** feud frequency rises again.
 
+## D19 — The game was two games, and skill bought the boring one
+`tools/bonds.ts` (new) measures the warm half the way `concentration.ts`
+measures the cold half. The first run of it showed the "sustained-3 at 2%"
+figure in D17's follow-up was measured under a player who picks at random:
+
+                              random player   skilled player
+      soulmate held 3 days         4%             40%
+      median peak affinity        56              98
+      hostile pairs at end         2.5             1.2
+      deepest feud               -87             -70
+
+Same code, same seeds. The difference is whether crises get answered. For a
+game whose share layer is screenshots of people falling out, playing well
+must not produce a calmer island. **Every balance number in this project is
+now quoted with the player policy that produced it.**
+
+## D20 — Warmth is budgeted and directional, not broadcast
+Six of fifteen pairs warmed every day: +32 affinity of island inflow against
+a grudge card's -15 on one edge. Each villager now has one day's attachment
+and spends it by softmax over whoever they already like (`ATTACH_SHARPNESS`),
+awarded one way, so the two sides of a relationship can differ. A crew of
+three produces one couple instead of three fond acquaintances.
+
+Top pair's share of the island's warmth 20% -> 34%; median peak 98 -> 85.
+**Reverses if** one-sided attachment turns out to read as a bug to players
+rather than as a story.
+
+## D21 — Jealousy, and the floor under teamwork
+Two changes, because the first alone did nothing.
+
+Jealousy (`src/sim/jealousy.ts`): a pair past BONDED costs everyone outside
+it, concentrated on the one bystander with the strongest prior claim, and
+aimed more at the rival than at the person they wanted — so the feud it
+creates is between two people who are not even the couple. It plants a
+memory heavy enough for the grudge card to cast from, because the nightly
+nudge is a trickle and trickles wash out; jealousy is the cause, the card is
+the delivery.
+
+That still left feuds pinned at ~2.0 hostile pairs no matter what was tuned.
+The clamp was the teamwork floor: warmth was awarded to anyone above HOSTILE,
+so a pair sitting at -44 kept bonding over a good harvest and got pushed back
+up. Below `TEAMWORK_FLOOR` a shared shift now grinds instead (`CHAFE_RATE`).
+
+That one line moved hostile pairs at end 2.0 -> 3.2 and the deepest feud to
+-91, and — the point — made the two dials independent: `BOND_RATE` 9 -> 21
+afterwards took bonded runs 34% -> 64% while hostile pairs stayed at 3.0-3.3.
+The island polarizes instead of averaging. **Reverses if** the depth gap
+between the worst pair and the third-worst falls under ~25, which is the
+shallow-feuds-everywhere failure of D17 returning.
+
+## D22 — A bond is a fact; it needs both sides, not both at 90
+`src/sim/bonds.ts` records who paired off and when, with hysteresis: formed
+at SOULMATE, survives down to BONDED, so one bad day is not a break-up.
+
+The trigger is `BOND_DAYS = 2`, not 3, and SOULMATE stays at 90. Held three
+days fires in 15% of well-played runs — close enough to the dead triggers
+this project has already found three times. Two days fires in 27%. Lowering
+SOULMATE would have got there too and was rejected: 90 should keep meaning
+the ceiling.
+
+Qualifying needs both sides above BONDED and their mean at SOULMATE, not the
+minimum at SOULMATE. Directional warmth leaves the island's best pair about
+20 points apart for most of a run (faster side 90, slower side 74), so a
+minimum rule was really demanding both sides hit 90, and no couple became
+official before day 10 of 12 whatever was tuned. A floor on the quieter side
+still rules out one-sided infatuation.
+
+## D23 — Twelve days is short for the romance arc
+Everything above is measured at 12 days, where a couple settles on day 9.8
+and 6% of runs see a break-up. The same build at 20 days: 71% of runs produce
+a settled couple, 18% see a break-up, hostile pairs at end 3.3, depth gap 31.
+The system is healthy; the run is short. **Open:** either the run lengthens
+toward ~18-20 days, or the climb to SOULMATE has to be front-loaded, before
+children can have a childhood inside one island.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

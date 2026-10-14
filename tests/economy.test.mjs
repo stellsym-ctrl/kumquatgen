@@ -31,12 +31,18 @@ test('relationships can get better, not only worse', async () => {
   // The ledger was unsigned and drift pulled both directions to zero, so the
   // best pair on an island peaked at 21 and no run in 300 produced a
   // soulmate. Anything built on bonding was dead on arrival.
+  //
+  // Two bars, because the game turned out to behave very differently in the
+  // two hands. A careless player should still see romance happen sometimes;
+  // a player who answers crises should see it most runs. The gap between
+  // these two numbers is the design, not an accident: warmth is earned by
+  // keeping a sector productive, which is what skill buys.
   const { makeRng } = await import('../src/core/rng.ts');
   const { BONDED } = await import('../src/sim/relations.ts');
   const { Director } = await import('../src/sim/director.ts');
   const { defaultSlots, buildCast, initialRelations } = await import('../src/sim/setup.ts');
-  let reached = 0;
-  for (let seed = 0; seed < 60; seed++) {
+
+  const run = (seed, skilled) => {
     const rng = makeRng(6000 + seed);
     const cast = buildCast(defaultSlots('daily'), 'daily');
     const rel = initialRelations(cast, rng);
@@ -44,15 +50,32 @@ test('relationships can get better, not only worse', async () => {
     let best = -100;
     for (let day = 0; day < 12; day++) {
       d.autoAssign('smart');
-      while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, c.options[Math.floor(rng() * 2)].id); }
+      while (!d.dayComplete) {
+        const c = d.nextCard();
+        const o = !skilled ? c.options[Math.floor(rng() * 2)]
+          : (c.kind === 'sickness' || c.kind === 'mediation') ? c.options[0]
+          : c.options[0].rations >= c.options[1].rations ? c.options[0] : c.options[1];
+        d.choose(c, o.id);
+      }
       const s = d.endDay();
       for (const a of cast) for (const b of cast)
         if (a.id < b.id) best = Math.max(best, rel.worst(a.id, b.id));
       if (s.gameOver) break;
     }
-    if (best >= BONDED) reached++;
+    return best >= BONDED;
+  };
+
+  let careless = 0, skilled = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    if (run(seed, false)) careless++;
+    if (run(seed, true)) skilled++;
   }
-  assert.ok(reached / 60 > 0.25, `only ${reached}/60 islands produced a bonded pair`);
+  assert.ok(careless / 60 > 0.10,
+    `bonding is near-dead for a careless player: ${careless}/60`);
+  assert.ok(skilled / 60 > 0.50,
+    `bonding is too rare even played well: ${skilled}/60`);
+  assert.ok(skilled > careless,
+    'playing well should produce more bonds, not fewer');
 });
 
 test('feuds still reach hostile — warming must not erase the drama', async () => {

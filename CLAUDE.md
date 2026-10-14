@@ -113,6 +113,18 @@ Two consequences to respect:
   enums or namespaces anywhere in `src/`. Strip-only mode cannot transform
   them and the harness dies at import time. Write the fields out.
 
+- **Quote the player policy with every balance number.** The same build
+  produced 40% soulmates and 1.2 hostile pairs under a skilled player and 4%
+  and 2.5 under a random one. A figure without its policy is not a figure.
+- **Warmth and hostility must move independently.** If raising one lowers the
+  other, the island is averaging when it should be polarizing. The guard is
+  the depth gap between the worst pair and the third-worst: under ~25 means
+  shallow feuds everywhere, which is a failure the project has already shipped
+  and reverted once.
+- **Playing well must not produce a calmer island.** Skill buys stakes, not
+  peace. Any change that makes the skilled player's run quieter than the
+  careless player's is backwards for the product.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

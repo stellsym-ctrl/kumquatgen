@@ -153,7 +153,16 @@ export function entanglement(c: Ctx, a: Villager, b: Villager): number {
     (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id)).length;
   const mutual = Math.min(c.rel.get(a.id, b.id).affinity, c.rel.get(b.id, a.id).affinity);
   const byMemory = Math.min(1, shared / 3);
-  const byAffinity = mutual < 0 ? Math.min(1, -mutual / 60) : 0;
+  // Either sign. Positive affinity used to count for nothing here, which
+  // meant the casting system treated two soulmates as strangers: cards
+  // landed on a bonded pair 1.8% of the time, so the most interesting
+  // relationship on the island was the one the game never wrote about,
+  // and nothing could ever go wrong between them. Warmth has to be a
+  // little stronger than resentment to pull as hard — this is still a
+  // game about people falling out.
+  const byAffinity = mutual < 0
+    ? Math.min(1, -mutual / 60)
+    : Math.min(1, mutual / 85);
   return Math.min(1, 0.55 * byMemory + 0.7 * byAffinity);
 }
 
@@ -223,7 +232,9 @@ export const MEMORY_PHRASE: Record<string, string> = {
   shift: 'the extra shift',
   cabana: 'the cabana',
   mediation: 'that conversation',
-  refusal: 'who did not go'
+  refusal: 'who did not go',
+  sidelined: 'what happened with the two of them',
+  overlooked: 'being forgotten about'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -533,11 +544,17 @@ const sickness: Generator = {
           label: enough ? 'Send the trek' : 'Send them anyway',
           threadKey: enough ? 'sickness.send.ok' : 'sickness.send.fail',
           cures: enough,
+          // Concentrated on whoever led it. Spread evenly across the trio this
+          // injected up to 144 affinity in one card and made the sickness
+          // crisis the island's main romance engine — 34% of every point of
+          // warmth the game produced, more than a whole day's work. You are
+          // grateful to all of them; you fall for the one who carried you.
           effects: enough
-            ? trio.flatMap(v => [
-                { from: v.id, to: sick.id, affinity: 18, respect: 10 },
-                { from: sick.id, to: v.id, affinity: 30, respect: 14 }
-              ])
+            ? trio.flatMap((v, i) => i === 0
+                ? [{ from: v.id, to: sick.id, affinity: 26, respect: 10 },
+                   { from: sick.id, to: v.id, affinity: 48, respect: 14 }]
+                : [{ from: v.id, to: sick.id, affinity: 8, respect: 6 },
+                   { from: sick.id, to: v.id, affinity: 10, respect: 10 }])
             : refusers.flatMap(v => [
                 { from: sick.id, to: v.id, affinity: -45, respect: -20 }
               ]),
@@ -545,7 +562,7 @@ const sickness: Generator = {
           offWork: trio.map(v => v.id),
           stress: trio.map(v => [v.id, 24] as [VillagerId, number]),
           alsoMemory: enough
-            ? { day: c.day, holder: sick.id, about: (trio[0] ?? healthy[0]!).id, kind: 'trek', weight: 42 }
+            ? { day: c.day, holder: sick.id, about: (trio[0] ?? healthy[0]!).id, kind: 'trek', weight: 46 }
             : null,
           memory: enough
             ? null

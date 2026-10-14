@@ -37,10 +37,43 @@ export interface Yield {
  *  game was missing: before this, nothing could make a relationship better,
  *  so the best pair on the island peaked at 21 and no run ever produced a
  *  soulmate. It also makes the morning assignment a lever on relationships,
- *  not only on food. */
-export interface Teamwork { a: VillagerId; b: VillagerId; gain: number }
+ *  not only on food.
+ *
+ *  Directional, and deliberately so. When this was mutual and awarded to
+ *  every pair standing in a sector, six of the island's fifteen pairs warmed
+ *  every single day — +32 affinity of inflow against a grudge card's -15 on
+ *  one edge. That is not romance, it is weather, and it ended with a median
+ *  peak affinity of 98: every well-played island maxed out and "soulmate"
+ *  meant nothing. Now each villager has one day's attachment to spend and
+ *  spends most of it on whoever they already like best. */
+export interface Teamwork { from: VillagerId; to: VillagerId; gain: number }
 
-export const BOND_RATE = 7.5;
+export const BOND_RATE = 21;
+/** How hard a villager plays favourites among the people they worked with.
+ *  0 restores the old flat broadcast; higher concentrates onto one person. */
+export const ATTACH_SHARPNESS = 4.5;
+/** Where a shared working day stops being able to take a relationship.
+ *
+ *  Grinding a good sector together should make two villagers fond of each
+ *  other. It should not make them soulmates — when it could, the warm inflow
+ *  had no equilibrium below the ceiling and every well-played island ended
+ *  with a maxed-out pair. Past this line affinity only moves on events: the
+ *  trek, the mediation, covering a shift. Which means a soulmate pair is one
+ *  that went through something, and the player can point at what. */
+export const TEAMWORK_CEILING = 70;
+/** And where it starts. Below this, a shared shift is not a shared shift,
+ *  it is a long day next to someone you cannot stand, and it makes things
+ *  worse rather than better.
+ *
+ *  This was the wall feuds kept hitting. The old floor was HOSTILE, so a
+ *  pair sitting at -44 still warmed to each other over a good harvest, got
+ *  pushed back up, and the island's worst pair plateaued around -60 no
+ *  matter what else changed. It also gives the morning assignment back its
+ *  second edge: putting two people who resent each other on one sector now
+ *  costs output AND deepens the feud. */
+export const TEAMWORK_FLOOR = 0;
+/** How hard a bad pairing grinds, relative to how hard a good one warms. */
+export const CHAFE_RATE = 0.55;
 
 export interface Production {
   yields: Yield[];
@@ -106,18 +139,46 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
       });
     }
 
-    // Everyone who got through a productive day together warms to each other.
-    for (let x = 0; x < here.length; x++) for (let y = x + 1; y < here.length; y++) {
-      const a = here[x]!, b = here[y]!;
-      if (rel.worst(a.id, b.id) <= HOSTILE) continue;
-      const out = yields.filter(q => q.villager === a.id || q.villager === b.id)
-        .reduce((n, q) => n + q.amount, 0) / 2;
-      // Diminishing: becoming friendly is easy, becoming soulmates is not.
-      // Without this the 1.2x bonded multiplier feeds itself — more output
-      // bonds them further, which produces more output.
-      const closeness = Math.max(0, rel.worst(a.id, b.id)) / 100;
-      const gain = BOND_RATE * Math.min(1.4, out / BASE_YIELD) * (1 - closeness) ** 1.6;
-      if (gain > 0.5) teamwork.push({ a: a.id, b: b.id, gain });
+    // A day's work warms the people who shared it - but each villager has
+    // only so much attachment to give, and gives most of it to whoever they
+    // already like best. One couple comes out of a crew of three, not three
+    // equally fond acquaintances.
+    for (const v of here) {
+      const mates = here.filter(o => o !== v);
+      if (!mates.length) continue;
+      const out = yields.find(q => q.villager === v.id)?.amount ?? 0;
+      const effort = BOND_RATE * Math.min(1.4, out / BASE_YIELD);
+      if (effort <= 0) continue;
+
+      // Softmax over how v already feels. v's own reading, not the mutual
+      // floor: one-sided attachment is a thing the game should be able to say.
+      const weights = mates.map(o =>
+        Math.exp(ATTACH_SHARPNESS * Math.max(0, rel.get(v.id, o.id).affinity) / 100));
+      const total = weights.reduce((n, w) => n + w, 0);
+
+      mates.forEach((o, i) => {
+        // Diminishing: becoming friendly is easy, becoming soulmates is not.
+        // Without this the 1.2x bonded multiplier feeds itself - more output
+        // bonds them further, which produces more output.
+        const affinity = rel.get(v.id, o.id).affinity;
+        const share = effort * (weights[i]! / total);
+
+        if (affinity < TEAMWORK_FLOOR) {
+          // A long day beside someone you resent. Deepens with the dislike,
+          // so a feud left on the same sector runs away rather than stalling.
+          const grind = CHAFE_RATE * share * (1 + Math.abs(affinity) / 100);
+          if (grind > 1.5) teamwork.push({ from: v.id, to: o.id, gain: -grind });
+          return;
+        }
+        // The favourite still absorbs their share of the day's attention
+        // even once they are past the ceiling — the budget is not handed on
+        // to someone else. Capping and then redistributing simply warmed the
+        // rest of the crew instead, and raised the island's inflow.
+        if (affinity >= TEAMWORK_CEILING) return;
+        const closeness = affinity / 100;
+        const gain = share * (1 - closeness) ** 1.6;
+        if (gain > 1.5) teamwork.push({ from: v.id, to: o.id, gain });
+      });
     }
   }
 

@@ -45,7 +45,7 @@ test('one pair dominates a run rather than damage scattering', () => {
 // floor on its share of the mix would be measuring the wrong property —
 // but a ceiling still applies, because an arc that crowds out the rotation
 // has stopped being an arc.
-const ARC_KINDS = new Set(['vanishing', 'missing']);
+const ARC_KINDS = new Set(['vanishing', 'missing', 'seclusion', 'newcomer', 'returning']);
 
 test('concentrating pairs does not make one card kind dominate', () => {
   const totals = new Map();

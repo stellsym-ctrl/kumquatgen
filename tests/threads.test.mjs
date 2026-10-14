@@ -168,3 +168,58 @@ test('somebody who is not in camp does not speak in the evening group chat', asy
     if (s.gameOver) break;
   }
 });
+
+test('a stranger never arrives wearing somebody else’s name', async () => {
+  // Indexing the name by who is PRESENT handed the island a second Bea
+  // while the first one was up the ridge. The roster is what is taken.
+  const { pendingNewcomer } = await import('../src/sim/setup.ts');
+  const c = cast();
+  for (let seed = 0; seed < 40; seed++) {
+    // Pretend two villagers are away, so `present` is short.
+    const present = c.slice(0, 4);
+    const p = pendingNewcomer(seed, 9, present, c[0], c.map(v => v.name));
+    assert.ok(!c.some(v => v.name === p.slot.name),
+      `the stranger arrived calling themselves ${p.slot.name}`);
+    assert.notEqual(p.slot.traits[0], p.slot.traits[1]);
+  }
+});
+
+test('the same island meets the same stranger', async () => {
+  const { pendingNewcomer } = await import('../src/sim/setup.ts');
+  const c = cast();
+  const a = pendingNewcomer(4242, 8, c, c[0]);
+  const b = pendingNewcomer(4242, 8, c, c[0]);
+  assert.deepEqual(a, b, 'the stranger is not seed-derived');
+  assert.notDeepEqual(a, pendingNewcomer(4243, 8, c, c[0]));
+  // And both kinds are reachable.
+  const kinds = new Set();
+  for (let s = 0; s < 40; s++) kinds.add(pendingNewcomer(s, 8, c, c[0]).kind);
+  assert.equal(kinds.size, 2, 'only one kind of stranger ever arrives');
+});
+
+test('walking out and being refused leaves somebody out there', async () => {
+  const { standing, DISGRACED } = await import('../src/sim/standing.ts');
+  const { Relations } = await import('../src/sim/relations.ts');
+  const c = cast();
+  const rel = new Relations();
+  // Everyone has written off v2 and nobody likes them.
+  for (const a of c) for (const b of c) if (a !== b)
+    rel.set(a.id, b.id, { affinity: 10, respect: 20 });
+  for (const o of c) if (o !== c[2]) rel.set(o.id, c[2].id, { affinity: -70, respect: -80 });
+  const d = new Director(c, rel, makeRng(31), 31);
+  d.state.day = 8;
+  assert.ok(standing(c, rel, c[2].id) <= DISGRACED, 'the fixture should have a pariah');
+
+  // Find the seclusion card and let them go.
+  let card = null;
+  for (let i = 0; i < 60 && !card; i++) {
+    const k = d.nextCard();
+    if (k.kind === 'seclusion') card = k; else d.choose(k, k.options[0].id);
+    if (d.dayComplete) { d.endDay(); d.state.day = 8; }
+  }
+  assert.ok(card, 'no seclusion card in sixty draws with a pariah on the island');
+  assert.equal(card.roles.leaver, c[2].id, 'the wrong villager walked out');
+  d.choose(card, 'go');
+  assert.ok(d.away.includes(c[2].id));
+  assert.equal(d.threads.active('seclusion').length, 1);
+});

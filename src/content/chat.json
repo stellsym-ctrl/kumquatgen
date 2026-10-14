@@ -2243,5 +2243,731 @@
     "i am aware of the number"
    ]
   ]
+ ],
+ "seclusion.go.proud": [
+  [
+   [
+    "leaver",
+    "i will be up the ridge if the island needs anything"
+   ],
+   [
+    "closest",
+    "we will manage"
+   ],
+   [
+    "leaver",
+    "you will not"
+   ]
+  ],
+  [
+   [
+    "other",
+    "did they just leave"
+   ],
+   [
+    "closest",
+    "they announced it first. at length."
+   ],
+   [
+    "other",
+    "of course"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "somebody has been carrying this place"
+   ],
+   [
+    "other",
+    "say the name"
+   ],
+   [
+    "leaver",
+    "you know the name"
+   ]
+  ],
+  [
+   [
+    "closest",
+    "take a blanket at least"
+   ],
+   [
+    "leaver",
+    "i have what i need"
+   ],
+   [
+    "closest",
+    "take the blanket"
+   ]
+  ],
+  [
+   [
+    "other",
+    "how long do we give it"
+   ],
+   [
+    "closest",
+    "two days"
+   ],
+   [
+    "other",
+    "one"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i am not angry"
+   ],
+   [
+    "closest",
+    "you packed in alphabetical order"
+   ],
+   [
+    "leaver",
+    "i am organised"
+   ]
+  ]
+ ],
+ "seclusion.go.sulk": [
+  [
+   [
+    "leaver",
+    "nobody has to pretend now"
+   ],
+   [
+    "closest",
+    "that is not what anyone said"
+   ],
+   [
+    "leaver",
+    "it is what everyone meant"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they have taken the small axe and the bad blanket"
+   ],
+   [
+    "closest",
+    "of course they took the bad blanket"
+   ]
+  ],
+  [
+   [
+    "closest",
+    "come back down when you want"
+   ],
+   [
+    "leaver",
+    "right"
+   ],
+   [
+    "closest",
+    "i mean it"
+   ],
+   [
+    "leaver",
+    "right"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i will be out of the way"
+   ],
+   [
+    "other",
+    "that is not the problem"
+   ],
+   [
+    "leaver",
+    "it is now"
+   ]
+  ],
+  [
+   [
+    "other",
+    "should somebody go after them"
+   ],
+   [
+    "closest",
+    "i tried"
+   ],
+   [
+    "other",
+    "try again"
+   ],
+   [
+    "closest",
+    "no"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i would rather nobody made a speech"
+   ],
+   [
+    "closest",
+    "too late"
+   ]
+  ]
+ ],
+ "seclusion.stay.proud": [
+  [
+   [
+    "closest",
+    "we do need you. there. said."
+   ],
+   [
+    "leaver",
+    "say it slower"
+   ],
+   [
+    "closest",
+    "no"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i could have gone"
+   ],
+   [
+    "other",
+    "you could have"
+   ],
+   [
+    "leaver",
+    "i chose not to"
+   ],
+   [
+    "other",
+    "mm"
+   ]
+  ],
+  [
+   [
+    "closest",
+    "unpack"
+   ],
+   [
+    "leaver",
+    "i will unpack when i am ready"
+   ],
+   [
+    "closest",
+    "unpack"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so we begged"
+   ],
+   [
+    "closest",
+    "we negotiated"
+   ],
+   [
+    "other",
+    "we begged"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "nothing has changed"
+   ],
+   [
+    "closest",
+    "nothing has changed"
+   ],
+   [
+    "leaver",
+    "good"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was embarrassing for everyone"
+   ],
+   [
+    "leaver",
+    "for one of us"
+   ],
+   [
+    "other",
+    "yes"
+   ]
+  ]
+ ],
+ "seclusion.stay.sulk": [
+  [
+   [
+    "closest",
+    "sit down. eat something."
+   ],
+   [
+    "leaver",
+    "why"
+   ],
+   [
+    "closest",
+    "because i asked"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "you did not have to come after me"
+   ],
+   [
+    "closest",
+    "i know"
+   ],
+   [
+    "leaver",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they are back"
+   ],
+   [
+    "closest",
+    "they are back"
+   ],
+   [
+    "other",
+    "did you say anything true"
+   ],
+   [
+    "closest",
+    "all of it"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i am still not wanted"
+   ],
+   [
+    "closest",
+    "you are wanted by me, and i am here"
+   ]
+  ],
+  [
+   [
+    "closest",
+    "the ridge is cold and you are bad at knots"
+   ],
+   [
+    "leaver",
+    "that is the reason?"
+   ],
+   [
+    "closest",
+    "it is a reason"
+   ]
+  ],
+  [
+   [
+    "leaver",
+    "i will stay the week"
+   ],
+   [
+    "closest",
+    "stay the week"
+   ]
+  ]
+ ],
+ "newcomer.welcome": [
+  [
+   [
+    "warm",
+    "this is {STRANGER}. {STRANGER} is staying."
+   ],
+   [
+    "anchor",
+    "is that decided"
+   ],
+   [
+    "warm",
+    "it is now"
+   ]
+  ],
+  [
+   [
+    "anchor",
+    "where exactly are they sleeping"
+   ],
+   [
+    "warm",
+    "where you are standing"
+   ],
+   [
+    "anchor",
+    "right"
+   ]
+  ],
+  [
+   [
+    "warm",
+    "somebody give them a bowl"
+   ],
+   [
+    "other",
+    "that is my bowl"
+   ],
+   [
+    "warm",
+    "it was"
+   ]
+  ],
+  [
+   [
+    "other",
+    "do they know about the kumquats"
+   ],
+   [
+    "warm",
+    "nobody knows about the kumquats"
+   ]
+  ],
+  [
+   [
+    "anchor",
+    "we have barely enough as it is"
+   ],
+   [
+    "warm",
+    "and now we have another pair of hands"
+   ]
+  ],
+  [
+   [
+    "warm",
+    "welcome to it"
+   ],
+   [
+    "other",
+    "that is not a welcome"
+   ],
+   [
+    "warm",
+    "it is the one we have"
+   ]
+  ]
+ ],
+ "newcomer.wary": [
+  [
+   [
+    "anchor",
+    "they can sleep by the treeline"
+   ],
+   [
+    "warm",
+    "that is not a bed"
+   ],
+   [
+    "anchor",
+    "it is not nothing"
+   ]
+  ],
+  [
+   [
+    "other",
+    "nobody moved"
+   ],
+   [
+    "anchor",
+    "nobody had to"
+   ]
+  ],
+  [
+   [
+    "anchor",
+    "let them do a day's work first"
+   ],
+   [
+    "warm",
+    "they walked here"
+   ],
+   [
+    "anchor",
+    "walking is not work"
+   ]
+  ],
+  [
+   [
+    "warm",
+    "somebody should say something to them"
+   ],
+   [
+    "anchor",
+    "somebody did. i said where to sleep."
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was cold"
+   ],
+   [
+    "anchor",
+    "that was careful"
+   ]
+  ],
+  [
+   [
+    "warm",
+    "{STRANGER} heard all of that, you know"
+   ],
+   [
+    "anchor",
+    "good"
+   ]
+  ]
+ ],
+ "returning.vote.yes": [
+  [
+   [
+    "forThem",
+    "{YES} of {OF}. come down."
+   ],
+   [
+    "back",
+    "that is not everybody"
+   ],
+   [
+    "forThem",
+    "it is enough"
+   ]
+  ],
+  [
+   [
+    "back",
+    "who said no"
+   ],
+   [
+    "against",
+    "does it matter"
+   ],
+   [
+    "back",
+    "it matters to me"
+   ]
+  ],
+  [
+   [
+    "forThem",
+    "hands up for having them back"
+   ],
+   [
+    "against",
+    "..."
+   ],
+   [
+    "forThem",
+    "that will do"
+   ]
+  ],
+  [
+   [
+    "back",
+    "i am not going to apologise"
+   ],
+   [
+    "forThem",
+    "i did not ask for one"
+   ],
+   [
+    "against",
+    "somebody should have"
+   ]
+  ],
+  [
+   [
+    "against",
+    "on your head"
+   ],
+   [
+    "forThem",
+    "on mine, happily"
+   ]
+  ],
+  [
+   [
+    "back",
+    "{YES} of {OF}"
+   ],
+   [
+    "forThem",
+    "yes"
+   ],
+   [
+    "back",
+    "i will remember which"
+   ]
+  ]
+ ],
+ "returning.vote.no": [
+  [
+   [
+    "against",
+    "{YES} of {OF}. it does not carry."
+   ],
+   [
+    "back",
+    "say it to my face"
+   ],
+   [
+    "against",
+    "i just did"
+   ]
+  ],
+  [
+   [
+    "back",
+    "i walked all the way down"
+   ],
+   [
+    "against",
+    "and you can walk back up"
+   ]
+  ],
+  [
+   [
+    "forThem",
+    "i voted for you"
+   ],
+   [
+    "back",
+    "i know who did"
+   ],
+   [
+    "forThem",
+    "i am sorry"
+   ],
+   [
+    "back",
+    "do not be"
+   ]
+  ],
+  [
+   [
+    "back",
+    "this is what you wanted"
+   ],
+   [
+    "against",
+    "this is what we voted"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was hard to watch"
+   ],
+   [
+    "against",
+    "it was meant to be a vote, not a show"
+   ]
+  ],
+  [
+   [
+    "back",
+    "fine"
+   ],
+   [
+    "forThem",
+    "it is not fine"
+   ],
+   [
+    "back",
+    "no"
+   ]
+  ]
+ ],
+ "returning.keep": [
+  [
+   [
+    "back",
+    "there was a vote"
+   ],
+   [
+    "against",
+    "there was"
+   ],
+   [
+    "back",
+    "and?"
+   ],
+   [
+    "against",
+    "it does not matter now"
+   ]
+  ],
+  [
+   [
+    "forThem",
+    "some of us wanted them back"
+   ],
+   [
+    "against",
+    "i am aware"
+   ]
+  ],
+  [
+   [
+    "back",
+    "who decided"
+   ],
+   [
+    "forThem",
+    "not me"
+   ],
+   [
+    "back",
+    "then who"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the island said yes and they are still up there"
+   ],
+   [
+    "forThem",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "back",
+    "i will not ask twice"
+   ],
+   [
+    "against",
+    "nobody expected you to"
+   ]
+  ],
+  [
+   [
+    "forThem",
+    "this is going to sit badly for a long time"
+   ],
+   [
+    "against",
+    "probably"
+   ]
+  ]
  ]
 }

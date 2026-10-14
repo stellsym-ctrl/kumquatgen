@@ -8,6 +8,8 @@ import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
 import type { World, WorldOp } from './world.ts';
 import type { Threads, ThreadOp } from './threads.ts';
+import { DISGRACED, WELL_LIKED } from './standing.ts';
+import type { Pending } from './setup.ts';
 import type { Assignment } from './sectors.ts';
 
 /* ------------------------------------------------------------------ *
@@ -16,7 +18,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -50,6 +52,10 @@ export interface Option {
   /** Set by the medicine trek when it actually succeeds. The director reads
    *  this rather than inferring recovery from the effects. */
   cures?: boolean;
+  /** A stranger joins the island. The director materialises them, because a
+   *  card cannot add a villager — but the villager is seed-derived, so the
+   *  card above already knows exactly who is arriving. */
+  arrival?: 'warm' | 'wary' | null;
   /** Something went wrong in public. The director works out who saw it from
    *  the morning assignment and takes the standing off all of them at once —
    *  a card cannot name its own witnesses, because where people are standing
@@ -114,6 +120,8 @@ export interface Ctx {
   recentCast: VillagerId[];
   /** Unfinished stories: who has gone missing, hidden a knife, walked out. */
   threads: Threads;
+  /** The stranger about to arrive, if one is. Pure and seed-derived. */
+  pending(): Pending;
   /** Villagers who are not in camp, so cannot be cast in a situation that
    *  happens in it. Derived from the threads. */
   away: readonly VillagerId[];
@@ -321,7 +329,12 @@ export const MEMORY_PHRASE: Record<string, string> = {
   applause: 'the attempt',
   rescue: 'who came looking',
   nobodycame: 'the days nobody came',
-  called: 'that night in the trees'
+  called: 'that night in the trees',
+  walkedout: 'the day they left',
+  talkedround: 'being talked into staying',
+  turnedaway: 'the vote',
+  tookmeback: 'the vote',
+  sentaway: 'being sent away'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -1034,9 +1047,261 @@ const missing: Generator = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * Walking out, the stranger who fills the gap, and asking to come back.
+ *
+ * Two ways to leave and they are opposites. Somebody the island has
+ * written off goes because they cannot stand being here; somebody the
+ * island admires goes because they have decided they are carrying it.
+ * Same mechanic, and the island reads the two completely differently.
+ *
+ * The over-confident route was measured before it was built and the
+ * obvious gate was dead: nobody with high ATTENTION ever reaches
+ * CHERISHED, because attention correlates with volatility and
+ * volatility costs standing. The archetype that would strut off never
+ * earns the standing to do it. Leaving out of pride turned out to be a
+ * competence-and-detachment story — high standing, low loyalty — which
+ * is an archetype the game does produce, on 20% of days.
+ * ------------------------------------------------------------------ */
+
+const SECLUSION_EARLIEST = 6;
+/** Days alone before they think about coming back. */
+const SECLUSION_WINDOW = 4;
+
+interface Leaver { v: Villager; proud: boolean }
+
+/** Pure: who, if anyone, is on the point of walking out. */
+function wouldLeave(c: Ctx): Leaver | null {
+  if (c.day < SECLUSION_EARLIEST) return null;
+  if (c.threads.has('seclusion') || c.threads.has('missing')) return null;
+  if (c.cast.length <= 5) return null;
+  const ranked = c.cast
+    .map(v => ({ v, s: standingOf(c, v.id) }))
+    .sort((a, b) => b.s - a.s);
+  const bottom = ranked[ranked.length - 1]!;
+  if (bottom.s <= DISGRACED) return { v: bottom.v, proud: false };
+  const top = ranked[0]!;
+  if (top.s >= WELL_LIKED && top.v.axes.loyalty < 0.1) return { v: top.v, proud: true };
+  return null;
+}
+
+const seclusion: Generator = {
+  kind: 'seclusion',
+  weight(c) { return wouldLeave(c) ? 12 : 0; },
+  build(c) {
+    const { v, proud } = wouldLeave(c)!;
+    const others = c.cast.filter(o => o !== v);
+    // Whoever minds most, for the thread to have somebody to answer.
+    const closest = [...others].sort((a, b) =>
+      c.rel.get(b.id, v.id).affinity - c.rel.get(a.id, v.id).affinity)[0]!;
+    return {
+      kind: 'seclusion',
+      kicker: proud ? 'The ridge · above all this' : 'The ridge · done with it',
+      title: proud ? `${v.name} is finished with the group` : `${v.name} has had enough`,
+      prompt: proud
+        ? `${v.name} has worked out that the island needs them more than they need the island, and is taking a shelter up the ridge to prove it.`
+        : `${v.name} says nobody here wants them around and they are going to save everyone the trouble.`,
+      cast: [v.id, closest.id],
+      roles: { leaver: v.id, closest: closest.id, other: others[0]!.id },
+      slots: { WHY: proud ? 'above it' : 'done with it' },
+      options: [
+        {
+          id: 'go',
+          label: 'Let them go',
+          threadKey: proud ? 'seclusion.go.proud' : 'seclusion.go.sulk',
+          thread: [{ op: 'open', kind: 'seclusion', subject: v.id,
+                     days: SECLUSION_WINDOW, state: { proud } }],
+          // The island does not agree. Everyone moves by their own prior
+          // affinity: whoever liked them feels abandoned, whoever did not
+          // feels vindicated. No authored branches — it falls out of state.
+          effects: others.flatMap(o => {
+            const felt = c.rel.get(o.id, v.id).affinity;
+            return felt > 20
+              ? [{ from: o.id, to: v.id, affinity: -16, respect: -6 }]
+              : felt < -20
+                ? [{ from: o.id, to: v.id, affinity: 4, respect: -10 }]
+                : [];
+          }),
+          rations: 0,
+          stress: others
+            .filter(o => c.rel.get(o.id, v.id).affinity > 20)
+            .map(o => [o.id, 14] as [VillagerId, number]),
+          memory: c.rel.get(closest.id, v.id).affinity > 20
+            ? { day: c.day, holder: closest.id, about: v.id, kind: 'walkedout', weight: -22 }
+            : null,
+          outcome: `${v.name} took a shelter up the ridge.`
+        },
+        {
+          id: 'stay',
+          label: 'Talk them round',
+          threadKey: proud ? 'seclusion.stay.proud' : 'seclusion.stay.sulk',
+          // Being begged is its own humiliation for the proud one, and for
+          // the written-off one it means the island keeps somebody it has
+          // already decided is worthless — which costs food through the
+          // disgrace penalty every day.
+          humiliates: proud ? { subject: v.id, severity: 0.4 } : null,
+          acclaims: proud ? null : { subject: closest.id, severity: 0.35 },
+          effects: [
+            { from: v.id, to: closest.id, affinity: proud ? -12 : 20, respect: 0 },
+            { from: closest.id, to: v.id, affinity: 6, respect: 0 }
+          ],
+          rations: -3,
+          stress: [[v.id, proud ? 16 : -18], [closest.id, 12]],
+          memory: null,
+          alsoMemory: proud
+            ? null
+            : { day: c.day, holder: v.id, about: closest.id, kind: 'talkedround', weight: 26 },
+          outcome: `${closest.name} talked ${v.name} into staying.`
+        }
+      ]
+    };
+  }
+};
+
+/** Somebody walks up the beach while there is a gap in the camp.
+ *
+ *  The card is not whether they arrive — they do — but how the island
+ *  takes them, which seeds their edges warm or wary. An arrival the
+ *  player can refuse is a menu; an arrival they have to live with is a
+ *  situation. */
+const newcomer: Generator = {
+  kind: 'newcomer',
+  weight(c) {
+    if (!c.threads.has('seclusion')) return 0;
+    if (c.world.has('arrival', 'island')) return 0;
+    const t = c.threads.active('seclusion')[0]!;
+    return c.threads.age(t, c.day) >= 1 ? 30 : 0;
+  },
+  build(c) {
+    const anchor = [...c.cast].sort((a, b) => standingOf(c, b.id) - standingOf(c, a.id))[0]!;
+    const warm = c.cast.find(v => v.axes.loyalty > 0.3) ?? c.cast[0]!;
+    const pending = c.pending();
+    // Told in the island's terms, never the engine's.
+    const read = pending.kind === 'compatible'
+      ? `They seem to get on with everybody.`
+      : `${anchor.name} has taken against them already and cannot say why.`;
+    return {
+      kind: 'newcomer',
+      kicker: 'The dock · a stranger',
+      title: `${pending.slot.name} walks up the beach`,
+      prompt: `There is a gap in the camp and ${pending.slot.name} has come to stand in it. ${read}`,
+      cast: [anchor.id, warm.id],
+      roles: { anchor: anchor.id, warm: warm.id, other: c.cast[0]!.id },
+      slots: { STRANGER: pending.slot.name },
+      options: [
+        {
+          id: 'welcome',
+          label: 'Make room for them',
+          arrival: 'warm',
+          world: [{ op: 'build', kind: 'arrival', owner: 'island' }],
+          effects: [], rations: -4, stress: [], memory: null,
+          acclaims: { subject: warm.id, severity: 0.3 },
+          outcome: `${pending.slot.name} was given a share of dinner and somewhere to sleep.`
+        },
+        {
+          id: 'wary',
+          label: 'Let them earn it',
+          arrival: 'wary',
+          world: [{ op: 'build', kind: 'arrival', owner: 'island' }],
+          effects: [], rations: 0,
+          stress: [[anchor.id, 8]],
+          memory: null,
+          outcome: `Nobody moved up to make room. ${pending.slot.name} found a spot anyway.`
+        }
+      ]
+    };
+  }
+};
+
+/** Four days alone and they want to come back. The island decides, which
+ *  is the point: the vote is the consequence of however the player has
+ *  been running the place, not a fresh choice. */
+const returning: Generator = {
+  kind: 'returning',
+  weight(c) {
+    const t = c.threads.active('seclusion')[0];
+    if (!t) return 0;
+    return c.threads.age(t, c.day) >= SECLUSION_WINDOW ? 35 : 0;
+  },
+  build(c) {
+    const t = c.threads.active('seclusion')[0]!;
+    const back = c.by(t.subject);
+    const here = c.cast.filter(v => v.id !== back.id);
+    // Each villager weighs how they felt against whether the island still
+    // needs them — and the sharp part is that it only wants them back if
+    // the person who took their place did not work out.
+    //
+    // This first asked whether ANYONE had equal effort, which is almost
+    // always true, so every returner carried a -12 and the vote passed 16%
+    // of the time. It is about the newcomer specifically.
+    const stranger = c.world.has('arrival', 'island')
+      ? here.reduce((latest, v) => (v.id > latest.id ? v : latest), here[0]!)
+      : null;
+    const replaced = !!stranger && stranger.axes.effort >= back.axes.effort;
+    const votes = here.map(v => ({
+      v,
+      // A returner is asking, not demanding, and most people would rather
+      // the island were whole. Indifference votes yes.
+      yes: c.rel.get(v.id, back.id).affinity + (replaced ? -14 : 10)
+        + v.axes.loyalty * 20 + 6 > 0
+    }));
+    const yes = votes.filter(x => x.yes).length;
+    const carries = yes * 2 > here.length;
+    const against = votes.find(x => !x.yes)?.v ?? here[0]!;
+    const forThem = votes.find(x => x.yes)?.v ?? here[0]!;
+    return {
+      kind: 'returning',
+      kicker: `The ridge · day ${c.threads.age(t, c.day)} alone`,
+      title: `${back.name} wants to come back`,
+      prompt: `${back.name} has walked down to the treeline and is waiting. ${yes} of ${here.length} would have them back.`,
+      cast: [back.id, against.id],
+      roles: { back: back.id, against: against.id, forThem: forThem.id, other: here[0]!.id },
+      slots: { YES: String(yes), OF: String(here.length) },
+      options: [
+        {
+          id: 'vote',
+          label: 'Put it to the island',
+          threadKey: carries ? 'returning.vote.yes' : 'returning.vote.no',
+          thread: carries ? [{ op: 'close', kind: 'seclusion', subject: back.id }] : [],
+          effects: carries
+            ? votes.filter(x => x.yes).flatMap(x => [
+                { from: back.id, to: x.v.id, affinity: 18, respect: 6 },
+                { from: x.v.id, to: back.id, affinity: 8, respect: 0 }
+              ])
+            : here.map(v => ({ from: back.id, to: v.id, affinity: -24, respect: -8 })),
+          rations: 0,
+          stress: [[back.id, carries ? -24 : 30]],
+          memory: carries
+            ? null
+            : { day: c.day, holder: back.id, about: against.id, kind: 'turnedaway', weight: -48 },
+          alsoMemory: carries
+            ? { day: c.day, holder: back.id, about: forThem.id, kind: 'tookmeback', weight: 34 }
+            : null,
+          outcome: carries
+            ? `The island voted ${yes}-${here.length - yes}. ${back.name} came back down.`
+            : `The island voted ${yes}-${here.length - yes}. ${back.name} walked back up the ridge.`
+        },
+        {
+          id: 'keep',
+          label: 'Keep them out there',
+          // The player overrules the island. Whoever wanted them back minds.
+          effects: [
+            ...here.map(v => ({ from: back.id, to: v.id, affinity: -30, respect: -10 })),
+            ...votes.filter(x => x.yes).map(x => ({ from: x.v.id, to: back.id, affinity: -6, respect: 0 }))
+          ],
+          rations: 0,
+          stress: [[back.id, 34], [forThem.id, 16]],
+          memory: { day: c.day, holder: back.id, about: forThem.id, kind: 'turnedaway', weight: -52 },
+          outcome: `${back.name} was told to stay where they were.`
+        }
+      ]
+    };
+  }
+};
+
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
-  vanishing, missing
+  vanishing, missing, seclusion, newcomer, returning
 ];
 
 export interface ForecastEntry {

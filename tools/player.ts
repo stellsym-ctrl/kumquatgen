@@ -29,6 +29,19 @@ export function skilled(card: Card, rations = 90): Option {
     if (rations < 25) return wait;
     return rations > 70 ? everyone : willing;
   }
+  // Letting somebody walk out is free and talking them round costs three
+  // rations, so a pure rations-maximiser let EVERY leaver go — the
+  // dominated-choice artifact again, in the player rather than the card.
+  // A real player weighs whether the island can spare them.
+  if (card.kind === 'seclusion') {
+    const [go, stay] = card.options as [Option, Option];
+    // Decided on WHO is leaving, which the card states. Somebody the island
+    // has written off is costing food through the disgrace penalty, so let
+    // them go; somebody leaving out of pride is the best worker here, so
+    // fight for them. A rations-maximiser let every leaver go (going is
+    // free, talking costs three) and a stockpile check let almost none.
+    return card.slots?.WHY === 'above it' ? stay : go;
+  }
   if (card.kind === 'spectacle')
     return Number((card.slots?.ODDS ?? '0%').replace('%', '')) >= 55
       ? card.options[0]! : card.options[1]!;

@@ -8,7 +8,7 @@
  * ------------------------------------------------------------------ */
 
 import type { Trait, TraitId, Quadrant } from './traits.ts';
-import { friction, spark, stagnation } from './traits.ts';
+import { friction, spark, stagnation, core } from './traits.ts';
 import { makeVillager, type Villager } from './villager.ts';
 import { normalizeName, duplicateWarning, seedNames, CANONICAL, type CastMode } from './names.ts';
 import { Relations } from './relations.ts';
@@ -289,6 +289,67 @@ const NEIGHBOURS: Record<Quadrant, Quadrant[]> = {
   hostile: ['crazy', 'phlegmatic'],
   phlegmatic: ['hostile', 'friendly']
 };
+
+/** The stranger who is about to walk up the beach.
+ *
+ *  Pure and seed-derived, so the card that describes them and the director
+ *  that materialises them are looking at the same person — and so two
+ *  players on the same daily island meet the same stranger.
+ *
+ *  Compatible or problematic is a SELECTION problem, not a generation one:
+ *  sample candidates, then pick by chemistry against the island that
+ *  already exists. A problematic newcomer is aimed at the best-regarded
+ *  villager specifically, because a stranger who threatens the anchor is a
+ *  story and one who annoys a random member is noise. */
+export interface Pending {
+  slot: Slot;
+  kind: 'compatible' | 'problematic';
+  /** Who they will get on with, or not. */
+  about: string;
+}
+
+export function pendingNewcomer(
+  seed: number, day: number, cast: Villager[], anchor: Villager,
+  taken: readonly string[] = []
+): Pending {
+  const rng = streamFor(seed, `newcomer-${day}`);
+  const kind: Pending['kind'] = rng() < 0.5 ? 'compatible' : 'problematic';
+  const ids = TRAITS.map(t => t.id);
+  // The first name nobody is using. Indexing by the PRESENT count handed the
+  // island a second Bea while the first one was up the ridge — the roster is
+  // what is taken, not who happens to be in camp today.
+  const used = new Set([...taken, ...cast.map(v => v.name)]);
+  const name = CANONICAL.find(n => !used.has(n)) ?? `Stranger`;
+  let best: { traits: [TraitId, TraitId]; score: number } | null = null;
+
+  for (let i = 0; i < 24; i++) {
+    let a = ids[Math.floor(rng() * ids.length)]!;
+    let b = ids[Math.floor(rng() * ids.length)]!;
+    if (a === b) continue;
+    const ta = TRAIT_TABLE[a], tb = TRAIT_TABLE[b];
+    if (!ta || !tb) continue;
+    const c = core(ta, tb);
+    const vsAnchor = friction(c, anchor.core);
+    const meanFriction = cast.reduce((n, v) => n + friction(c, v.core), 0) / cast.length;
+    const bestSpark = Math.max(...cast.map(v => spark(c, v.core)));
+    const score = kind === 'problematic'
+      ? vsAnchor * 2 - meanFriction * 0.3
+      : bestSpark * 2 - meanFriction;
+    if (!best || score > best.score) best = { traits: [a, b], score };
+  }
+
+  const traits = best?.traits ?? (['cheerful', 'adventurous'] as [TraitId, TraitId]);
+  return {
+    kind,
+    about: anchor.name,
+    slot: {
+      name,
+      traits,
+      look: { ...LOOKS[Math.min(LOOKS.length - 1, cast.length)]! },
+      home: HOMES[Math.min(HOMES.length - 1, cast.length)]!
+    }
+  };
+}
 
 /** Today's island. The canonical entry point for daily play. */
 export function dailyCast(seed: number): Slot[] {

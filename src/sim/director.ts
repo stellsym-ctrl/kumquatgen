@@ -1,4 +1,4 @@
-import type { Rng } from '../core/rng.ts';
+import { streamFor, type Rng } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Memory } from './memory.ts';
 import { Relations, HOSTILE, BONDED } from './relations.ts';
@@ -9,7 +9,10 @@ import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { Threads, type Thread } from './threads.ts';
 import { packForTheVoid, encodeTraveller, type CarriedGrievance } from './voidpool.ts';
-import { joinIsland } from './setup.ts';
+import { joinIsland, pendingNewcomer, type Pending } from './setup.ts';
+import { standing as standingOf } from './standing.ts';
+import { makeVillager } from './villager.ts';
+import { TRAIT_TABLE } from './setup.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
@@ -213,6 +216,7 @@ export class Director {
       recentCast: this.recentCast,
       threads: this.threads,
       away: this.away,
+      pending: () => this.pending(),
       by: this.by
     };
   }
@@ -318,6 +322,7 @@ export class Director {
     if (o.world) this.world.apply(o.world, this.state.day);
     if (o.thread) this.threads.apply(o.thread, this.state.day);
     if (o.cures) this.cure();
+    if (o.arrival) this.arrive(o.arrival);
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
     for (const m of [o.memory, o.alsoMemory]) {
@@ -670,6 +675,36 @@ export class Director {
   /** Who has been sent away. They stay in `cast` so the Burn Book still
    *  resolves their name, but they are gone from everything else. */
   readonly exiled: VillagerId[] = [];
+
+  /** The stranger who is about to walk up the beach. Seed-derived and pure,
+   *  so the card that describes them and the arrival that materialises them
+   *  are the same person — and two players on the same daily island meet
+   *  the same stranger. */
+  pending(): Pending {
+    const anchor = [...this.present]
+      .sort((a, b) => standingOf(this.cast, this.rel, b.id) - standingOf(this.cast, this.rel, a.id))[0]
+      ?? this.cast[0]!;
+    return pendingNewcomer(this.seed, this.state.day, this.present, anchor,
+      this.cast.map(v => v.name));
+  }
+
+  /** Materialise them. A warm reception starts their edges a little above
+   *  where chemistry alone would put them; a wary one a little below. */
+  private arrive(reception: 'warm' | 'wary'): void {
+    if (this.cast.length >= 8) return;
+    const p = this.pending();
+    const id = `v${this.cast.length}`;
+    if (this.cast.some(v => v.name === p.slot.name)) return;
+    const v = makeVillager(id, p.slot.name, [p.slot.traits[0]!, p.slot.traits[1]!],
+      TRAIT_TABLE, p.slot.look, p.slot.home);
+    joinIsland(this.cast, this.rel, v, streamFor(this.seed, `arrive-${this.state.day}`));
+    const shift = reception === 'warm' ? 8 : -8;
+    for (const o of this.cast) {
+      if (o.id === id) continue;
+      this.rel.nudge(o.id, id, shift, 0);
+      this.rel.nudge(id, o.id, shift, 0);
+    }
+  }
 
   /** A villager arrives from somebody else's island. */
   adopt(arrival: Villager, carried: CarriedGrievance[], rng: Rng): void {

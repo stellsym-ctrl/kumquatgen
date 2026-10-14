@@ -934,6 +934,74 @@ It also quietly fixes the measurement problem that has recurred all project:
 the daily island is now a SAMPLE over trait space rather than a single point,
 so a figure measured on it describes the game rather than one cast.
 
+## D46 — Seclusion, the stranger, and the vote
+Three generators on the threads primitive, and the whole arc is the first
+thing in the game that takes a fortnight to resolve.
+
+**Two ways to leave, and they are opposites.** Somebody the island has
+written off goes because they cannot stand being here; somebody the island
+admires goes because they have decided they are carrying it. Same mechanic,
+and the island reads the two completely differently.
+
+The over-confident gate was dead on the obvious reading, measured before it
+was built: **nobody with high ATTENTION ever reaches CHERISHED**, because
+attention correlates with volatility and volatility costs standing. The
+archetype that would strut off never earns the standing to do it. Leaving out
+of pride turned out to be a competence-and-detachment story — top standing,
+loyalty below 0.1 — which the game does produce, on 20% of days. The
+disgruntled bar is DISGRACED, not DIMINISHED: at DIMINISHED it was eligible
+in 100% of runs.
+
+**The island does not agree about the departure.** Everyone moves by their own
+prior affinity: whoever liked them feels abandoned, whoever did not feels
+vindicated. No authored branches — the split falls out of existing state, the
+same trick jealousy and exile use.
+
+**The stranger is seed-derived and selected, not generated.** Candidates are
+sampled and then picked by chemistry against the island that exists:
+compatible maximises the best spark, problematic maximises friction against
+the **best-regarded villager specifically**, because a stranger who threatens
+the anchor is a story and one who annoys a random member is noise. The card
+describes them in the island's terms, never the engine's. Both the card and
+the director read the same pure function, so two players on the same daily
+island meet the same stranger.
+
+A bug worth recording: the name was indexed by who was PRESENT, so the island
+got a second Bea while the first was up the ridge. The roster is what is
+taken, not who happens to be in camp.
+
+**The vote is the consequence of the play, not a fresh choice.** Each villager
+weighs how they felt against whether the island still needs them — and the
+sharp part is that it only wants them back if the person who took their place
+did not work out. That check first asked whether ANYONE had equal effort,
+which is nearly always true, so every returner carried a penalty and the vote
+passed 16% of the time. It is about the newcomer specifically.
+
+Measured, 500 runs, 20 days, shuffled cast:
+
+                                   skilled   careless
+      somebody walks out             38%       30%
+      ...out of pride, not spite     55%       23%
+      let go rather than talked      45%       53%
+      reached a return vote          75%       75%
+      ...voted back in               52%       22%
+      overruled by the player         0%       50%
+      distinct leavers              6, top 35%
+
+Playing well gets them back; playing badly leaves them out there. Survival
+70% on the fixed cast and 73% on the shuffled one.
+
+**Two more dominated choices were in the stand-in player, not the cards.** A
+rations-maximiser let EVERY leaver go, because going is free and talking
+costs three rations; a stockpile check let almost none. The policy now decides
+on who is leaving, which the card states: let the written-off one go, since
+they are costing food through the disgrace penalty, and fight for the one who
+is carrying the island. That is the third time this failure has been in the
+player rather than the game.
+
+54 new chat threads across nine outcome keys, written after the triggers
+measured firing.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

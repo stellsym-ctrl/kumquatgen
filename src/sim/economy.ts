@@ -22,6 +22,10 @@ import { standing, DISGRACED, WELL_LIKED, CHERISHED } from './standing.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
+/** A child eats less and works not at all. */
+export const CHILD_CONSUMPTION = 2;
+/** What carrying a child around all day does to a parent's output. */
+export const CHILDCARE_PENALTY = 0.75;
 /** The island is a fixed piece of ground.
  *
  *  Without this, every extra villager was net positive — they eat 3 and
@@ -69,7 +73,7 @@ export interface Yield {
    *  who will work with them is a comeback — which puts the way out of
    *  disgrace on the assignment screen, where the player can reach it. */
   expected: number;
-  reason: 'worked' | 'off work' | 'sick' | 'away' | 'feud' | 'understaffed';
+  reason: 'worked' | 'off work' | 'sick' | 'away' | 'child' | 'feud' | 'understaffed';
 }
 
 /** Affinity earned by working a good day together. The counterweight the
@@ -154,6 +158,10 @@ export interface ProduceOpts {
    *  persists across days, and unlike sickness they are not here to be
    *  assigned anywhere. */
   away?: readonly VillagerId[];
+  /** In camp but not working: too young. They eat CHILD_CONSUMPTION. */
+  children?: readonly VillagerId[];
+  /** Whoever is carrying a child today, at CHILDCARE_PENALTY to their work. */
+  minders?: readonly VillagerId[];
   /** Away AND feeding themselves. Somebody who walked out of camp is not
    *  eating the stockpile; somebody who has gone missing still is, because
    *  nobody has noticed yet. The stockpile quietly stopping its drain is
@@ -168,10 +176,13 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
   const halted: Array<[string, string, string]> = [];
   const teamwork: Teamwork[] = [];
   const gone = opts.away ?? [];
+  const kids = opts.children ?? [];
   const available = (v: Villager) =>
-    v.id !== opts.sick && !opts.offWork.has(v.id) && !gone.includes(v.id);
+    v.id !== opts.sick && !opts.offWork.has(v.id)
+    && !gone.includes(v.id) && !kids.includes(v.id);
 
   for (const v of cast) {
+    if (kids.includes(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'child' }); continue; }
     if (gone.includes(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'away' }); continue; }
     if (v.id === opts.sick) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'sick' }); continue; }
     if (opts.offWork.has(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'off work' }); continue; }
@@ -195,6 +206,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
       const effortFactor = 1 + 0.6 * v.axes.effort;
       const stressFactor = 1 - v.stress / 250;
       const shameFactor = 1 - v.shame / SHAME_DRAG;
+      const minding = (opts.minders ?? []).includes(v.id) ? CHILDCARE_PENALTY : 1;
       const regard = standing(cast, rel, v.id);
       const standingFactor = regard <= DISGRACED ? DISGRACE_PENALTY
         : regard < CONTEMPT
@@ -223,7 +235,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
         halted.push([sector.id, v.name, feud]);
 
       const potential = Math.max(0, BASE_YIELD * effortFactor * stressFactor
-        * shameFactor * harmony * lift * place * landFactor(cast.length));
+        * shameFactor * minding * harmony * lift * place * landFactor(cast.length - kids.length));
       yields.push({
         villager: v.id, name: v.name,
         amount: potential * standingFactor,
@@ -278,8 +290,13 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
   }
 
   const produced = yields.reduce((n, y) => n + y.amount, 0);
-  const fed = cast.length - (opts.notEating?.length ?? 0);
-  const consumed = Math.max(0, fed) * CONSUMPTION;
+  // Children eat less; somebody who walked out is feeding themselves.
+  const notEating = opts.notEating ?? [];
+  let consumed = 0;
+  for (const v of cast) {
+    if (notEating.includes(v.id)) continue;
+    consumed += kids.includes(v.id) ? CHILD_CONSUMPTION : CONSUMPTION;
+  }
   return { yields, teamwork, produced, consumed, net: produced - consumed, halted };
 }
 

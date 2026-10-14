@@ -3453,5 +3453,399 @@
     "there is nothing to take back to"
    ]
   ]
+ ],
+ "procreate.yes": [
+  [
+   [
+    "parentA",
+    "we are doing this"
+   ],
+   [
+    "other",
+    "on this island"
+   ],
+   [
+    "parentA",
+    "on this island"
+   ]
+  ],
+  [
+   [
+    "parentB",
+    "do not make a speech"
+   ],
+   [
+    "parentA",
+    "there is no speech"
+   ],
+   [
+    "parentB",
+    "you were standing like there was one"
+   ]
+  ],
+  [
+   [
+    "other",
+    "where exactly is it going to sleep"
+   ],
+   [
+    "parentA",
+    "with us"
+   ],
+   [
+    "other",
+    "for how long"
+   ],
+   [
+    "parentA",
+    "do not"
+   ]
+  ],
+  [
+   [
+    "parentB",
+    "{DAYS} and nobody has talked us out of it"
+   ],
+   [
+    "other",
+    "nobody tried very hard"
+   ]
+  ],
+  [
+   [
+    "other",
+    "congratulations, i suppose"
+   ],
+   [
+    "parentA",
+    "you suppose"
+   ],
+   [
+    "other",
+    "i do mean it"
+   ]
+  ],
+  [
+   [
+    "parentA",
+    "it will be the first one born here"
+   ],
+   [
+    "parentB",
+    "the first one born anywhere, as far as it knows"
+   ]
+  ]
+ ],
+ "procreate.no": [
+  [
+   [
+    "parentA",
+    "so that is decided for us"
+   ],
+   [
+    "other",
+    "it is decided by the stores"
+   ],
+   [
+    "parentA",
+    "convenient"
+   ]
+  ],
+  [
+   [
+    "parentB",
+    "we were not asking permission"
+   ],
+   [
+    "other",
+    "you were, a bit"
+   ],
+   [
+    "parentB",
+    "we were asking."
+   ]
+  ],
+  [
+   [
+    "parentA",
+    "say the real reason"
+   ],
+   [
+    "other",
+    "there is no room"
+   ],
+   [
+    "parentA",
+    "there is no room because of how we have been doing it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "it is not forever"
+   ],
+   [
+    "parentB",
+    "it is this island"
+   ],
+   [
+    "other",
+    "there will be others"
+   ],
+   [
+    "parentB",
+    "not this one"
+   ]
+  ],
+  [
+   [
+    "parentA",
+    "fine"
+   ],
+   [
+    "parentB",
+    "do not say fine"
+   ],
+   [
+    "parentA",
+    "what else is there to say"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i would have said yes on a better day"
+   ],
+   [
+    "parentA",
+    "we will remember which day it was"
+   ]
+  ]
+ ],
+ "orphan.take": [
+  [
+   [
+    "taker",
+    "{CHILD} comes with me"
+   ],
+   [
+    "other",
+    "are you sure"
+   ],
+   [
+    "taker",
+    "no"
+   ]
+  ],
+  [
+   [
+    "other",
+    "you did not have to"
+   ],
+   [
+    "taker",
+    "somebody did"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "i have never done this"
+   ],
+   [
+    "other",
+    "none of us has"
+   ],
+   [
+    "taker",
+    "that is not comforting"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what do we call you now"
+   ],
+   [
+    "taker",
+    "the same thing"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "they sleep badly"
+   ],
+   [
+    "other",
+    "so do you"
+   ],
+   [
+    "taker",
+    "convenient"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was the decent thing"
+   ],
+   [
+    "taker",
+    "do not make it a story"
+   ]
+  ]
+ ],
+ "orphan.share": [
+  [
+   [
+    "other",
+    "we all help"
+   ],
+   [
+    "taker",
+    "that means nobody helps"
+   ],
+   [
+    "other",
+    "it does not have to"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "who had them this morning"
+   ],
+   [
+    "other",
+    "i thought you did"
+   ],
+   [
+    "taker",
+    "no"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{CHILD} is fine"
+   ],
+   [
+    "taker",
+    "{CHILD} has been by the fire since dawn"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "somebody should put their name to it"
+   ],
+   [
+    "other",
+    "somebody will"
+   ],
+   [
+    "taker",
+    "when"
+   ]
+  ],
+  [
+   [
+    "other",
+    "it is working"
+   ],
+   [
+    "taker",
+    "it is not working"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "they will remember this part"
+   ],
+   [
+    "other",
+    "they are too small to remember"
+   ],
+   [
+    "taker",
+    "they will remember the feel of it"
+   ]
+  ]
+ ],
+ "child.matures": [
+  [
+   [
+    "other",
+    "they are taller than me"
+   ],
+   [
+    "taker",
+    "they are not"
+   ],
+   [
+    "other",
+    "look at them"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "you work the fields now"
+   ],
+   [
+    "other",
+    "do they get a say"
+   ],
+   [
+    "taker",
+    "did any of us"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so there are more of us than there were"
+   ],
+   [
+    "taker",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they have your way of standing"
+   ],
+   [
+    "taker",
+    "they have somebody's"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "first proper day"
+   ],
+   [
+    "other",
+    "go easy on them"
+   ],
+   [
+    "taker",
+    "no"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they have not asked a single question"
+   ],
+   [
+    "taker",
+    "they have been listening the whole time"
+   ]
+  ]
  ]
 }

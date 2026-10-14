@@ -31,7 +31,7 @@ for (let run = 0; run < 150; run++) {
     const b0 = snap();
     while (!d.dayComplete) {
       const c = d.nextCard();
-      const o = skilled(c, d.state.rations);
+      const o = skilled(c, d.state.rations, d.state.day);
       d.choose(c, o.id);
     }
     const s = d.endDay();

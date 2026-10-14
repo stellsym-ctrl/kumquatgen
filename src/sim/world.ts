@@ -14,7 +14,7 @@
 import type { VillagerId } from './villager.ts';
 
 export type StructureKind = 'cabana' | 'arrival' | 'knife';
-export type ConditionKind = 'cleanse';
+export type ConditionKind = 'cleanse' | 'refused';
 
 export interface Structure { kind: StructureKind; owner: VillagerId; day: number }
 export interface Condition { kind: ConditionKind; who: VillagerId; until: number }

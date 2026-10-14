@@ -9,7 +9,10 @@ import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { Threads, type Thread } from './threads.ts';
 import { packForTheVoid, encodeTraveller, type CarriedGrievance } from './voidpool.ts';
-import { joinIsland, pendingNewcomer, type Pending } from './setup.ts';
+import { joinIsland, pendingNewcomer, TRAITS, type Pending } from './setup.ts';
+import { inherit, snapToTraits } from './traits.ts';
+import { CANONICAL } from './names.ts';
+import { MAX_POPULATION, CHILDHOOD } from './cards.ts';
 import { standing as standingOf } from './standing.ts';
 import { makeVillager } from './villager.ts';
 import { TRAIT_TABLE } from './setup.ts';
@@ -25,6 +28,10 @@ import { islandMean, RECENTRE, RECENTRE_DEADBAND, ranked, humiliate, acclaim, sh
  * ------------------------------------------------------------------ */
 
 export const CARDS_PER_DAY = 3;
+
+/** What being raised by nobody in particular does to a child's own
+ *  contradiction. Circumstance on top of inheritance. */
+export const ORPHAN_TENSION = 0.25;
 
 /** Where an idle villager's stress settles, and how much harder work adds.
  *  Cards push stress around on top of this; these set what it returns to. */
@@ -112,6 +119,8 @@ export interface DaySummary {
   hostilePairs: HostilePair[];
   production: Production;
   sick: string | null;
+  /** Children who grew up tonight. */
+  matured: string[];
   /** Unfinished stories, and the ones whose clock just ran out. */
   threads: Thread[];
   /** A concealed knife and how far the grudge behind it has got. The dread
@@ -183,10 +192,55 @@ export class Director {
     return [...this.threads.awayNow(), ...this.exiled];
   }
 
-  /** Everyone who is actually here. */
+  /** Villagers too young to work, be cast, or have a reputation. An island
+   *  has no opinion of a baby yet. */
+  get children(): VillagerId[] {
+    return this.cast.filter(v => v.maturesOn !== null).map(v => v.id);
+  }
+
+  /** The adults in camp: who can work, be cast in a situation, and be
+   *  judged. The safe roster is the default for the same reason it is for
+   *  `away` — generators build their supporting casts off this list, and
+   *  remembering to filter is not a strategy. */
   get present(): Villager[] {
+    const gone = this.away, kids = this.children;
+    return this.cast.filter(v => !gone.includes(v.id) && !kids.includes(v.id));
+  }
+
+  /** Everybody grown up, here or not. The social systems run on this:
+   *  drift, jealousy, standing and acclaim are all things that happen
+   *  BETWEEN people, and a child is not a party to any of them yet.
+   *
+   *  An adult who is away still drifts — a secluded villager's
+   *  relationships decaying is the whole reason returning is urgent — so
+   *  this is not the same list as `present`. Without the distinction,
+   *  children accumulated memories and relationships overnight and the
+   *  grudge card started casting a four-day-old. */
+  get adults(): Villager[] {
+    const kids = this.children;
+    return this.cast.filter(v => !kids.includes(v.id));
+  }
+
+  /** Everybody in camp, children included. For the things that are about
+   *  the camp rather than about the workforce. */
+  get inCamp(): Villager[] {
     const gone = this.away;
     return this.cast.filter(v => !gone.includes(v.id));
+  }
+
+  /** Who is carrying a child today. One parent per child, the one with less
+   *  to lose: minding costs output, so it should fall on whoever the island
+   *  can most afford to have distracted. */
+  get minders(): VillagerId[] {
+    const out: VillagerId[] = [];
+    for (const kid of this.cast.filter(v => v.maturesOn !== null)) {
+      const folks = (kid.parents ?? []).map(id => this.cast.find(v => v.id === id))
+        .filter((v): v is Villager => !!v && !this.away.includes(v.id) && v.maturesOn === null)
+        .sort((a, b) => a.axes.effort - b.axes.effort);
+      const minder = folks[0] ?? this.present[0];
+      if (minder && !out.includes(minder.id)) out.push(minder.id);
+    }
+    return out;
   }
 
   /** Move one villager. Everything else stays where it was. */
@@ -221,6 +275,9 @@ export class Director {
       threads: this.threads,
       away: this.away,
       pending: () => this.pending(),
+      orphans: () => this.orphans(),
+      settled: () => this.bonds.qualifying(this.state.day)
+        .filter(b => !this.away.includes(b.a) && !this.away.includes(b.b)),
       by: this.by
     };
   }
@@ -328,6 +385,8 @@ export class Director {
     if (o.cures) this.cure();
     if (o.arrival) this.arrive(o.arrival);
     if (o.kills) this.killed = o.kills;
+    if (o.born) this.beget(o.born[0], o.born[1]);
+    if (o.adopts) this.adoptChild(o.adopts.child, o.adopts.by);
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
     for (const m of [o.memory, o.alsoMemory]) {
@@ -386,6 +445,7 @@ export class Director {
     const s = this.state;
     const production = produce(this.cast, this.rel, {
       offWork: this.offWork, sick: s.sickId, away: this.away,
+      children: this.children, minders: this.minders,
       notEating: this.threads.active('seclusion').map(t => t.subject),
       assignment: this.assignment, world: this.world
     });
@@ -401,7 +461,7 @@ export class Director {
     }
     // What the bond costs everyone outside it. Applied after teamwork so a
     // couple's good day and the resentment it earns land on the same night.
-    for (const sting of stings(this.cast, this.rel)) {
+    for (const sting of stings(this.adults, this.rel)) {
       this.rel.nudge(sting.from, sting.to, -sting.amount, 0);
       refresh(this.memories,
         { day: s.day, holder: sting.from, about: sting.to,
@@ -434,8 +494,17 @@ export class Director {
       if (run < REDEMPTION_DAYS) continue;
       // The streak pays out and starts again.
       this.goodDays.set(v.id, 0);
-      for (const e of earned(this.cast, this.rel, v, this.witnessesFor(v.id), ratio))
+      for (const e of earned(this.adults, this.rel, v, this.witnessesFor(v.id), ratio))
         this.rel.nudge(e.witness, e.subject, 0, e.gain);
+    }
+
+    // Children grow up. They arrive with relationships already — four days
+    // of being carried around a small island — so this is not joinIsland.
+    const matured: string[] = [];
+    for (const v of this.cast) {
+      if (v.maturesOn === null || s.day < v.maturesOn) continue;
+      v.maturesOn = null;
+      matured.push(v.name);
     }
 
     // A clock running out is a beat, so the director decides what it costs.
@@ -504,13 +573,14 @@ export class Director {
       hostilePairs: this.hostilePairs(),
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
+      matured,
       knifeWatch: this.knifeWatch(),
       threads: this.threads.active(),
       expiredThreads: expired,
       bonds: this.bonds.all(),
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,
-      standings: ranked(this.cast, this.rel),
+      standings: ranked(this.adults, this.rel),
       gameOver: this.killed ? 'killed'
         : s.sickDays >= DEATH_CLOCK ? 'death'
         : s.rations === 0 ? 'starvation' : null
@@ -530,7 +600,7 @@ export class Director {
    *  keeps refreshing its memories never drifts, which is what lets a single
    *  feud stay sharp while the background noise washes out. */
   private drift(): void {
-    for (const a of this.cast) for (const b of this.cast) {
+    for (const a of this.adults) for (const b of this.adults) {
       if (a === b) continue;
       const { affinity } = this.rel.get(a.id, b.id);
       if (affinity === 0) continue;
@@ -562,8 +632,8 @@ export class Director {
    *  week is both the better fiction and the only version that stops
    *  standing from being a one-way accumulation. */
   private standingDrift(): void {
-    for (const v of this.cast) {
-      for (const o of this.cast) {
+    for (const v of this.adults) {
+      for (const o of this.adults) {
         if (o === v) continue;
         const r = this.rel.get(o.id, v.id).respect;
         if (Math.abs(r - DIMINISHED) < 0.5) continue;
@@ -583,10 +653,10 @@ export class Director {
    *  balanced by hand — the respect flows run at 1.02 : 1 and the mean used
    *  to ride that 2% residual upward all run. */
   private recentre(): void {
-    const excess = islandMean(this.cast, this.rel);
+    const excess = islandMean(this.adults, this.rel);
     if (Math.abs(excess) < RECENTRE_DEADBAND) return;
     const step = -excess * RECENTRE;
-    for (const a of this.cast) for (const b of this.cast)
+    for (const a of this.adults) for (const b of this.adults)
       if (a !== b) this.rel.nudge(a.id, b.id, 0, step);
   }
 
@@ -689,13 +759,89 @@ export class Director {
    *  resolves their name, but they are gone from everything else. */
   readonly exiled: VillagerId[] = [];
 
+  /** Children whose parents are not both in camp. Exile, seclusion, going
+   *  missing and dying all do this, so there were four ways to orphan a
+   *  child before there was any way to respond to one. */
+  orphans(): Villager[] {
+    const here = new Set(this.inCamp.map(v => v.id));
+    return this.cast.filter(v =>
+      v.maturesOn !== null
+      && !this.taken.has(v.id)
+      && (v.parents ?? []).some(p => !here.has(p)));
+  }
+
+  /** Children somebody has already answered for. */
+  private taken = new Set<VillagerId>();
+
+  /** A child, built from the circumplex rather than from a table.
+   *
+   *  Their core is midway between their parents with a wobble, and their
+   *  own tension carries half the distance between them — so two very
+   *  different people make a contradictory child and the player can see
+   *  exactly why. It is then snapped to two real traits, because the
+   *  coordinates are the model and the traits are what the evening report
+   *  can actually say out loud. */
+  private beget(aId: VillagerId, bId: VillagerId): void {
+    if (this.cast.length >= MAX_POPULATION) return;
+    const a = this.by(aId), b = this.by(bId);
+    const rng = streamFor(this.seed, `born-${this.state.day}-${aId}${bId}`);
+    const target = inherit(a.core, b.core, rng);
+    const traits = snapToTraits(target, TRAIT_TABLE, TRAITS.map(t => t.id));
+    const id = `v${this.cast.length}`;
+    const used = new Set(this.cast.map(v => v.name));
+    const name = CANONICAL.find(n => !used.has(n)) ?? `Small ${a.name}`;
+    const look = { ...a.look, hair: b.look.hair, shirt: b.look.shirt };
+    const kid = makeVillager(id, name, traits, TRAIT_TABLE, look, a.home);
+    kid.maturesOn = this.state.day + CHILDHOOD;
+    kid.parents = [aId, bId];
+    kid.lineage = { islands: 1, exiles: 0, deathsCaused: 0 };
+
+    // Born into existing relationships rather than seeded as a stranger:
+    // everybody already knows whose child this is.
+    for (const o of this.cast) {
+      if (o.id === id) continue;
+      const toA = this.rel.get(o.id, aId).affinity;
+      const toB = this.rel.get(o.id, bId).affinity;
+      const warmth = Math.round((toA + toB) / 2 * 0.6) + 10;
+      this.rel.set(o.id, id, { affinity: warmth, respect: 0 });
+      this.rel.set(id, o.id, { affinity: 10, respect: 0 });
+    }
+    this.cast.push(kid);
+  }
+
+  /** Somebody answers for a child, or nobody does.
+   *
+   *  Nobody volunteering is not a dead end — it changes who the child
+   *  becomes. Their own tension rises and their traits are re-snapped, so
+   *  being raised by committee shows up in their personality rather than in
+   *  a status flag. */
+  private adoptChild(child: VillagerId, by: VillagerId | null): void {
+    const kid = this.cast.find(v => v.id === child);
+    if (!kid) return;
+    this.taken.add(child);
+    if (by) {
+      kid.parents = [by, by];
+      refresh(this.memories,
+        { day: this.state.day, holder: child, about: by, kind: 'tookmein',
+          weight: 40, decay: decayRate(kid.axes) }, 44);
+      return;
+    }
+    const raised = { ...kid.core, tension: Math.min(1, kid.core.tension + ORPHAN_TENSION) };
+    const traits = snapToTraits(raised, TRAIT_TABLE, TRAITS.map(t => t.id));
+    const grown = makeVillager(kid.id, kid.name, traits, TRAIT_TABLE, kid.look, kid.home);
+    Object.assign(kid, grown, {
+      maturesOn: kid.maturesOn, parents: null,
+      stress: kid.stress, shame: kid.shame, lineage: kid.lineage
+    });
+  }
+
   /** The stranger who is about to walk up the beach. Seed-derived and pure,
    *  so the card that describes them and the arrival that materialises them
    *  are the same person — and two players on the same daily island meet
    *  the same stranger. */
   pending(): Pending {
     const anchor = [...this.present]
-      .sort((a, b) => standingOf(this.cast, this.rel, b.id) - standingOf(this.cast, this.rel, a.id))[0]
+      .sort((a, b) => standingOf(this.adults, this.rel, b.id) - standingOf(this.adults, this.rel, a.id))[0]
       ?? this.cast[0]!;
     return pendingNewcomer(this.seed, this.state.day, this.present, anchor,
       this.cast.map(v => v.name));

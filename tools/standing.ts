@@ -67,7 +67,7 @@ for (let run = 0; run < RUNS; run++) {
       const c = d.nextCard();
       kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1);
       const before = cast.map(standing);
-      const o = skilled(c, d.state.rations);
+      const o = skilled(c, d.state.rations, d.state.day);
       d.choose(c, o.id);
       const after = cast.map(standing);
       cards++;

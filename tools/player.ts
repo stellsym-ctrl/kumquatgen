@@ -18,7 +18,7 @@ const byRations = (card: Card): Option =>
 
 /** A plausible good player: answer every crisis, mediate a real feud, take a
  *  gamble when the odds read well, otherwise protect the stockpile. */
-export function skilled(card: Card, rations = 90): Option {
+export function skilled(card: Card, rations = 90, day = 1): Option {
   if (card.kind === 'sickness' || card.kind === 'mediation')
     return card.options[0]!;
   // A search party is an allocation, so the answer depends on the
@@ -47,6 +47,14 @@ export function skilled(card: Card, rations = 90): Option {
   // never saw the rest of the arc. A good player hands it over; the
   // reckoning is a consequence of bad play, and `careless` measures it.
   if (card.kind === 'knife') return card.options[0]!;
+  // Also not a rations decision, though it looks like one: a child costs six
+  // now and works later, so a pure maximiser declined 100% of the time and
+  // the arc never fired. The real read is runway — can the island carry a
+  // mouth, and is there time for them to grow up and pay it back.
+  if (card.kind === 'procreate') {
+    const [yes, no] = card.options as [Option, Option];
+    return rations > 65 && day <= 14 ? yes : no;
+  }
   // Get between them, always. Watching is what a careless island does.
   if (card.kind === 'reckoning') return card.options[0]!;
   if (card.kind === 'spectacle')
@@ -63,8 +71,8 @@ export const careless = (card: Card, rng: Rng): Option =>
 export const kind = (card: Card): Option => card.options[0]!;
 export const harsh = (card: Card): Option => card.options[card.options.length - 1]!;
 
-export function choose(policy: Policy, card: Card, rng: Rng, rations?: number): Option {
-  if (policy === 'skilled') return skilled(card, rations);
+export function choose(policy: Policy, card: Card, rng: Rng, rations?: number, day?: number): Option {
+  if (policy === 'skilled') return skilled(card, rations, day);
   if (policy === 'careless') return careless(card, rng);
   if (policy === 'kind') return kind(card);
   return harsh(card);

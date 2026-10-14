@@ -21,7 +21,7 @@ for (const casting of ['daily', 'shuffled', 'random'] as const) {
     const d = new Director(cast, rel, rng, 9000 + run);
     for (let i = 0; i < 20; i++) {
       d.autoAssign('smart');
-      while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, skilled(c, d.state.rations).id); }
+      while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, skilled(c, d.state.rations, d.state.day).id); }
       const s = d.endDay();
       if (s.gameOver || i === 19) {
         runs++;

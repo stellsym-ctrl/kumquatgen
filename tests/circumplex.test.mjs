@@ -141,3 +141,74 @@ test('today’s island is the same island for everybody', async () => {
   }
   assert.notDeepEqual(dailyCast(1), dailyCast(2), 'every day is the same island');
 });
+
+test('a child lands between their parents, and far-apart parents make a contradictory one', async () => {
+  const { core, inherit, snapToTraits, isDiagonal, INHERIT_JITTER } =
+    await import('../src/sim/traits.ts');
+  const { TRAITS, TRAIT_TABLE } = await import('../src/sim/setup.ts');
+  const { makeRng } = await import('../src/core/rng.ts');
+  const ids = TRAITS.map(t => t.id);
+
+  const near = core(TRAIT_TABLE.lowkey, TRAIT_TABLE.unassuming);
+  const far = core(TRAIT_TABLE.competitive, TRAIT_TABLE.critical);
+  const warm = core(TRAIT_TABLE.compassionate, TRAIT_TABLE.supportive);
+
+  // The midpoint, within the jitter.
+  for (let seed = 0; seed < 40; seed++) {
+    const kid = inherit(far, warm, makeRng(seed));
+    const midW = (far.warmth + warm.warmth) / 2;
+    const midI = (far.intensity + warm.intensity) / 2;
+    assert.ok(Math.abs(kid.warmth - midW) <= INHERIT_JITTER + 1e-9,
+      `warmth ${kid.warmth} is not within the jitter of ${midW}`);
+    assert.ok(Math.abs(kid.intensity - midI) <= INHERIT_JITTER + 1e-9);
+    assert.ok(kid.tension >= 0 && kid.tension <= 1);
+  }
+
+  // Distance between the parents becomes the child's own contradiction.
+  // Tested on synthetic cores with IDENTICAL own-tension, because comparing
+  // real casts confounds it: a pair of "similar" parents that happens to
+  // include Otto starts from his own tension of 0.37 and the gap vanishes.
+  const at = (warmth, intensity) => ({ warmth, intensity, tension: 0.1 });
+  const mean = (p, q) => {
+    let t = 0;
+    for (let s = 0; s < 60; s++) t += inherit(p, q, makeRng(s + 500)).tension;
+    return t / 60;
+  };
+  const together = mean(at(0.2, 0.1), at(0.25, 0.15));
+  const opposite = mean(at(-0.9, 0.9), at(0.9, -0.9));
+  assert.ok(opposite > together + 0.2,
+    `opposite parents (${opposite.toFixed(2)}) should out-tension near-identical ones (${together.toFixed(2)})`);
+  assert.ok(Math.abs(together - 0.1) < 0.02,
+    'two near-identical parents should pass on their own tension and little else');
+
+  // And it survives the snap to real traits often enough to matter.
+  let conflicted = 0;
+  for (let s = 0; s < 30; s++) {
+    const [a, b] = snapToTraits(inherit(far, warm, makeRng(s + 900)), TRAIT_TABLE, ids);
+    if (isDiagonal(TRAIT_TABLE[a].quadrant, TRAIT_TABLE[b].quadrant)) conflicted++;
+  }
+  assert.ok(conflicted > 6,
+    `only ${conflicted}/30 children of opposite parents came out conflicted`);
+});
+
+test('a snapped child is always two real, different traits, close to the target', async () => {
+  const { core, inherit, snapToTraits } = await import('../src/sim/traits.ts');
+  const { TRAITS, TRAIT_TABLE } = await import('../src/sim/setup.ts');
+  const { makeRng } = await import('../src/core/rng.ts');
+  const ids = TRAITS.map(t => t.id);
+
+  for (let s = 0; s < 25; s++) {
+    const rng = makeRng(s + 7000);
+    const p1 = core(TRAITS[Math.floor(rng() * TRAITS.length)], TRAITS[Math.floor(rng() * TRAITS.length)]);
+    const p2 = core(TRAITS[Math.floor(rng() * TRAITS.length)], TRAITS[Math.floor(rng() * TRAITS.length)]);
+    const target = inherit(p1, p2, rng);
+    const [a, b] = snapToTraits(target, TRAIT_TABLE, ids);
+
+    assert.ok(TRAIT_TABLE[a] && TRAIT_TABLE[b], 'a child was given a trait that does not exist');
+    assert.notEqual(a, b, 'a child was given the same trait twice');
+    const got = core(TRAIT_TABLE[a], TRAIT_TABLE[b]);
+    // The table is dense enough that the snap should be tight on position.
+    assert.ok(Math.hypot(got.warmth - target.warmth, got.intensity - target.intensity) < 0.2,
+      `snap missed by too much: wanted ${target.warmth.toFixed(2)}/${target.intensity.toFixed(2)}, got ${got.warmth.toFixed(2)}/${got.intensity.toFixed(2)}`);
+  }
+});

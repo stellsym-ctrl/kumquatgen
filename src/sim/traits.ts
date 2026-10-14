@@ -1,3 +1,4 @@
+import type { Rng } from '../core/rng.ts';
 /* ------------------------------------------------------------------ *
  * Personality: the interpersonal circumplex.
  *
@@ -152,3 +153,65 @@ export const isDiagonal = (a: Quadrant, b: Quadrant): boolean => {
   const k = [a, b].sort().join('|');
   return k === 'friendly|hostile' || k === 'crazy|phlegmatic';
 };
+
+/* ------------------------------------------------------------------ *
+ * Inheritance.
+ *
+ * A child's personality comes from the circumplex, like everybody
+ * else's — midway between their parents, with a wobble — and is then
+ * SNAPPED to two real traits, because the coordinates are the model but
+ * the traits are the content layer. A villager the evening report
+ * cannot name is not a villager.
+ *
+ * The tension term is the interesting one: it is the mean of the
+ * parents' own tension PLUS half the distance between them. Two very
+ * different people make a contradictory child, so the diagonal
+ * archetypes arrive by inheritance rather than by authoring, and the
+ * player can see exactly why.
+ * ------------------------------------------------------------------ */
+
+/** How far a child can land from the midpoint of their parents. */
+export const INHERIT_JITTER = 0.25;
+/** How much of the distance between the parents becomes the child's own
+ *  internal contradiction. */
+export const INHERIT_TENSION = 0.5;
+
+export function inherit(a: Core, b: Core, rng: Rng): Core {
+  const wobble = () => (rng() * 2 - 1) * INHERIT_JITTER;
+  const gap = Math.hypot(a.intensity - b.intensity, a.warmth - b.warmth) / (2 * Math.SQRT2);
+  return {
+    warmth: clamp((a.warmth + b.warmth) / 2 + wobble()),
+    intensity: clamp((a.intensity + b.intensity) / 2 + wobble()),
+    tension: Math.min(1, (a.tension + b.tension) / 2 + gap * INHERIT_TENSION)
+  };
+}
+
+/** Two real traits whose own `core()` lands as close to `target` as the
+ *  table allows.
+ *
+ *  Exhaustive over the pairs rather than clever: 93 traits is 4278 pairs,
+ *  which is nothing, and a nearest-neighbour shortcut on each axis
+ *  separately picks pairs whose MIDPOINT is right but whose tension is
+ *  wrong — and tension is the half of this that carries the drama. */
+export function snapToTraits(
+  target: Core, table: Record<TraitId, Trait>, ids: readonly TraitId[]
+): [TraitId, TraitId] {
+  let best: { pair: [TraitId, TraitId]; cost: number } | null = null;
+  for (let i = 0; i < ids.length; i++) {
+    const ta = table[ids[i]!];
+    if (!ta) continue;
+    for (let j = i + 1; j < ids.length; j++) {
+      const tb = table[ids[j]!];
+      if (!tb) continue;
+      const c = core(ta, tb);
+      // Position and contradiction weighted about equally. Tension is not a
+      // rounding detail here: it decides whether the child is an Anchor or
+      // a Two-Face, which is most of what the player will notice.
+      const cost = (c.warmth - target.warmth) ** 2
+        + (c.intensity - target.intensity) ** 2
+        + ((c.tension - target.tension) * 1.1) ** 2;
+      if (!best || cost < best.cost) best = { pair: [ids[i]!, ids[j]!], cost };
+    }
+  }
+  return best?.pair ?? [ids[0]!, ids[1]!];
+}

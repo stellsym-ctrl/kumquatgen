@@ -18,7 +18,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -54,6 +54,12 @@ export interface Option {
   cures?: boolean;
   /** Somebody does not survive this. The director ends the run. */
   kills?: VillagerId | null;
+  /** A child taken in, or left to the island. `by: null` means nobody
+   *  volunteered, which raises the child's own tension. */
+  adopts?: { child: VillagerId; by: VillagerId | null } | null;
+  /** A child, from these two. The director builds them, because inheritance
+   *  needs the trait table and a stream of its own. */
+  born?: [VillagerId, VillagerId] | null;
   /** A stranger joins the island. The director materialises them, because a
    *  card cannot add a villager — but the villager is seed-derived, so the
    *  card above already knows exactly who is arriving. */
@@ -124,6 +130,10 @@ export interface Ctx {
   threads: Threads;
   /** The stranger about to arrive, if one is. Pure and seed-derived. */
   pending(): Pending;
+  /** Couples who have held long enough to count. */
+  settled(): { a: VillagerId; b: VillagerId; since: number }[];
+  /** Children whose parents are not both in camp any more. */
+  orphans(): Villager[];
   /** Villagers who are not in camp, so cannot be cast in a situation that
    *  happens in it. Derived from the threads. */
   away: readonly VillagerId[];
@@ -337,7 +347,9 @@ export const MEMORY_PHRASE: Record<string, string> = {
   turnedaway: 'the vote',
   tookmeback: 'the vote',
   sentaway: 'being sent away',
-  theknife: 'the knife'
+  theknife: 'the knife',
+  refused: 'what they were told they could not have',
+  tookmein: 'who took them in'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -1474,9 +1486,170 @@ const reckoning: Generator = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * A child.
+ *
+ * The one card in the game that needs a relationship to have HELD, not
+ * just to be good today — it reads `bonds.settled`, which is the ledger
+ * of couples who have survived BOND_DAYS at soulmate. A settled couple
+ * turns up in half of twenty-day runs, with five days left for a
+ * childhood in two thirds of those.
+ *
+ * Saying no has to cost something, or this is not a decision. A child
+ * eats and takes a parent off full work, so a player protecting the
+ * stockpile would decline every time and the whole arc would be the
+ * fifth dominated choice in this project. The couple wanted this: the
+ * refusal strains the island's strongest relationship, which makes it a
+ * genuine dilemma rather than an arithmetic one.
+ * ------------------------------------------------------------------ */
+
+export const MAX_POPULATION = 8;
+/** Days before a child grows up. Four, not five: a settled couple's median
+ *  first day is 13 of 20, so five leaves nothing. */
+export const CHILDHOOD = 4;
+/** Days before a refused couple will ask again. */
+export const REFUSAL_COOLDOWN = 5;
+
+const procreate: Generator = {
+  kind: 'procreate',
+  weight(c) {
+    if (c.roster.length >= MAX_POPULATION) return 0;
+    if (c.threads.has('missing') || c.sickId) return 0;
+    const couple = c.settled()[0];
+    if (!couple) return 0;
+    // Both of them here, both grown up, and neither already minding a baby.
+    const a = c.cast.find(v => v.id === couple.a);
+    const b = c.cast.find(v => v.id === couple.b);
+    if (!a || !b) return 0;
+    const busy = c.roster.some(v => v.parents?.includes(a.id) || v.parents?.includes(b.id));
+    // A couple who have just been refused do not ask again tomorrow. Without
+    // this they asked every single day — 209 refusals per 100 askings — and
+    // a decision the player has already made is not a decision.
+    if (c.world.active('refused', a.id)) return 0;
+    return busy ? 0 : 14;
+  },
+  build(c) {
+    const couple = c.settled()[0]!;
+    const a = c.by(couple.a), b = c.by(couple.b);
+    const other = c.cast.find(v => v !== a && v !== b) ?? a;
+    const since = c.day - couple.since;
+    return {
+      kind: 'procreate',
+      kicker: `Together since day ${couple.since}`,
+      title: `${a.name} and ${b.name} want a child`,
+      prompt: `${plural(Math.max(1, since), 'day')} and they have not changed their minds. There is room in the camp and they are asking.`,
+      cast: [a.id, b.id],
+      roles: { parentA: a.id, parentB: b.id, other: other.id },
+      slots: { SINCE: String(couple.since), DAYS: plural(Math.max(1, since), 'day') },
+      options: [
+        {
+          id: 'yes',
+          label: 'They go ahead',
+          born: [a.id, b.id],
+          effects: [
+            { from: a.id, to: b.id, affinity: 14, respect: 6 },
+            { from: b.id, to: a.id, affinity: 14, respect: 6 }
+          ],
+          rations: -6,
+          stress: [[a.id, -12], [b.id, -12]],
+          memory: null,
+          outcome: `${a.name} and ${b.name} are having a child.`
+        },
+        {
+          id: 'no',
+          label: 'Not on this island',
+          // The refusal is the point. Without a cost here the card is
+          // arithmetic: a child eats and a parent works less, so declining
+          // would always win and the arc would never fire.
+          effects: [
+            { from: a.id, to: other.id, affinity: -18, respect: -8 },
+            { from: b.id, to: other.id, affinity: -18, respect: -8 },
+            { from: a.id, to: b.id, affinity: -10, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[a.id, 22], [b.id, 22]],
+          world: [{ op: 'begin', kind: 'refused', who: a.id, days: REFUSAL_COOLDOWN }],
+          memory: { day: c.day, holder: a.id, about: other.id, kind: 'refused', weight: -30 },
+          alsoMemory: { day: c.day, holder: b.id, about: other.id, kind: 'refused', weight: -30 },
+          outcome: `They were told the island cannot carry it.`
+        }
+      ]
+    };
+  }
+};
+
+/** A child whose parents are not both here any more.
+ *
+ *  Exile, seclusion, going missing and dying all do this, so the game had
+ *  four ways to orphan a child before it had any way to respond to one.
+ *
+ *  If somebody volunteers they take the childcare penalty and earn the
+ *  island's regard for it — cost borne for others, which is the principle
+ *  standing already runs on. If nobody does, everybody carries a little of
+ *  it and the child's own tension rises: raised by committee, so they grow
+ *  up contradicting themselves. Inheritance plus circumstance, and it costs
+ *  one line. */
+const orphan: Generator = {
+  kind: 'orphan',
+  weight(c) {
+    return c.orphans().length ? 32 : 0;
+  },
+  build(c) {
+    const kid = c.orphans()[0]!;
+    const gone = (kid.parents ?? [])
+      .map(id => c.roster.find(v => v.id === id))
+      .filter((v): v is Villager => !!v);
+    // Whoever liked the parents most is the one who would offer.
+    const willing = [...c.cast]
+      .filter(v => v.maturesOn === null)
+      .sort((a, b) => {
+        const score = (x: Villager) => gone.reduce((n, p) => n + c.rel.get(x.id, p.id).affinity, 0)
+          + x.axes.loyalty * 40;
+        return score(b) - score(a);
+      });
+    const taker = willing[0]!;
+    const other = willing[1] ?? taker;
+    return {
+      kind: 'orphan',
+      kicker: 'The camp · somebody has to',
+      title: `${kid.name} has nobody`,
+      prompt: `${gone.map(v => v.name).join(' and ') || 'Both parents'} are not here any more and ${kid.name} is too small to be left.`,
+      cast: [taker.id],
+      roles: { taker: taker.id, other: other.id, child: kid.id },
+      slots: { CHILD: kid.name },
+      options: [
+        {
+          id: 'take',
+          label: `${taker.name} takes them in`,
+          adopts: { child: kid.id, by: taker.id },
+          acclaims: { subject: taker.id, severity: 0.75 },
+          effects: c.cast.filter(v => v !== taker)
+            .map(v => ({ from: v.id, to: taker.id, affinity: 8, respect: 0 })),
+          rations: 0,
+          stress: [[taker.id, 18]],
+          memory: null,
+          outcome: `${taker.name} took ${kid.name} in.`
+        },
+        {
+          id: 'share',
+          label: 'Everyone pitches in',
+          // Nobody's job, so nobody does it properly.
+          adopts: { child: kid.id, by: null },
+          effects: [], rations: -3,
+          stress: c.cast.filter(v => v.maturesOn === null)
+            .map(v => [v.id, 8] as [VillagerId, number]),
+          memory: null,
+          outcome: `${kid.name} is everybody's problem, which means nobody's.`
+        }
+      ]
+    };
+  }
+};
+
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
-  vanishing, missing, seclusion, newcomer, returning, knife, reckoning
+  vanishing, missing, seclusion, newcomer, returning, knife, reckoning,
+  procreate, orphan
 ];
 
 export interface ForecastEntry {

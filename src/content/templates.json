@@ -21,7 +21,8 @@
   "{A} spent {MEM} working out exactly who was not in the search party. {B} was not.",
   "{A} has not raised {MEM} with {B} once, and has not let it go either.",
   "{A} has not forgiven the vote, and keeps a tally of who was in it.",
-  "{B} was there when {A} needed somebody to be. {B} was not."
+  "{B} was there when {A} needed somebody to be. {B} was not.",
+  "{A} has not forgotten being told the island could not carry it."
  ],
  "labour": [
   "{A} says they are at their absolute limit and would like {B} to take the harvest as well.",
@@ -50,7 +51,8 @@
   "Nobody made {B} do it. {A} has noticed that nobody made {B} do it.",
   "{A} has not stopped talking about who came looking. {B} came looking.",
   "There is a version of {MEM} where nobody went. {A} thinks about it.",
-  "{A} came back down because of {B}, and says so at every meal."
+  "{A} came back down because of {B}, and says so at every meal.",
+  "{A} would not be here at all if {B} had not stepped forward, and {A} will be told so."
  ],
  "humiliation": [
   "{A} would quite like {B} to forget what happened on day {DAY}. {B} will not.",

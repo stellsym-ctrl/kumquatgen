@@ -74,6 +74,10 @@ test('card weights never draw from the random stream', async () => {
   const ctx = {
     day: 3, rng: () => { draws++; return 0.5; }, cast, roster: cast, rel, memories: [],
     threads: new Threads(), away: [],
+    pending: () => ({ kind: 'compatible', about: cast[0].name,
+      slot: { name: 'Sol', traits: ['kind', 'patient'], look: cast[0].look, home: 'fields' } }),
+    settled: () => [],
+    orphans: () => [],
     rations: 100, sickId: cast[0].id, world: new World(), recentCast: [],
     by: id => cast.find(v => v.id === id)
   };

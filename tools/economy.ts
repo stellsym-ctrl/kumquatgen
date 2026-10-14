@@ -41,7 +41,7 @@ for (const strategy of strategies) {
         const card = d.nextCard();
         const opt = choose(
           strategy === 'random' ? 'careless' : strategy === 'smart' ? 'skilled' : strategy,
-          card, rng, d.state.rations);
+          card, rng, d.state.rations, d.state.day);
         const rec = byKind.get(card.kind) ?? { n: 0, sum: 0 };
         rec.n++; rec.sum += opt.rations;
         byKind.set(card.kind, rec);

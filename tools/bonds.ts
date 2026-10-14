@@ -57,7 +57,7 @@ for (let run = 0; run < RUNS; run++) {
       const card = d.nextCard();
       // The skilled player from tools/economy.ts, so bonds and food are
       // measured under the same hand.
-      const opt = choose(PLAYER === 'random' ? 'careless' : 'skilled', card, rng, d.state.rations);
+      const opt = choose(PLAYER === 'random' ? 'careless' : 'skilled', card, rng, d.state.rations, d.state.day);
       d.choose(card, opt.id);
     }
     // Peek at the warm inflow endDay is about to award.

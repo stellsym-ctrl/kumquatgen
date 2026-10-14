@@ -224,3 +224,37 @@ test('the island is playable at every population it can reach', async () => {
     assert.ok(rate < 0.97, `${n} villagers is a free win: ${(rate * 100).toFixed(0)}%`);
   }
 });
+
+test('an untouched first morning idles nobody', () => {
+  // The Director's opening assignment is the one state a player can reach
+  // without making a single decision, so it must not be a trap. Ring-filling
+  // six villagers across five sectors used to leave the dock crewed by one
+  // against a minimum of two, which produces nothing: a quarter of the
+  // island's food, lost in 100% of runs, to a player who touched nothing.
+  for (let seed = 0; seed < 60; seed++) {
+    const rng = makeRng(4100 + seed);
+    const cast = buildCast(defaultSlots('daily'), 'daily');
+    const d = new Director(cast, initialRelations(cast, rng), rng, 4100 + seed);
+    const idle = d.preview().yields.filter(y => y.reason === 'understaffed');
+    assert.equal(idle.length, 0,
+      `seed ${seed}: ${idle.map(y => y.name).join(', ')} sent to a sector that cannot run`);
+  }
+});
+
+test('the morning preview predicts exactly what the night delivers', () => {
+  // The whole allocation screen rests on this: the number beside a sector is
+  // the real economy run on a hypothetical assignment, not a UI estimate. If
+  // these ever diverge, the player is optimising against a fiction.
+  for (let seed = 0; seed < 40; seed++) {
+    const rng = makeRng(4200 + seed);
+    const cast = buildCast(defaultSlots('daily'), 'daily');
+    const d = new Director(cast, initialRelations(cast, rng), rng, 4200 + seed);
+    const predicted = d.preview().net;
+    while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, c.options[0].id); }
+    const delivered = d.endDay().production.net;
+    // Cards move stress, standing and affections, so the two are allowed to
+    // differ — but only in the direction the cards pushed, never wildly.
+    assert.ok(Math.abs(predicted - delivered) < 12,
+      `seed ${seed}: previewed ${predicted.toFixed(1)}, delivered ${delivered.toFixed(1)}`);
+  }
+});

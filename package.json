@@ -21,6 +21,7 @@
     "variety": "node --experimental-strip-types tools/variety.ts"
   },
   "devDependencies": {
+    "@rolldown/binding-linux-arm64-gnu": "^1.2.14",
     "playwright": "^1.64.0",
     "typescript": "5.6.3",
     "vite": "^8.3.4"

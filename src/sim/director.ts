@@ -166,7 +166,8 @@ export class Director {
   /** Unfinished stories. */
   readonly threads = new Threads();
   /** The morning assignment. Persists until changed, so an untouched
-   *  morning costs the player nothing. */
+   *  morning costs the player nothing — which is a claim the opening
+   *  assignment has to actually honour. See the constructor. */
   assignment: Assignment;
 
   // Written out rather than as constructor parameter properties: Node's
@@ -183,7 +184,17 @@ export class Director {
     this.rel = rel;
     this.rng = rng;
     this.seed = seed;
-    this.assignment = autoAssign(cast, rel, 'spread');
+    // 'smart', not 'spread'. Spreading is a reasonable thing for a PLAYER
+    // to choose — it leaves the good ground half-worked but keeps everyone
+    // apart — yet as the game's opening state it is strictly dominated.
+    // Six villagers ring-filled across five sectors leaves the dock crewed
+    // by one, the dock needs two, and a sector below its minimum produces
+    // nothing: measured over 300 runs it idled somebody in 100% of them and
+    // cost 5.1 of the island's 18 daily rations. A player who taps straight
+    // through their first morning should not be quietly down a quarter of
+    // the harvest. Found by the morning screen reporting +4.6 for moving
+    // anybody onto the dock — the preview auditing its own default.
+    this.assignment = autoAssign(cast, rel, 'smart');
   }
 
   /** Villagers not in camp: gone missing, walked out. Derived from the
@@ -251,6 +262,43 @@ export class Director {
   /** The one-tap morning button. */
   autoAssign(policy: Policy = 'smart'): void {
     this.assignment = autoAssign(this.present, this.rel, policy);
+  }
+
+  /** What tonight's harvest looks like if the day ended on this assignment.
+   *
+   *  `produce` is pure, so the morning screen can call this on every tap and
+   *  show the cost of a placement before the player commits to it. It lives
+   *  here rather than in the UI because assembling the opts — who is away,
+   *  who is minding a child, who is not eating — is the Director's knowledge,
+   *  and a second copy of that list in the UI would drift from this one.
+   *
+   *  It is a projection, not a promise: three cards have yet to be played,
+   *  and any one of them can move somebody's stress, standing or affections
+   *  before the harvest is actually counted. */
+  preview(): Production {
+    return produce(this.cast, this.rel, {
+      offWork: this.offWork, sick: this.state.sickId, away: this.away,
+      children: this.children, minders: this.minders,
+      notEating: this.threads.active('seclusion').map(t => t.subject),
+      assignment: this.assignment, world: this.world
+    });
+  }
+
+  /** Who the player may move this morning, and who is merely listed.
+   *  The screen needs the second group too — an absent villager the player
+   *  cannot find is a bug report, an absent villager with a reason beside
+   *  their name is a story. */
+  get benched(): Array<{ villager: Villager; why: string }> {
+    const out: Array<{ villager: Villager; why: string }> = [];
+    for (const v of this.cast) {
+      if (this.children.includes(v.id)) { out.push({ villager: v, why: 'a child' }); continue; }
+      const t = this.threads.active().find(x => x.subject === v.id);
+      if (t) out.push({ villager: v, why: t.kind === 'missing' ? 'missing' : 'keeping away' });
+      else if (this.exiled.includes(v.id)) out.push({ villager: v, why: 'gone' });
+      else if (v.id === this.state.sickId) out.push({ villager: v, why: 'sick' });
+      else if (this.offWork.has(v.id)) out.push({ villager: v, why: 'not working' });
+    }
+    return out;
   }
 
   private by = (id: VillagerId): Villager => {

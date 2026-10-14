@@ -1,12 +1,140 @@
-:root { color-scheme: dark; --bg:#0D1310; --fg:#E4EBE3; --line:#27332B; --accent:#FF8A42; }
+/* ------------------------------------------------------------------ *
+ * One stylesheet, no framework.
+ *
+ * Phone first: a 520px column, 44px minimum tap targets, and nothing
+ * that depends on hover — the morning screen is a two-tap interaction
+ * (pick a villager, pick a sector) precisely because hover does not
+ * exist on the device this is played on.
+ * ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: dark;
+  --bg:#0D1310; --fg:#E4EBE3; --dim:#8A9A8E;
+  --line:#27332B; --panel:#141D18; --raised:#1B2620;
+  --accent:#FF8A42; --good:#5FBF8A; --bad:#E2574C; --warm:#D8A227;
+}
 * { box-sizing: border-box }
 html, body { height:100%; margin:0; background:var(--bg); color:var(--fg);
-  font-family: system-ui, sans-serif; overflow:hidden }
-#app { max-width:520px; margin:0 auto; padding:12px; display:flex; flex-direction:column; gap:10px }
-canvas { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:10px;
-  background:#0b1620; touch-action:manipulation }
+  font-family: ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust:100% }
+body { overflow-y:auto; overscroll-behavior-y:contain }
+#app { max-width:520px; margin:0 auto; padding:12px 12px 28px;
+  display:flex; flex-direction:column; gap:10px }
+button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent }
+
+/* --------------------------- the top bar --------------------------- */
+
+.bar { display:flex; justify-content:space-between; align-items:baseline;
+  padding:2px 2px 6px; border-bottom:1px solid var(--line) }
+.bar .day { font-size:17px; font-weight:700; letter-spacing:.2px }
+.bar .rations { font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums }
+
+/* ------------------------- harvest vs hunger ----------------------- */
+
+.ledger { padding:10px 12px; border-radius:10px; background:var(--panel);
+  border:1px solid var(--line) }
+.ledger .big { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums }
+.ledger .small { font-size:12px; color:var(--dim); margin-top:2px;
+  font-variant-numeric:tabular-nums }
+.ledger.short { border-color:#4A2622 }
+.ledger.short .big { color:var(--bad) }
+.ledger.over .big { color:var(--good) }
+
+.holding { font-size:13px; color:var(--accent); padding:0 2px }
+
+/* ----------------------------- sectors ----------------------------- */
+
+.sectors { display:flex; flex-direction:column; gap:8px }
+.sector { padding:10px 12px; border-radius:10px; background:var(--panel);
+  border:1px solid var(--line) }
+/* A sector is only tappable while somebody is held, and says so. */
+.sector.target { border-color:#3A5446; background:var(--raised) }
+.sector.target:active { border-color:var(--accent) }
+.sector.loose { border-style:dashed; background:none }
+
+.srow { display:flex; justify-content:space-between; align-items:baseline; gap:8px }
+.sname { font-size:15px; font-weight:650 }
+.smeta { font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums;
+  text-align:right; white-space:nowrap }
+
+.crew { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; min-height:38px;
+  align-items:center }
+.crew .empty { font-size:12px; color:#53645A; font-style:italic }
+
+/* ------------------------------ chips ------------------------------ */
+
+.chip { display:inline-flex; align-items:baseline; gap:6px;
+  min-height:38px; padding:8px 11px; border-radius:999px;
+  border:1px solid var(--line); background:var(--raised); transition:opacity .12s }
+.chip .who { font-size:14px; font-weight:600 }
+.chip .num { font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums }
+.chip.held { border-color:var(--accent); background:#2A1C12 }
+.chip.held .num { color:var(--accent) }
+.chip.muted { opacity:.4 }
+.chip.bad { border-color:#4A2622 }
+.chip.bad .num { color:var(--bad) }
+
+/* -------------------- what a placement would cost ------------------ */
+
+.verdict { margin-top:8px; font-size:13px; font-weight:600;
+  font-variant-numeric:tabular-nums }
+.verdict.up { color:var(--good) }
+.verdict.down { color:var(--bad) }
+.verdict.flat { color:var(--dim) }
+
+.warn { margin-top:8px; font-size:12px; line-height:1.45; padding-left:9px;
+  border-left:2px solid var(--line) }
+.warn.feud { color:#F0968C; border-color:var(--bad) }
+.warn.understaffed { color:#E8C56A; border-color:var(--warm) }
+.warn.crowded { color:#E8C56A; border-color:var(--warm) }
+.warn.bonded { color:#8FD9B4; border-color:var(--good) }
+.warn.dread { color:#F0968C; border-color:var(--bad) }
+
+/* Everyone the player cannot move, and why. */
+.benched { display:flex; flex-direction:column; gap:4px; padding:2px 2px }
+.bench { display:flex; justify-content:space-between; font-size:12px; color:var(--dim) }
+.bench .why { font-style:italic }
+
+/* ------------------------------ cards ------------------------------ */
+
+.card { padding:14px; border-radius:10px; background:var(--panel);
+  border:1px solid var(--line) }
+.card h2 { margin:0 0 8px; font-size:19px; line-height:1.25 }
+.card .prompt { margin:0; font-size:14px; line-height:1.5; color:#C6D2C8 }
+.card .present { margin-top:10px; font-size:11px; color:var(--dim);
+  text-transform:uppercase; letter-spacing:.6px }
+
+.options { display:flex; flex-direction:column; gap:8px }
+.option { text-align:left; padding:14px; font-size:15px; line-height:1.35;
+  border-radius:10px; border:1px solid var(--line); background:var(--raised) }
+.option:active { border-color:var(--accent); background:#2A1C12 }
+
+/* ------------------------- the evening chat ------------------------ */
+
+.chat { display:flex; flex-direction:column; gap:9px; padding:12px;
+  border-radius:10px; background:var(--panel); border:1px solid var(--line) }
+.say { display:flex; flex-direction:column; gap:2px }
+.say .from { font-size:11px; color:var(--accent); font-weight:700;
+  text-transform:uppercase; letter-spacing:.5px }
+.say .text { font-size:14px; line-height:1.45 }
+.line { font-size:12.5px; line-height:1.45; color:var(--dim); font-style:italic }
+.line.receipt { font-style:normal; font-variant-numeric:tabular-nums; color:#A8B8AC }
+
+/* ----------------------------- actions ----------------------------- */
+
+.actions { display:flex; gap:8px; margin-top:4px }
+.actions button { flex:1; min-height:50px; padding:14px; font-size:16px;
+  font-weight:700; border-radius:10px; border:1px solid var(--line) }
+.actions .go { background:var(--accent); color:#120A04; border-color:var(--accent) }
+.actions .go:active { background:#E0712E }
+.actions .ghost { flex:0 0 auto; padding:14px 18px; background:var(--raised);
+  color:var(--dim); font-weight:600 }
+.actions .ghost:active { color:var(--fg) }
+
+/* The render sandbox at /walkabout.html shares this sheet. */
+canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
+  border-radius:10px; background:#0b1620; touch-action:manipulation }
 #hud { display:flex; gap:8px }
-#hud button { flex:1; padding:14px; font-size:16px; font-weight:700; border-radius:10px;
-  border:1px solid var(--line); background:#161F1A; color:var(--fg) }
+#hud button { flex:1; min-height:50px; padding:14px; font-size:16px; font-weight:700;
+  border-radius:10px; border:1px solid var(--line); background:var(--raised) }
 #hud button:active { background:var(--accent); color:#111 }
-#panel { font-size:13px; opacity:.75; min-height:2.4em; line-height:1.4 }
+#panel { font-size:13px; color:var(--dim); min-height:2.4em; line-height:1.4 }

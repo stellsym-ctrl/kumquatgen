@@ -37,13 +37,18 @@ if (issues.some(i => i.level === 'error')) process.exit(1);
 const cast = buildCast(slots, mode);
 console.log(`\n  ${mode === 'daily' ? 'DAILY ISLAND (fixed cast)' : 'YOUR ISLAND'}\n`);
 for (const v of cast)
-  console.log(`  ${v.name.padEnd(14)} ${v.traits.map(traitName).join(' · ')}`);
+  console.log(`  ${v.name.padEnd(12)} ${v.archetype.padEnd(16)} `
+    + `${v.traits.map(traitName).join(' · ').padEnd(32)}`
+    + `\x1b[2mw ${v.core.warmth >= 0 ? '+' : ''}${v.core.warmth.toFixed(2)}`
+    + `  i ${v.core.intensity >= 0 ? '+' : ''}${v.core.intensity.toFixed(2)}`
+    + `  T ${v.core.tension.toFixed(2)}\x1b[0m`);
 
 const c = chemistry(cast);
 console.log('\n  CHEMISTRY');
 console.log(`  worst pairing   ${c.hottest ? `${c.hottest.a} / ${c.hottest.b}  ${(c.hottest.score * 100).toFixed(0)}% friction` : '—'}`);
 console.log(`  likely romance  ${c.romance ? `${c.romance.a} / ${c.romance.b}  ${(c.romance.score * 100).toFixed(0)}%` : '—'}`);
 console.log(`  mediator        ${c.mediator ?? '\x1b[31mnobody\x1b[0m'}`);
+console.log(`  dullest pair    ${c.dullest ? `${c.dullest.a} / ${c.dullest.b}  ${(c.dullest.score * 100).toFixed(0)}% stagnation` : '\u2014'}`);
 console.log(`  labour          ${c.labour > 0 ? '+' : ''}${c.labour.toFixed(2)}`);
 console.log();
 for (const v of c.verdicts) console.log(`  \x1b[2m${v}\x1b[0m`);

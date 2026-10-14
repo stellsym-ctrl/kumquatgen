@@ -7,7 +7,7 @@
  */
 import { makeRng, dailySeed, range } from '../src/core/rng.ts';
 
-import { Relations } from '../src/sim/relations.ts';
+import { initialRelations } from '../src/sim/setup.ts';
 
 import { Director } from '../src/sim/director.ts';
 import { forecast } from '../src/sim/cards.ts';
@@ -29,41 +29,7 @@ if (issues.some(i => i.level === 'error')) process.exit(1);
 
 const rng = makeRng(SEED);
 const cast = buildCast(slots, MODE);
-const rel = new Relations();
-for (const a of cast) for (const b of cast) {
-  if (a === b) continue;
-  rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
-}
-const d = new Director(cast, rel, rng, SEED);
-const reporter = new Reporter(SEED);
-const name = (id: string) => cast.find(v => v.id === id)!.name;
-
-console.log(`\n  THE KUMQUAT GENERATION — seed ${SEED}, ${STRATEGY} player, ${DAYS} days`);
-for (const v of cast) console.log(`  ${v.name.padEnd(14)} ${v.traits.map(traitName).join(' \u00b7 ')}`);
-for (const v of chemistry(cast).verdicts) console.log(`  \x1b[2m${v}\x1b[0m`);
-console.log();
-
-for (let day = 0; day < DAYS; day++) {
-  console.log(`\x1b[1m── DAY ${d.state.day} ─────────────────────────────────────\x1b[0m`);
-  while (!d.dayComplete) {
-    const card = d.nextCard();
-    console.log(`\n  \x1b[2m${card.kicker}\x1b[0m`);
-    console.log(`  \x1b[1m${card.title}\x1b[0m`);
-    console.log(`  ${card.prompt}`);
-    for (const o of card.options) {
-      const fc = forecast(o);
-      const f = fc.entries.map(e =>
-        `${name(e.id)} ${e.delta > 0 ? '+' : ''}${e.delta}${e.count > 1 ? ` \u00d7${e.count}` : ''}`)
-        .join('  ') + (fc.more ? `  +${fc.more} more` : '');
-      console.log(`    [${o.id}] ${o.label.padEnd(26)} \x1b[2m${f}\x1b[0m`);
-    }
-    const choice =
-      STRATEGY === 'kind' ? card.options[0].id :
-      STRATEGY === 'harsh' ? card.options[1].id :
-      card.options[Math.floor(rng() * 2)]!.id;
-    const ev = d.choose(card, choice);
-    console.log(`  \x1b[33m→ ${ev.choice}\x1b[0m — ${ev.outcome}`);
-  }
+const rel = initialRelations(cast, rng);
   const s = d.endDay();
   console.log('\n  \x1b[1mEVENING REPORT\x1b[0m');
   for (const m of reporter.build({ summary: s, cast, memories: d.burnBook, seed: SEED })) {

@@ -7,24 +7,29 @@
  * will do to itself before they commit.
  * ------------------------------------------------------------------ */
 
-import type { Axes, TraitId } from './traits.ts';
-import { friction, spark } from './traits.ts';
+import type { Trait, TraitId, Quadrant } from './traits.ts';
+import { friction, spark, stagnation } from './traits.ts';
 import { makeVillager, type Villager } from './villager.ts';
 import { normalizeName, duplicateWarning, seedNames, CANONICAL, type CastMode } from './names.ts';
+import { Relations } from './relations.ts';
+import { range, type Rng } from '../core/rng.ts';
 import traitData from '../content/traits.json' with { type: 'json' };
 
 export const TRAITS = traitData.traits;
-export const TRAIT_TABLE: Record<TraitId, Axes> = Object.fromEntries(
-  TRAITS.map(t => [t.id, {
-    effort: t.effort, volatility: t.volatility, attention: t.attention, loyalty: t.loyalty
-  }])
+export const TRAIT_TABLE: Record<TraitId, Trait> = Object.fromEntries(
+  TRAITS.map(t => [t.id, t as Trait])
 );
+export const traitQuadrant = (id: TraitId): Quadrant | undefined => TRAIT_TABLE[id]?.quadrant;
 export const traitName = (id: TraitId) => TRAITS.find(t => t.id === id)?.name ?? id;
 
 export const CAST_SIZE = 6;
 export const TRAITS_PER_VILLAGER = 2;
-/** No trait may dominate the island — three Main Characters is one joke. */
-export const MAX_SHARED_TRAIT = 2;
+/** With 93 traits a per-trait cap is meaningless. The constraint that still
+ *  matters is QUADRANT balance: six villagers from one corner is one joke
+ *  repeated, and an island with no restrained villager never gets any work
+ *  done. */
+export const MAX_PER_QUADRANT = 3;
+export const MIN_QUADRANTS = 2;
 
 export interface Slot {
   name: string;
@@ -47,8 +52,12 @@ const HOMES = ['fields', 'camp', 'beach', 'camp', 'ridge', 'dock'];
  *  defaults everywhere else — six blank fields is the highest-friction
  *  screen in the game, and most of a TikTok click is lost on it. */
 const CANONICAL_TRAITS: TraitId[][] = [
-  ['tryhard', 'receipts'], ['mainchar', 'shortfuse'], ['avoidant', 'minimum'],
-  ['golden', 'receipts'], ['prepper', 'nofilter'], ['scattered', 'mainchar']
+  ['competitive', 'critical'],      // Marcus  - The Nightmare, keeps score
+  ['dramatic', 'flamboyant'],       // Priya   - The Menace, needs the spotlight
+  ['lowkey', 'unassuming'],         // Dev     - The Wall, does the minimum
+  ['compassionate', 'supportive'],  // Faye    - The Sweetheart, the mediator
+  ['reliable', 'blunt'],            // Otto    - The Cold Front, dependable and rude
+  ['cheerful', 'adventurous']       // Bea     - The Firework, warm and loud
 ];
 
 export function defaultSlots(mode: CastMode, chosen: readonly string[] = []): Slot[] {
@@ -110,12 +119,21 @@ export function validateSetup(slots: Slot[], mode: CastMode): SetupIssue[] {
       if (!TRAIT_TABLE[t]) out.push({ slot: i, level: 'error', message: `Unknown trait ${t}.` });
   });
 
-  const counts = new Map<TraitId, number>();
-  for (const s of slots) for (const t of s.traits) counts.set(t, (counts.get(t) ?? 0) + 1);
-  for (const [t, n] of counts)
-    if (n > MAX_SHARED_TRAIT)
+  // A villager belongs to the quadrant both traits share, if they share one.
+  const quads = new Map<Quadrant, number>();
+  const present = new Set<Quadrant>();
+  for (const s of slots) {
+    const qs = s.traits.map(traitQuadrant).filter((q): q is Quadrant => !!q);
+    for (const q of qs) present.add(q);
+    if (qs.length === 2 && qs[0] === qs[1]) quads.set(qs[0]!, (quads.get(qs[0]!) ?? 0) + 1);
+  }
+  for (const [q, n] of quads)
+    if (n > MAX_PER_QUADRANT)
       out.push({ slot: null, level: 'error',
-        message: `${n} villagers are ${traitName(t)}. Maximum ${MAX_SHARED_TRAIT} — one joke repeated is not a cast.` });
+        message: `${n} villagers are pure ${q}. Maximum ${MAX_PER_QUADRANT} — one joke repeated is not a cast.` });
+  if (present.size < MIN_QUADRANTS)
+    out.push({ slot: null, level: 'error',
+      message: 'Everyone is from the same corner of the chart. Mix at least two.' });
 
   const dupe = duplicateWarning(slots.map(s => s.name));
   if (dupe) out.push({ slot: null, level: 'warning', message: dupe });
@@ -131,23 +149,37 @@ export interface Chemistry {
   mediator: string | null;
   romance: { a: string; b: string; score: number } | null;
   labour: number;          // mean effort, -1..1
+  /** Pairs so restrained together that nothing ever happens. */
+  dullest: { a: string; b: string; score: number } | null;
+  /** Villagers whose two traits sit in opposite corners. */
+  conflicted: string[];
   verdicts: string[];
 }
 
 export function chemistry(cast: Villager[]): Chemistry {
   let hottest: Chemistry['hottest'] = null;
   let romance: Chemistry['romance'] = null;
+  let dullest: Chemistry['dullest'] = null;
   for (const a of cast) for (const b of cast) {
     if (a.id >= b.id) continue;
-    const f = friction(a.axes, b.axes);
+    const f = friction(a.core, b.core);
     if (!hottest || f > hottest.score) hottest = { a: a.name, b: b.name, score: f };
-    const s = spark(a.axes, b.axes);
+    const s = spark(a.core, b.core);
     if (!romance || s > romance.score) romance = { a: a.name, b: b.name, score: s };
+    const d = stagnation(a.core, b.core);
+    if (!dullest || d > dullest.score) dullest = { a: a.name, b: b.name, score: d };
   }
   const med = cast.find(v => v.axes.volatility < -0.15 && v.axes.loyalty > 0.25);
   const labour = cast.reduce((n, v) => n + v.axes.effort, 0) / cast.length;
 
+  const conflicted = cast.filter(v => v.conflicted).map(v => `${v.name} (${v.archetype})`);
   const verdicts: string[] = [];
+  if (conflicted.length)
+    verdicts.push(conflicted.length === 1
+      ? `${conflicted[0]} contradicts themselves. Expect them to surprise you.`
+      : `${conflicted.join(' and ')} contradict themselves. Expect them to surprise you.`);
+  if (dullest && dullest.score > 0.5)
+    verdicts.push(`${dullest.a} and ${dullest.b} will work steadily and give you nothing to watch.`);
   if (!med) verdicts.push('Nobody here can calm anyone down. Mediation will almost always fail.');
   if (labour < -0.2) verdicts.push('Almost nobody will farm. Expect to starve before anyone falls out.');
   if (labour > 0.5) verdicts.push('Everyone works. Rations will be fine and the resentment will be about something else.');
@@ -156,7 +188,29 @@ export function chemistry(cast: Villager[]): Chemistry {
   if (hottest && hottest.score > 0.7)
     verdicts.push(`${hottest.a} and ${hottest.b} will not last the week.`);
   if (!verdicts.length) verdicts.push('A workable island. Something will go wrong, but not immediately.');
-  return { hottest, mediator: med?.name ?? null, romance, labour, verdicts };
+  return { hottest, mediator: med?.name ?? null, romance, labour, dullest, conflicted, verdicts };
+}
+
+/* -------------------------- opening state -------------------------- *
+ * Day one is not noise. Villagers start where the circumplex says they
+ * should: people who grate on each other begin further apart, and a pair
+ * with real chemistry begins closer. Without this the setup preview
+ * promises a reading the simulation never honours.
+ * ------------------------------------------------------------------ */
+
+export function initialRelations(cast: Villager[], rng: Rng): Relations {
+  const rel = new Relations();
+  for (const a of cast) for (const b of cast) {
+    if (a === b) continue;
+    const f = friction(a.core, b.core);
+    const s = spark(a.core, b.core);
+    rel.set(a.id, b.id, {
+      affinity: 14 - 62 * f + 18 * s + range(rng, -9, 9),
+      // Respect tracks what the other person is visibly good for.
+      respect: 10 + 45 * b.axes.effort - 12 * a.axes.volatility + range(rng, -10, 10)
+    });
+  }
+  return rel;
 }
 
 /* ----------------------------- build ------------------------------- */

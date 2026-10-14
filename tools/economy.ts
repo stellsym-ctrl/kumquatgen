@@ -1,9 +1,9 @@
 /** Economy instrument. Runs many seeds and reports where the food goes.
  *  npx tsx tools/economy.ts [runs] [days] */
-import { makeRng, range } from '../src/core/rng.ts';
-import { Relations } from '../src/sim/relations.ts';
+import { makeRng } from '../src/core/rng.ts';
+
 import { Director } from '../src/sim/director.ts';
-import { defaultSlots, buildCast } from '../src/sim/setup.ts';
+import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
 
 const RUNS = Number(process.argv[2] ?? 200);
 const DAYS = Number(process.argv[3] ?? 12);
@@ -19,11 +19,7 @@ for (const strategy of strategies) {
   for (let run = 0; run < RUNS; run++) {
     const rng = makeRng(1000 + run);
     const cast = buildCast(defaultSlots('daily'), 'daily');
-    const rel = new Relations();
-    for (const a of cast) for (const b of cast) {
-      if (a === b) continue;
-      rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
-    }
+    const rel = initialRelations(cast, rng);
     const d = new Director(cast, rel, rng, 1000 + run);
     const curve: number[] = [];
     let dead = 0;

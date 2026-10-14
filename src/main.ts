@@ -1,9 +1,8 @@
 import { startLoop } from './core/loop.ts';
 import { makeRng, dailySeed, seedLabel, range } from './core/rng.ts';
-import { makeVillager, type Villager } from './sim/villager.ts';
+import type { Villager } from './sim/villager.ts';
 import { Relations } from './sim/relations.ts';
-import type { Axes } from './sim/traits.ts';
-import traitData from './content/traits.json' with { type: 'json' };
+import { TRAIT_TABLE, defaultSlots, buildCast } from './sim/setup.ts';
 import { PALETTES, blend } from './render/palette.ts';
 import { drawVillager, type RigState } from './render/rig.ts';
 import { drawSky, drawSea, drawHills, drawGround, groundY, WORLD_W, locationAt, VW } from './render/scene.ts';
@@ -13,14 +12,11 @@ const g = cv.getContext('2d')!;
 const panel = document.getElementById('panel')!;
 const hud = document.getElementById('hud')!;
 
-const TABLE: Record<string, Axes> = Object.fromEntries(
-  traitData.traits.map(t => [t.id, { effort: t.effort, volatility: t.volatility, attention: t.attention, loyalty: t.loyalty }])
-);
 
 const seed = dailySeed();
 const rng = makeRng(seed);
 
-const LOOKS = [
+const _LOOKS = [
   { hair:'crop',  hairCol:'#2E2117', skin:'#C98A5E', shirt:'#C2543A', dark:'#3C4A5A' },
   { hair:'long',  hairCol:'#1E1512', skin:'#A5693C', shirt:'#B5417A', dark:'#2E3440' },
   { hair:'bob',   hairCol:'#36281C', skin:'#E0AE82', shirt:'#4C7FA8', dark:'#45503C' },
@@ -28,15 +24,8 @@ const LOOKS = [
   { hair:'cap',   hairCol:'#4A4036', skin:'#D79B6E', shirt:'#2E8468', dark:'#4A4236' },
   { hair:'bun',   hairCol:'#8A5A22', skin:'#F2CDA6', shirt:'#D8A227', dark:'#3E4A42' }
 ];
-const NAMES = ['Marcus', 'Priya', 'Dev', 'Faye', 'Otto', 'Bea'];
-const PAIRS: Array<[string, string]> = [
-  ['tryhard','receipts'], ['mainchar','shortfuse'], ['avoidant','minimum'],
-  ['golden','receipts'], ['prepper','nofilter'], ['scattered','mainchar']
-];
-const HOMES = ['fields','camp','beach','camp','ridge','dock'];
 
-const cast: Villager[] = NAMES.map((n, i) =>
-  makeVillager(`v${i}`, n, PAIRS[i]!, TABLE, LOOKS[i]!, HOMES[i]!));
+const cast: Villager[] = buildCast(defaultSlots('daily'), 'daily');
 const rigs = new Map<string, RigState & { x: number; tx: number; timer: number }>();
 const rel = new Relations();
 for (const a of cast) for (const b of cast) {
@@ -109,4 +98,4 @@ startLoop({
       (near.length ? `  ·  nearby: ${near.join(', ')}` : '  ·  nobody nearby');
   }
 });
-void blend; void rel;
+void blend; void rel; void _LOOKS; void TRAIT_TABLE;

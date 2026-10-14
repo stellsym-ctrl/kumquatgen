@@ -1,32 +1,129 @@
-/** Traits are points on four hidden axes. Collisions are computed, not authored.
- *  Display names live in content/traits.json so they can be refreshed seasonally. */
-export interface Axes {
-  effort: number;      // -1 does the minimum .. +1 overworks and resents it
-  volatility: number;  // -1 absorbs conflict .. +1 escalates instantly
-  attention: number;   // -1 invisible .. +1 demands the spotlight
-  loyalty: number;     // -1 transactional .. +1 holds on past all evidence
-}
+/* ------------------------------------------------------------------ *
+ * Personality: the interpersonal circumplex.
+ *
+ * Two axes read straight off the source diagram — warmth (vertical) and
+ * intensity (horizontal) — plus effort, which the diagram does not carry.
+ *
+ * The third quantity is the one that matters: TENSION, the distance
+ * between a villager's two traits. Two traits from one quadrant make a
+ * coherent person; traits from opposite corners (Compassionate +
+ * Intimidating) make someone who contradicts themselves. Averaging four
+ * independent axes could never express that — +0.9 and -0.9 effort just
+ * produced a mediocre worker.
+ * ------------------------------------------------------------------ */
 
 export type TraitId = string;
-export interface Trait extends Axes { id: TraitId; name: string }
+export type Quadrant = 'friendly' | 'crazy' | 'phlegmatic' | 'hostile';
 
-export const mean = (a: Axes, b: Axes): Axes => ({
-  effort: (a.effort + b.effort) / 2,
-  volatility: (a.volatility + b.volatility) / 2,
-  attention: (a.attention + b.attention) / 2,
-  loyalty: (a.loyalty + b.loyalty) / 2
-});
+export interface Trait {
+  id: TraitId;
+  name: string;
+  quadrant: Quadrant;
+  i: number;   // intensity, -1 restrained .. +1 intense
+  w: number;   // warmth,    -1 cold .. +1 warm
+  e: number;   // effort,    -1 does the minimum .. +1 overworks
+}
 
-/** How badly two people grate on each other. 0 = fine, 1 = combustible. */
-export const friction = (a: Axes, b: Axes): number =>
-  Math.min(1,
-    0.45 * Math.abs(a.effort - b.effort) +
-    0.35 * Math.max(a.volatility, b.volatility) * 0.5 +
-    0.30 * ((a.attention + b.attention) / 2 + 0.5) * 0.5);
+/** Where a villager sits, and how much they disagree with themselves. */
+export interface Core {
+  warmth: number;
+  intensity: number;
+  /** 0 = both traits in the same spot, 1 = opposite corners. */
+  tension: number;
+}
 
-/** Latent romantic pull: similar loyalty, opposite appetite for attention. */
-export const spark = (a: Axes, b: Axes): number =>
-  Math.min(1, 0.6 * (1 - Math.abs(a.loyalty - b.loyalty)) + 0.4 * Math.abs(a.attention - b.attention));
+const clamp = (n: number) => Math.max(-1, Math.min(1, n));
 
-/** Grudges fade fast for volatile people and never for loyal ones. */
+export function core(a: Trait, b: Trait): Core {
+  const dx = a.i - b.i, dy = a.w - b.w;
+  return {
+    warmth: (a.w + b.w) / 2,
+    intensity: (a.i + b.i) / 2,
+    tension: Math.min(1, Math.hypot(dx, dy) / (2 * Math.SQRT2))
+  };
+}
+
+/* ---------------------- derived behaviour axes ---------------------- *
+ * Kept under the same four names the simulation already reads, so the
+ * director, the cards and the economy need no changes.
+ * ------------------------------------------------------------------ */
+
+export interface Axes {
+  effort: number;
+  volatility: number;
+  attention: number;
+  loyalty: number;
+}
+
+export function axesOf(c: Core, effort: number): Axes {
+  return {
+    effort: clamp(effort),
+    // Intense, or quietly at war with yourself.
+    volatility: clamp(0.60 * c.intensity + 0.50 * c.tension),
+    // The Crazy quadrant peaks here: warm and loud.
+    attention: clamp(0.70 * c.intensity + 0.30 * c.warmth),
+    // Warmth, undermined by self-contradiction. The small offset keeps a
+    // neutral villager from reading as actively disloyal — without it a cold
+    // cast has nobody willing to walk for anyone and every island ends in a
+    // death.
+    loyalty: clamp(0.15 + 0.75 * c.warmth - 0.30 * c.tension)
+  };
+}
+
+/* ------------------------- pair interaction ------------------------ *
+ * The circumplex's real payoff: warmth invites like warmth, while
+ * intensity invites its complement. Two loud people clash whatever
+ * their warmth; one loud and one quiet fit together.
+ * ------------------------------------------------------------------ */
+
+/** How badly two people grate. 0 = fine, 1 = combustible. */
+export function friction(a: Core, b: Core): number {
+  const warmthGap = Math.abs(a.warmth - b.warmth) / 2;
+  const heat = Math.max(0, (a.intensity + b.intensity) / 2);
+  // Heat outweighs the warmth gap: two loud people clash even when both are
+  // warm. Two Crazy villagers should be as combustible as two Hostile ones,
+  // just funnier about it.
+  return Math.min(1, 0.45 * warmthGap + 0.70 * heat + 0.25 * Math.max(a.tension, b.tension));
+}
+
+/** Latent pull: similar warmth, complementary intensity, both reasonably warm. */
+export function spark(a: Core, b: Core): number {
+  const sameWarmth = 1 - Math.abs(a.warmth - b.warmth) / 2;
+  const differentVolume = Math.abs(a.intensity - b.intensity) / 2;
+  const bothWarm = 0.5 + (a.warmth + b.warmth) / 4;
+  return Math.max(0, Math.min(1, sameWarmth * differentVolume * bothWarm * 2));
+}
+
+/** Two restrained people work steadily and generate nothing to watch.
+ *  A real tradeoff: stack the fields with calm villagers and you eat
+ *  well and have no story. */
+export const stagnation = (a: Core, b: Core): number =>
+  Math.max(0, -(a.intensity + b.intensity) / 2);
+
+/** Grudges fade fast for the volatile and never for the loyal. */
 export const decayRate = (a: Axes): number => 0.9 - 0.55 * a.loyalty + 0.25 * a.volatility;
+
+/* --------------------------- archetypes ---------------------------- */
+
+const PAIR_NAMES: Record<string, string> = {
+  'friendly|friendly': 'The Sweetheart',
+  'crazy|friendly': 'The Firework',
+  'friendly|phlegmatic': 'The Anchor',
+  'friendly|hostile': 'The Two-Face',
+  'crazy|crazy': 'The Menace',
+  'crazy|hostile': 'The Live Wire',
+  'crazy|phlegmatic': 'The Sleeper',
+  'phlegmatic|phlegmatic': 'The Wall',
+  'hostile|phlegmatic': 'The Cold Front',
+  'hostile|hostile': 'The Nightmare'
+};
+
+/** Diagonal pairings (Friendly+Hostile, Crazy+Phlegmatic) are the
+ *  contradictory ones — maximum tension, hardest to manage. */
+export const archetype = (a: Quadrant, b: Quadrant): string =>
+  PAIR_NAMES[[a, b].sort().join('|')] ?? 'Unclassified';
+
+export const isDiagonal = (a: Quadrant, b: Quadrant): boolean => {
+  const k = [a, b].sort().join('|');
+  return k === 'friendly|hostile' || k === 'crazy|phlegmatic';
+};

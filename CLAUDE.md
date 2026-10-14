@@ -47,6 +47,21 @@ into and adopt from.
    check whether it already exists — otherwise the same cabana gets built
    three times and a "three-day cleanse" is announced five days running.
 
+9. **Personality is the interpersonal circumplex.** Two axes read off the
+   source diagram — warmth and intensity — plus effort, which the diagram
+   does not carry. A villager is the centroid of two traits plus TENSION, the
+   distance between them: same quadrant = coherent, opposite corners =
+   contradicts themselves. `volatility`, `attention`, `loyalty` and `effort`
+   are DERIVED from that and keep their old names so the director, the cards
+   and the economy read them unchanged. Never hand-author a derived axis.
+10. **Coordinates are data, not taste.** `traits.json` holds digitised
+   positions. Moving one is a balance change: re-run `npm run economy` and
+   `npm run concentration` before committing it.
+11. **Warmth matches, intensity opposes.** Two loud villagers clash whatever
+   their warmth; one loud and one quiet spark. Two restrained villagers work
+   steadily and generate nothing to watch. That is the tradeoff the player is
+   managing.
+
 ## Content rules
 
 - Flavour text is ~400 hand-curated templates with slots resolving against

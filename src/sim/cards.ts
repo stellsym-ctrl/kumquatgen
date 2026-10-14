@@ -4,7 +4,6 @@ import type { Memory } from './memory.ts';
 import type { Rng } from '../core/rng.ts';
 import { latest } from './memory.ts';
 import { pick } from '../core/rng.ts';
-import { friction } from './traits.ts';
 import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
 import type { World, WorldOp } from './world.ts';
@@ -573,4 +572,4 @@ export function forecast(o: Option, limit = 3): { entries: ForecastEntry[]; more
   return { entries: all.slice(0, limit), more: Math.max(0, all.length - limit) };
 }
 
-export { pick, friction, nameOf };
+export { pick, nameOf };

@@ -1,17 +1,760 @@
 {
-  "_comment": "Display names are seasonal and swappable. Axes are permanent. Never rename an id.",
-  "traits": [
-    { "id": "tryhard",   "name": "Try-hard",         "effort":  0.9, "volatility":  0.2, "attention":  0.3, "loyalty":  0.4 },
-    { "id": "receipts",  "name": "Keeps receipts",   "effort":  0.3, "volatility":  0.1, "attention": -0.2, "loyalty":  0.9 },
-    { "id": "mainchar",  "name": "Main character",   "effort":  0.1, "volatility":  0.6, "attention":  0.95,"loyalty": -0.3 },
-    { "id": "shortfuse", "name": "Short fuse",       "effort":  0.2, "volatility":  0.95,"attention":  0.4, "loyalty":  0.0 },
-    { "id": "avoidant",  "name": "Avoidant",         "effort": -0.6, "volatility": -0.8, "attention": -0.5, "loyalty": -0.2 },
-    { "id": "minimum",   "name": "Bare minimum",     "effort": -0.9, "volatility": -0.2, "attention": -0.1, "loyalty": -0.4 },
-    { "id": "prepper",   "name": "Prepper",          "effort":  0.7, "volatility":  0.3, "attention": -0.3, "loyalty":  0.1 },
-    { "id": "nofilter",  "name": "No filter",        "effort":  0.4, "volatility":  0.7, "attention":  0.5, "loyalty":  0.2 },
-    { "id": "golden",    "name": "Golden retriever", "effort":  0.6, "volatility": -0.6, "attention":  0.3, "loyalty":  0.8 },
-    { "id": "scattered", "name": "Scattered",        "effort": -0.4, "volatility":  0.1, "attention":  0.2, "loyalty":  0.1 },
-    { "id": "martyr",    "name": "Martyr",           "effort":  0.8, "volatility":  0.4, "attention":  0.6, "loyalty":  0.5 },
-    { "id": "freerider", "name": "Free rider",       "effort": -0.8, "volatility": -0.3, "attention":  0.1, "loyalty": -0.6 }
-  ]
+ "_comment": "Interpersonal circumplex, digitised from the source diagram. i = intensity (-1 restrained .. +1 intense), w = warmth (-1 cold .. +1 warm) \u2014 both read off the word\u2019s position in the chart, so the picture is the data. e = effort, the third dimension the diagram does not carry; hand-authored. Display names are seasonal and swappable. NEVER rename an id, and never move a coordinate without re-running tools/concentration.ts and tools/economy.ts.",
+ "axes": {
+  "i": "intensity",
+  "w": "warmth",
+  "e": "effort"
+ },
+ "quadrants": {
+  "friendly": "warm, restrained",
+  "crazy": "warm, intense",
+  "phlegmatic": "cold, restrained",
+  "hostile": "cold, intense"
+ },
+ "traits": [
+  {
+   "id": "kind",
+   "name": "Kind",
+   "quadrant": "friendly",
+   "i": -0.902,
+   "w": 0.807,
+   "e": 0.45
+  },
+  {
+   "id": "cheerful",
+   "name": "Cheerful",
+   "quadrant": "friendly",
+   "i": -0.876,
+   "w": 0.748,
+   "e": 0.35
+  },
+  {
+   "id": "affectionate",
+   "name": "Affectionate",
+   "quadrant": "friendly",
+   "i": -0.917,
+   "w": 0.683,
+   "e": 0.3
+  },
+  {
+   "id": "compassionate",
+   "name": "Compassionate",
+   "quadrant": "friendly",
+   "i": -0.847,
+   "w": 0.62,
+   "e": 0.5
+  },
+  {
+   "id": "empathetic",
+   "name": "Empathetic",
+   "quadrant": "friendly",
+   "i": -0.908,
+   "w": 0.553,
+   "e": 0.45
+  },
+  {
+   "id": "personable",
+   "name": "Personable",
+   "quadrant": "friendly",
+   "i": -0.869,
+   "w": 0.497,
+   "e": 0.3
+  },
+  {
+   "id": "agreeable",
+   "name": "Agreeable",
+   "quadrant": "friendly",
+   "i": -0.905,
+   "w": 0.436,
+   "e": 0.05
+  },
+  {
+   "id": "welcoming",
+   "name": "Welcoming",
+   "quadrant": "friendly",
+   "i": -0.864,
+   "w": 0.373,
+   "e": 0.3
+  },
+  {
+   "id": "gentle",
+   "name": "Gentle",
+   "quadrant": "friendly",
+   "i": -0.883,
+   "w": 0.305,
+   "e": 0.2
+  },
+  {
+   "id": "supportive",
+   "name": "Supportive",
+   "quadrant": "friendly",
+   "i": -0.85,
+   "w": 0.247,
+   "e": 0.65
+  },
+  {
+   "id": "considerate",
+   "name": "Considerate",
+   "quadrant": "friendly",
+   "i": -0.832,
+   "w": 0.182,
+   "e": 0.45
+  },
+  {
+   "id": "thoughtful",
+   "name": "Thoughtful",
+   "quadrant": "friendly",
+   "i": -0.847,
+   "w": 0.121,
+   "e": 0.4
+  },
+  {
+   "id": "patient",
+   "name": "Patient",
+   "quadrant": "friendly",
+   "i": -0.474,
+   "w": 0.795,
+   "e": 0.35
+  },
+  {
+   "id": "tactful",
+   "name": "Tactful",
+   "quadrant": "friendly",
+   "i": -0.59,
+   "w": 0.724,
+   "e": 0.45
+  },
+  {
+   "id": "generous",
+   "name": "Generous",
+   "quadrant": "friendly",
+   "i": -0.53,
+   "w": 0.652,
+   "e": 0.55
+  },
+  {
+   "id": "diplomatic",
+   "name": "Diplomatic",
+   "quadrant": "friendly",
+   "i": -0.482,
+   "w": 0.58,
+   "e": 0.55
+  },
+  {
+   "id": "optimistic",
+   "name": "Optimistic",
+   "quadrant": "friendly",
+   "i": -0.296,
+   "w": 0.723,
+   "e": 0.35
+  },
+  {
+   "id": "charming",
+   "name": "Charming",
+   "quadrant": "friendly",
+   "i": -0.248,
+   "w": 0.64,
+   "e": 0.25
+  },
+  {
+   "id": "trusting",
+   "name": "Trusting",
+   "quadrant": "friendly",
+   "i": -0.258,
+   "w": 0.546,
+   "e": 0.1
+  },
+  {
+   "id": "cooperative",
+   "name": "Cooperative",
+   "quadrant": "friendly",
+   "i": -0.394,
+   "w": 0.44,
+   "e": 0.7
+  },
+  {
+   "id": "goodnatured",
+   "name": "Good-natured",
+   "quadrant": "friendly",
+   "i": -0.347,
+   "w": 0.323,
+   "e": 0.25
+  },
+  {
+   "id": "spontaneous",
+   "name": "Spontaneous",
+   "quadrant": "crazy",
+   "i": 0.117,
+   "w": 0.847,
+   "e": -0.2
+  },
+  {
+   "id": "exuberant",
+   "name": "Exuberant",
+   "quadrant": "crazy",
+   "i": 0.526,
+   "w": 0.863,
+   "e": 0.35
+  },
+  {
+   "id": "eccentric",
+   "name": "Eccentric",
+   "quadrant": "crazy",
+   "i": 0.212,
+   "w": 0.782,
+   "e": -0.1
+  },
+  {
+   "id": "witty",
+   "name": "Witty",
+   "quadrant": "crazy",
+   "i": 0.672,
+   "w": 0.804,
+   "e": 0.2
+  },
+  {
+   "id": "playful",
+   "name": "Playful",
+   "quadrant": "crazy",
+   "i": 0.35,
+   "w": 0.726,
+   "e": -0.15
+  },
+  {
+   "id": "mischievous",
+   "name": "Mischievous",
+   "quadrant": "crazy",
+   "i": 0.704,
+   "w": 0.744,
+   "e": -0.05
+  },
+  {
+   "id": "quirky",
+   "name": "Quirky",
+   "quadrant": "crazy",
+   "i": 0.288,
+   "w": 0.658,
+   "e": -0.15
+  },
+  {
+   "id": "unpredictable",
+   "name": "Unpredictable",
+   "quadrant": "crazy",
+   "i": 0.68,
+   "w": 0.683,
+   "e": -0.25
+  },
+  {
+   "id": "adventurous",
+   "name": "Adventurous",
+   "quadrant": "crazy",
+   "i": 0.318,
+   "w": 0.6,
+   "e": 0.55
+  },
+  {
+   "id": "restless",
+   "name": "Restless",
+   "quadrant": "crazy",
+   "i": 0.693,
+   "w": 0.62,
+   "e": 0.3
+  },
+  {
+   "id": "impulsive",
+   "name": "Impulsive",
+   "quadrant": "crazy",
+   "i": 0.347,
+   "w": 0.53,
+   "e": -0.3
+  },
+  {
+   "id": "passionate",
+   "name": "Passionate",
+   "quadrant": "crazy",
+   "i": 0.676,
+   "w": 0.555,
+   "e": 0.7
+  },
+  {
+   "id": "dramatic",
+   "name": "Dramatic",
+   "quadrant": "crazy",
+   "i": 0.299,
+   "w": 0.459,
+   "e": -0.05
+  },
+  {
+   "id": "excitable",
+   "name": "Excitable",
+   "quadrant": "crazy",
+   "i": 0.66,
+   "w": 0.492,
+   "e": 0.15
+  },
+  {
+   "id": "rebellious",
+   "name": "Rebellious",
+   "quadrant": "crazy",
+   "i": 0.689,
+   "w": 0.429,
+   "e": -0.15
+  },
+  {
+   "id": "charismatic",
+   "name": "Charismatic",
+   "quadrant": "crazy",
+   "i": 0.328,
+   "w": 0.387,
+   "e": 0.25
+  },
+  {
+   "id": "risktaking",
+   "name": "Risk-taking",
+   "quadrant": "crazy",
+   "i": 0.654,
+   "w": 0.364,
+   "e": 0.35
+  },
+  {
+   "id": "bold",
+   "name": "Bold",
+   "quadrant": "crazy",
+   "i": 0.058,
+   "w": 0.341,
+   "e": 0.45
+  },
+  {
+   "id": "extroverted",
+   "name": "Extroverted",
+   "quadrant": "crazy",
+   "i": 0.693,
+   "w": 0.301,
+   "e": 0.2
+  },
+  {
+   "id": "outspoken",
+   "name": "Outspoken",
+   "quadrant": "crazy",
+   "i": 0.164,
+   "w": 0.281,
+   "e": 0.25
+  },
+  {
+   "id": "uninhibited",
+   "name": "Uninhibited",
+   "quadrant": "crazy",
+   "i": 0.606,
+   "w": 0.193,
+   "e": -0.2
+  },
+  {
+   "id": "intense",
+   "name": "Intense",
+   "quadrant": "crazy",
+   "i": 0.426,
+   "w": 0.207,
+   "e": 0.6
+  },
+  {
+   "id": "animated",
+   "name": "Animated",
+   "quadrant": "crazy",
+   "i": 0.117,
+   "w": 0.182,
+   "e": 0.1
+  },
+  {
+   "id": "flamboyant",
+   "name": "Flamboyant",
+   "quadrant": "crazy",
+   "i": 0.653,
+   "w": 0.121,
+   "e": -0.05
+  },
+  {
+   "id": "calm",
+   "name": "Calm",
+   "quadrant": "phlegmatic",
+   "i": -0.879,
+   "w": -0.067,
+   "e": 0.25
+  },
+  {
+   "id": "steady",
+   "name": "Steady",
+   "quadrant": "phlegmatic",
+   "i": -0.423,
+   "w": -0.092,
+   "e": 0.7
+  },
+  {
+   "id": "reserved",
+   "name": "Reserved",
+   "quadrant": "phlegmatic",
+   "i": -0.869,
+   "w": -0.186,
+   "e": 0.1
+  },
+  {
+   "id": "reliable",
+   "name": "Reliable",
+   "quadrant": "phlegmatic",
+   "i": -0.423,
+   "w": -0.155,
+   "e": 0.85
+  },
+  {
+   "id": "introverted",
+   "name": "Introverted",
+   "quadrant": "phlegmatic",
+   "i": -0.844,
+   "w": -0.247,
+   "e": 0.0
+  },
+  {
+   "id": "deliberate",
+   "name": "Deliberate",
+   "quadrant": "phlegmatic",
+   "i": -0.401,
+   "w": -0.214,
+   "e": 0.6
+  },
+  {
+   "id": "quiet",
+   "name": "Quiet",
+   "quadrant": "phlegmatic",
+   "i": -0.869,
+   "w": -0.314,
+   "e": 0.0
+  },
+  {
+   "id": "observant",
+   "name": "Observant",
+   "quadrant": "phlegmatic",
+   "i": -0.401,
+   "w": -0.272,
+   "e": 0.35
+  },
+  {
+   "id": "reflective",
+   "name": "Reflective",
+   "quadrant": "phlegmatic",
+   "i": -0.858,
+   "w": -0.438,
+   "e": 0.15
+  },
+  {
+   "id": "peaceful",
+   "name": "Peaceful",
+   "quadrant": "phlegmatic",
+   "i": -0.42,
+   "w": -0.333,
+   "e": 0.1
+  },
+  {
+   "id": "analytical",
+   "name": "Analytical",
+   "quadrant": "phlegmatic",
+   "i": -0.864,
+   "w": -0.501,
+   "e": 0.55
+  },
+  {
+   "id": "selfcontained",
+   "name": "Self-contained",
+   "quadrant": "phlegmatic",
+   "i": -0.401,
+   "w": -0.386,
+   "e": 0.25
+  },
+  {
+   "id": "independent",
+   "name": "Independent",
+   "quadrant": "phlegmatic",
+   "i": -0.879,
+   "w": -0.569,
+   "e": 0.45
+  },
+  {
+   "id": "cautious",
+   "name": "Cautious",
+   "quadrant": "phlegmatic",
+   "i": -0.409,
+   "w": -0.447,
+   "e": 0.25
+  },
+  {
+   "id": "methodical",
+   "name": "Methodical",
+   "quadrant": "phlegmatic",
+   "i": -0.869,
+   "w": -0.638,
+   "e": 0.8
+  },
+  {
+   "id": "disciplined",
+   "name": "Disciplined",
+   "quadrant": "phlegmatic",
+   "i": -0.42,
+   "w": -0.508,
+   "e": 0.9
+  },
+  {
+   "id": "practical",
+   "name": "Practical",
+   "quadrant": "phlegmatic",
+   "i": -0.858,
+   "w": -0.697,
+   "e": 0.7
+  },
+  {
+   "id": "lowkey",
+   "name": "Low-key",
+   "quadrant": "phlegmatic",
+   "i": -0.423,
+   "w": -0.571,
+   "e": -0.25
+  },
+  {
+   "id": "composed",
+   "name": "Composed",
+   "quadrant": "phlegmatic",
+   "i": -0.835,
+   "w": -0.762,
+   "e": 0.35
+  },
+  {
+   "id": "unassuming",
+   "name": "Unassuming",
+   "quadrant": "phlegmatic",
+   "i": -0.42,
+   "w": -0.636,
+   "e": -0.15
+  },
+  {
+   "id": "levelheaded",
+   "name": "Level-headed",
+   "quadrant": "phlegmatic",
+   "i": -0.412,
+   "w": -0.697,
+   "e": 0.5
+  },
+  {
+   "id": "contemplative",
+   "name": "Contemplative",
+   "quadrant": "phlegmatic",
+   "i": -0.42,
+   "w": -0.764,
+   "e": 0.1
+  },
+  {
+   "id": "patientcalm",
+   "name": "Patient",
+   "quadrant": "phlegmatic",
+   "i": -0.869,
+   "w": -0.126,
+   "e": 0.3
+  },
+  {
+   "id": "thoughtfulquiet",
+   "name": "Thoughtful",
+   "quadrant": "phlegmatic",
+   "i": -0.85,
+   "w": -0.377,
+   "e": 0.35
+  },
+  {
+   "id": "aggressive",
+   "name": "Aggressive",
+   "quadrant": "hostile",
+   "i": 0.543,
+   "w": -0.065,
+   "e": 0.55
+  },
+  {
+   "id": "assertive",
+   "name": "Assertive",
+   "quadrant": "hostile",
+   "i": 0.164,
+   "w": -0.117,
+   "e": 0.6
+  },
+  {
+   "id": "confrontational",
+   "name": "Confrontational",
+   "quadrant": "hostile",
+   "i": 0.591,
+   "w": -0.123,
+   "e": 0.4
+  },
+  {
+   "id": "dominant",
+   "name": "Dominant",
+   "quadrant": "hostile",
+   "i": 0.175,
+   "w": -0.196,
+   "e": 0.6
+  },
+  {
+   "id": "argumentative",
+   "name": "Argumentative",
+   "quadrant": "hostile",
+   "i": 0.601,
+   "w": -0.187,
+   "e": 0.2
+  },
+  {
+   "id": "competitive",
+   "name": "Competitive",
+   "quadrant": "hostile",
+   "i": 0.164,
+   "w": -0.274,
+   "e": 0.85
+  },
+  {
+   "id": "blunt",
+   "name": "Blunt",
+   "quadrant": "hostile",
+   "i": 0.62,
+   "w": -0.254,
+   "e": 0.3
+  },
+  {
+   "id": "stubborn",
+   "name": "Stubborn",
+   "quadrant": "hostile",
+   "i": 0.175,
+   "w": -0.348,
+   "e": 0.15
+  },
+  {
+   "id": "intimidating",
+   "name": "Intimidating",
+   "quadrant": "hostile",
+   "i": 0.61,
+   "w": -0.315,
+   "e": 0.35
+  },
+  {
+   "id": "demanding",
+   "name": "Demanding",
+   "quadrant": "hostile",
+   "i": 0.628,
+   "w": -0.382,
+   "e": 0.65
+  },
+  {
+   "id": "impatient",
+   "name": "Impatient",
+   "quadrant": "hostile",
+   "i": 0.555,
+   "w": -0.463,
+   "e": 0.25
+  },
+  {
+   "id": "critical",
+   "name": "Critical",
+   "quadrant": "hostile",
+   "i": 0.182,
+   "w": -0.486,
+   "e": 0.45
+  },
+  {
+   "id": "suspicious",
+   "name": "Suspicious",
+   "quadrant": "hostile",
+   "i": 0.572,
+   "w": -0.521,
+   "e": 0.1
+  },
+  {
+   "id": "sarcastic",
+   "name": "Sarcastic",
+   "quadrant": "hostile",
+   "i": 0.212,
+   "w": -0.541,
+   "e": 0.0
+  },
+  {
+   "id": "combative",
+   "name": "Combative",
+   "quadrant": "hostile",
+   "i": 0.581,
+   "w": -0.578,
+   "e": 0.35
+  },
+  {
+   "id": "cynical",
+   "name": "Cynical",
+   "quadrant": "hostile",
+   "i": 0.236,
+   "w": -0.598,
+   "e": -0.15
+  },
+  {
+   "id": "controlling",
+   "name": "Controlling",
+   "quadrant": "hostile",
+   "i": 0.599,
+   "w": -0.636,
+   "e": 0.7
+  },
+  {
+   "id": "abrasive",
+   "name": "Abrasive",
+   "quadrant": "hostile",
+   "i": 0.161,
+   "w": -0.69,
+   "e": 0.15
+  },
+  {
+   "id": "uncompromising",
+   "name": "Uncompromising",
+   "quadrant": "hostile",
+   "i": 0.377,
+   "w": -0.719,
+   "e": 0.55
+  },
+  {
+   "id": "forceful",
+   "name": "Forceful",
+   "quadrant": "hostile",
+   "i": 0.645,
+   "w": -0.721,
+   "e": 0.6
+  },
+  {
+   "id": "defiant",
+   "name": "Defiant",
+   "quadrant": "hostile",
+   "i": 0.178,
+   "w": -0.75,
+   "e": 0.05
+  },
+  {
+   "id": "provocative",
+   "name": "Provocative",
+   "quadrant": "hostile",
+   "i": 0.654,
+   "w": -0.768,
+   "e": 0.1
+  },
+  {
+   "id": "antagonistic",
+   "name": "Antagonistic",
+   "quadrant": "hostile",
+   "i": 0.642,
+   "w": -0.822,
+   "e": 0.2
+  },
+  {
+   "id": "shorttempered",
+   "name": "Short-tempered",
+   "quadrant": "hostile",
+   "i": 0.226,
+   "w": -0.859,
+   "e": -0.05
+  }
+ ]
 }

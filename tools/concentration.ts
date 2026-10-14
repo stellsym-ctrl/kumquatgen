@@ -2,7 +2,8 @@
  *  whether feuds deepen or merely scatter.
  *  npx: npm run concentration -- [runs] [days] */
 import { makeRng, range } from '../src/core/rng.ts';
-import { Relations, HOSTILE } from '../src/sim/relations.ts';
+import { HOSTILE } from '../src/sim/relations.ts';
+import { initialRelations } from '../src/sim/setup.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast } from '../src/sim/setup.ts';
 
@@ -20,11 +21,7 @@ const dominant: number[] = [];
 for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
   const cast = buildCast(defaultSlots('daily'), 'daily');
-  const rel = new Relations();
-  for (const a of cast) for (const b of cast) {
-    if (a === b) continue;
-    rel.set(a.id, b.id, { affinity: range(rng, -30, 35), respect: range(rng, -30, 45) });
-  }
+  const rel = initialRelations(cast, rng);
   const d = new Director(cast, rel, rng, 9000 + run);
   let crossed20 = 0, crossed45 = 0;
   const pairs = new Map<string, number>();

@@ -87,6 +87,27 @@ survival swung from 97% to 45% on a 4-point change. Willingness is now
 `affinity + loyalty * 25 > 0`. Sensitivity across +/-5 on that coefficient is
 now ~1 point. **Reverses if:** never; a knife-edge constant is a bug.
 
+## D13 — Personality is the interpersonal circumplex
+Replaced 12 hand-authored traits on four independent axes with 93 traits
+digitised from the source diagram on two axes (warmth, intensity) plus a
+hand-authored effort scalar. The four behaviour axes survive as derived
+values under their old names, so nothing downstream changed.
+
+The reason is TENSION — the distance between a villager's two traits. Four
+independent axes cannot express self-contradiction: averaging +0.9 and -0.9
+effort just produced a mediocre worker. Opposite-corner pairings (The
+Two-Face, The Sleeper) are now a distinct, playable kind of person.
+**Reverses if:** never. The 2x2 is a better model and it comes with 8x the
+content.
+
+## D14 — Opening relationships come from chemistry, not noise
+`friction()` and `spark()` previously fed only the setup preview, so the
+chemistry read promised something the simulation never honoured. Day one is
+now seeded from the circumplex: villagers who grate start further apart.
+Side effect: feuds form on day 5 with a 3-day slope instead of day 3 with a
+2-day cliff, because the island starts where it should rather than at random.
+**Reverses if:** never.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

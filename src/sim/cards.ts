@@ -111,8 +111,13 @@ export const COST = {
 
 /* ---------------------------- selectors --------------------------- */
 
-const SHARPNESS = 5;      // higher = more predictable casting
-const RECENCY_DAMP = 0.3; // each recent appearance multiplies weight by this
+const SHARPNESS = 5;        // higher = more predictable casting
+const RECENCY_DAMP = 0.6;   // mild fatigue; 0.3 made the engine flee whoever it just used
+/** Counterpart weighting lives in one exponent so the two terms are
+ *  comparable. Trait fit used to span ~3000x on its own, which made any
+ *  additive history bonus pure noise. */
+const FIT_WEIGHT = 2.0;     // trait fit is a nudge for counterparts
+const HISTORY_WEIGHT = 4.5; // history is the stronger pull
 
 /** Weighted pick over the cast. The best-fitting villager is the most likely
  *  one, not the certain one — argmax selectors make a systemic game feel tiny.
@@ -132,6 +137,38 @@ function roulette(c: Ctx, score: (v: Villager) => number, not: VillagerId[] = []
 
 const highest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
   roulette(c, f, not);
+
+/** How tangled up two villagers already are: shared memories, and how far
+ *  their mutual affinity has fallen. 0 = strangers, 1 = a running feud. */
+export function entanglement(c: Ctx, a: Villager, b: Villager): number {
+  const shared = c.memories.filter(m =>
+    (m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id)).length;
+  const mutual = Math.min(c.rel.get(a.id, b.id).affinity, c.rel.get(b.id, a.id).affinity);
+  const byMemory = Math.min(1, shared / 3);
+  const byAffinity = mutual < 0 ? Math.min(1, -mutual / 60) : 0;
+  return Math.min(1, 0.55 * byMemory + 0.7 * byAffinity);
+}
+
+/** Pick the OTHER party in a two-hander.
+ *
+ *  Anchor roles were already concentrated — the lowest-effort villager really
+ *  does ask for cover every time. Counterparts were not, so a different person
+ *  covered each time and no pair ever accumulated: damage scattered across
+ *  thirty edges and the island ended with four shallow feuds instead of one
+ *  real one. Pulling the counterpart toward existing history is what turns
+ *  scattered slights into a story. */
+function counterpart(
+  c: Ctx, anchor: Villager, score: (v: Villager) => number, not: VillagerId[] = []
+): Villager {
+  const pool = c.cast.filter(v => v.id !== anchor.id && !not.includes(v.id));
+  if (!pool.length) return c.cast.find(v => v.id !== anchor.id) ?? anchor;
+  const weights = pool.map(v =>
+    Math.exp(FIT_WEIGHT * score(v) + HISTORY_WEIGHT * entanglement(c, anchor, v)));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = c.rng() * total;
+  for (let i = 0; i < pool.length; i++) if ((roll -= weights[i]!) <= 0) return pool[i]!;
+  return pool[pool.length - 1]!;
+}
 const lowest = (c: Ctx, f: (v: Villager) => number, not: VillagerId[] = []) =>
   roulette(c, v => -f(v), not);
 
@@ -182,7 +219,7 @@ const labour: Generator = {
   weight: () => 10,
   build(c) {
     const slacker = lowest(c, v => v.axes.effort);
-    const worker = highest(c, v => v.axes.effort, [slacker.id]);
+    const worker = counterpart(c, slacker, v => v.axes.effort);
     return {
       kind: 'labour',
       kicker: 'Favour · labour swap',
@@ -231,6 +268,14 @@ const vanity: Generator = {
   build(c) {
     const diva = highest(c, v => v.axes.attention, c.world.owners('cabana'));
     const others = c.cast.filter(v => v !== diva);
+    // Not everyone cares equally. Jealousy lands hardest on whoever already
+    // has history with the diva; the rest shrug. Spreading an even -11 across
+    // five edges every time was dragging the whole island down together and
+    // producing four shallow feuds instead of one deep one.
+    const sorted = [...others].sort((x, y) =>
+      entanglement(c, diva, y) + y.axes.attention - entanglement(c, diva, x) - x.axes.attention);
+    const stung = sorted.slice(0, 2);
+    const shrug = sorted.slice(2);
     return {
       kind: 'vanity',
       kicker: 'Favour · resource siphon',
@@ -244,8 +289,9 @@ const vanity: Generator = {
           label: 'Approve the siphon',
           world: [{ op: 'build', kind: 'cabana', owner: diva.id }],
           effects: [
-            ...others.map(o => ({ from: o.id, to: diva.id, affinity: -11, respect: -7 })),
-            ...others.map(o => ({ from: diva.id, to: o.id, affinity: 7, respect: 0 }))
+            ...stung.map(o => ({ from: o.id, to: diva.id, affinity: -16, respect: -9 })),
+            ...shrug.map(o => ({ from: o.id, to: diva.id, affinity: -4, respect: -3 })),
+            ...stung.map(o => ({ from: diva.id, to: o.id, affinity: 7, respect: 0 }))
           ],
           rations: COST.vanityApprove,
           stress: [[diva.id, -20]],
@@ -256,7 +302,7 @@ const vanity: Generator = {
           id: 'deny',
           label: 'Deny it',
           effects: [
-            ...others.slice(0, 2).map(o => ({ from: diva.id, to: o.id, affinity: -9, respect: 0 })),
+            ...stung.map(o => ({ from: diva.id, to: o.id, affinity: -12, respect: 0 })),
             ...others.map(o => ({ from: o.id, to: diva.id, affinity: 5, respect: 4 }))
           ],
           rations: COST.vanityDeny,
@@ -279,7 +325,7 @@ const cleanse: Generator = {
   build(c) {
     const busy = c.world.under('cleanse');
     const diva = highest(c, v => v.axes.attention * 0.6 + v.axes.volatility * 0.4, busy);
-    const quiet = lowest(c, v => v.axes.attention, [diva.id, ...busy]);
+    const quiet = counterpart(c, diva, v => -v.axes.attention, busy);
     return {
       kind: 'cleanse',
       kicker: 'Favour · food premium',
@@ -438,7 +484,13 @@ const sickness: Generator = {
   build(c) {
     const sick = c.by(c.sickId!);
     const healthy = c.cast.filter(v => v.id !== sick.id);
-    const willing = healthy.filter(v => c.rel.get(v.id, sick.id).affinity > -10);
+    // Willingness is affinity plus loyalty, not a hard affinity cut. A single
+    // threshold put almost every relationship within a few points of it, so
+    // survival swung 50 points on a 4-point tuning change. The loyal walk for
+    // someone they are annoyed with; the transactional need to actually
+    // like them.
+    const willing = healthy.filter(v =>
+      c.rel.get(v.id, sick.id).affinity + v.axes.loyalty * 25 > 0);
     const enough = willing.length >= 3;
     const trio = willing.slice(0, 3);
     const refusers = healthy.filter(v => !willing.includes(v));

@@ -11,22 +11,24 @@ import { Relations } from '../src/sim/relations.ts';
 
 import { Director } from '../src/sim/director.ts';
 import { forecast } from '../src/sim/cards.ts';
-import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup.ts';
+import { parseCast, buildCast, validateSetup, chemistry, traitName } from '../src/sim/setup.ts';
 import { Reporter } from '../src/sim/report.ts';
 
 const DAYS = Number(process.argv[2] ?? 6);
 const SEED = Number(process.argv[3] ?? dailySeed());
 const STRATEGY = (process.argv[4] ?? 'random') as 'kind' | 'harsh' | 'random';
 // Pass your own: npx tsx tools/simrun.ts 6 7 kind Dylan,Sam,Ash,Nic,Jo,Robin
-const GIVEN = (process.argv[5] ?? '').split(',').map(s => s.trim()).filter(Boolean);
+// "Dylan,Sam,..." or "Dylan:mainchar+shortfuse,Sam:tryhard+receipts,..."
+const SPEC = process.argv[5] ?? '';
+const MODE = SPEC.trim() ? 'personal' : 'daily';
 
-const slots = defaultSlots(GIVEN.length ? 'personal' : 'daily', GIVEN);
-const issues = validateSetup(slots, GIVEN.length ? 'personal' : 'daily');
+const slots = parseCast(SPEC, MODE);
+const issues = validateSetup(slots, MODE);
 for (const i of issues) console.error(`  ${i.level}: ${i.message}`);
 if (issues.some(i => i.level === 'error')) process.exit(1);
 
 const rng = makeRng(SEED);
-const cast = buildCast(slots, GIVEN.length ? 'personal' : 'daily');
+const cast = buildCast(slots, MODE);
 const rel = new Relations();
 for (const a of cast) for (const b of cast) {
   if (a === b) continue;
@@ -37,7 +39,7 @@ const reporter = new Reporter(SEED);
 const name = (id: string) => cast.find(v => v.id === id)!.name;
 
 console.log(`\n  THE KUMQUAT GENERATION — seed ${SEED}, ${STRATEGY} player, ${DAYS} days`);
-console.log(`  cast: ${cast.map(v => v.name).join(', ')}`);
+for (const v of cast) console.log(`  ${v.name.padEnd(14)} ${v.traits.map(traitName).join(' \u00b7 ')}`);
 for (const v of chemistry(cast).verdicts) console.log(`  \x1b[2m${v}\x1b[0m`);
 console.log();
 

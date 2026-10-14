@@ -57,6 +57,36 @@ director's stream, so rendering advanced the simulation. Both runs were
 now derived per purpose with `streamFor(seed, label, n)`.
 **Reverses if:** never. The regression test is in `determinism.test.mjs`.
 
+## D9 — Feelings drift, grievances do not
+The Burn Book decayed but affinity never did, so twelve days of negatives made
+every pair hostile regardless of play and one real feud was indistinguishable
+from four shallow ones. A pair with no live memory between them now drifts
+toward neutral at a rate set by the holder's loyalty. A pair that keeps
+refreshing its memories never drifts, which is what keeps one feud sharp while
+background noise washes out. **Reverses if:** never.
+
+## D10 — Repair is linear; escalation is not
+Damage against someone already resented (below -25) is amplified up to 1.6x.
+Repair is never amplified. A relationship past roughly -70 is effectively
+unrecoverable, which makes **exile to The Void the mechanical answer to a dead
+relationship** rather than endless mediation. This pushes The Void earlier in
+the roadmap: without it a ruined pair has no exit.
+**Reverses if:** playtests show players feel trapped rather than decisive.
+
+## D11 — Counterparts are drawn to existing history
+Measured: anchor roles were already concentrated (the lowest-effort villager
+asks for cover 82% of the time) but counterparts were near-random (36/36/21),
+so a different person covered each time and no pair accumulated. Counterpart
+selection now weights trait fit and entanglement in one exponent. Top pair's
+share of pairings went 28% to 45% against a 7% uniform baseline, with the card
+mix unchanged. **Reverses if:** the card mix ever skews past ~30% on one kind.
+
+## D12 — The trek is loyalty-weighted, not a threshold
+A hard affinity cut put nearly every relationship within a few points of it:
+survival swung from 97% to 45% on a 4-point change. Willingness is now
+`affinity + loyalty * 25 > 0`. Sensitivity across +/-5 on that coefficient is
+now ~1 point. **Reverses if:** never; a knife-edge constant is a bug.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

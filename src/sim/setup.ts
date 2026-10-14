@@ -61,6 +61,29 @@ export function defaultSlots(mode: CastMode, chosen: readonly string[] = []): Sl
   }));
 }
 
+/** Parse a cast spec shared by every entry point:
+ *    "Dylan,Sam,Ash"                       names only, canonical traits
+ *    "Dylan:mainchar+shortfuse,Sam:..."    names and traits
+ *  Missing slots fall back to the canonical defaults, so a partial spec
+ *  still produces a playable island. */
+export function parseCast(spec: string, mode: CastMode): Slot[] {
+  const base = defaultSlots(mode);
+  const parts = spec.split(',').map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return base;
+  return base.map((b, i) => {
+    const part = parts[i];
+    if (!part) return b;
+    const [rawName, rawTraits] = part.split(':');
+    return {
+      ...b,
+      name: (rawName ?? '').trim() || b.name,
+      traits: rawTraits
+        ? rawTraits.split('+').map(t => t.trim()).filter(Boolean)
+        : [...b.traits]
+    };
+  });
+}
+
 /* --------------------------- validation ---------------------------- */
 
 export interface SetupIssue { slot: number | null; level: 'error' | 'warning'; message: string }

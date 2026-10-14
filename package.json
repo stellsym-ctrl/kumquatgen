@@ -13,7 +13,8 @@
     "economy": "node --experimental-strip-types tools/economy.ts",
     "size": "node tools/size.mjs",
     "capture": "node tools/capture/record.mjs",
-    "atlas": "node tools/blender/atlas.mjs"
+    "atlas": "node tools/blender/atlas.mjs",
+    "concentration": "node --experimental-strip-types tools/concentration.ts"
   },
   "devDependencies": {
     "playwright": "^1.64.0",

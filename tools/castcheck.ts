@@ -5,7 +5,7 @@
  *  npx tsx tools/castcheck.ts            # the canonical daily cast
  *  npx tsx tools/castcheck.ts --traits   # list available traits
  */
-import { defaultSlots, buildCast, chemistry, validateSetup, TRAITS, traitName, type Slot } from '../src/sim/setup.ts';
+import { defaultSlots, parseCast, buildCast, chemistry, validateSetup, TRAITS, traitName, type Slot } from '../src/sim/setup.ts';
 
 if (process.argv.includes('--traits')) {
   console.log('\n  TRAITS  (effort / volatility / attention / loyalty)\n');
@@ -23,16 +23,7 @@ let mode: 'daily' | 'personal' = 'daily';
 
 if (spec) {
   mode = 'personal';
-  const base = defaultSlots('personal');
-  slots = spec.split(',').map((part, i) => {
-    const [name, traits] = part.split(':');
-    return {
-      ...base[i]!,
-      name: (name ?? '').trim() || base[i]!.name,
-      traits: traits ? traits.split('+').map(s => s.trim()) : base[i]!.traits
-    };
-  });
-  while (slots.length < 6) slots.push(base[slots.length]!);
+  slots = parseCast(spec, 'personal');
 } else {
   slots = defaultSlots('daily');
 }

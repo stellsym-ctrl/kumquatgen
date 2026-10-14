@@ -144,8 +144,26 @@ export class Director {
     return ev;
   }
 
+  /** A grievance against someone you already resent lands harder. Real
+   *  fallings-out accelerate; a flat -15 feels the same at -10 and at -40.
+   *
+   *  Repair stays linear, deliberately. A relationship past about -70 is
+   *  effectively unrecoverable, which makes exile to The Void the mechanical
+   *  answer to a dead relationship rather than endless mediation. */
+  private static readonly ESCALATION_FLOOR = -25;
+  private static escalate(current: number, delta: number): number {
+    // Only a real grievance accelerates. Escalating every mildly negative
+    // pair just makes the whole island decay at once, which produces four
+    // shallow feuds instead of one deep one.
+    if (delta >= 0 || current > Director.ESCALATION_FLOOR) return delta;
+    return delta * Math.min(1.6, 1 + (-current - 25) / 100);
+  }
+
   private apply(o: Option): void {
-    for (const e of o.effects) this.rel.nudge(e.from, e.to, e.affinity, e.respect);
+    for (const e of o.effects) {
+      const current = this.rel.get(e.from, e.to).affinity;
+      this.rel.nudge(e.from, e.to, Director.escalate(current, e.affinity), e.respect);
+    }
     this.state.rations = Math.max(0, this.state.rations + o.rations);
     for (const [id, amount] of o.stress) {
       const v = this.by(id);
@@ -169,6 +187,7 @@ export class Director {
     this.offWork.clear();
     this.world.tick(s.day);
     this.memories = ageMemories(this.memories);
+    this.drift();
 
     // Stress drifts up for the overworked and down for everyone else.
     for (const v of this.cast) {
@@ -198,6 +217,27 @@ export class Director {
 
     s.day++; s.cardsToday = 0; s.log = [];
     return summary;
+  }
+
+  /** Feelings fade, but grievances do not.
+   *
+   *  The Burn Book already decays; affinity did not, so twelve days of
+   *  negatives made every pair hostile regardless of what the player did,
+   *  and one real feud was indistinguishable from four shallow ones. A pair
+   *  with no live memory between them drifts back toward neutral at a rate
+   *  set by the holder's loyalty: the disloyal forget fastest. A pair that
+   *  keeps refreshing its memories never drifts, which is what lets a single
+   *  feud stay sharp while the background noise washes out. */
+  private drift(): void {
+    for (const a of this.cast) for (const b of this.cast) {
+      if (a === b) continue;
+      if (this.memories.some(m => m.holder === a.id && m.about === b.id)) continue;
+      const { affinity } = this.rel.get(a.id, b.id);
+      if (affinity === 0) continue;
+      const rate = 3.0 + 3.0 * ((1 - a.axes.loyalty) / 2);
+      const step = Math.min(Math.abs(affinity), rate) * (affinity > 0 ? -1 : 1);
+      this.rel.nudge(a.id, b.id, step, 0);
+    }
   }
 
   /** Cured when the trek succeeds — the sickness card's effects are the signal. */

@@ -1,121 +1,1705 @@
 {
-  "_comment": "The evening report is the game's voice and its share artifact. Group-chat format because it is legible in a two-second scroll and people already screenshot it. Keys are <card kind>.<option id>, with .ok/.fail where a choice can go either way. Roles resolve to villagers; 'other' is an uninvolved bystander, which is what makes a thread read as a group rather than a scene. NO GENDERED PRONOUNS — names are player-supplied. Only grudge.* may use {MEM} {DAY} {DAYS}.",
-
-  "labour.approve": [
-    [["slacker", "thank you so much i literally could not have done one more thing today"], ["worker", "you did not do a first thing today"], ["slacker", "wow."]],
-    [["worker", "so that was both fields. by myself."], ["slacker", "and you did amazing 🫶"], ["worker", "i am going to lie down"]],
-    [["slacker", "feeling so much better after resting. ready to go tomorrow"], ["worker", "you said that yesterday"], ["slacker", "and i meant it yesterday"]],
-    [["worker", "does anyone else want to tell me what i did in a past life"], ["other", "what happened"], ["worker", "nothing. covered a shift. normal."]],
-    [["slacker", "we should all be helping each other more"], ["worker", "we should"], ["slacker", "glad we agree"]],
-    [["other", "why is {WORKER} asleep standing up"], ["worker", "two shifts"], ["slacker", "they offered"]]
+ "_comment": "The evening report is the game's voice and its share artifact. Group-chat format because it is legible in a two-second scroll and people already screenshot it. Keys are <card kind>.<option id>, with .ok/.fail where a choice can go either way. Roles resolve to villagers; 'other' is an uninvolved bystander, which is what makes a thread read as a group rather than a scene. NO GENDERED PRONOUNS — names are player-supplied. Only grudge.* may use {MEM} {DAY} {DAYS}.",
+ "labour.approve": [
+  [
+   [
+    "slacker",
+    "thank you so much i literally could not have done one more thing today"
+   ],
+   [
+    "worker",
+    "you did not do a first thing today"
+   ],
+   [
+    "slacker",
+    "wow."
+   ]
   ],
-  "labour.deny": [
-    [["slacker", "so nobody is helping me. noted."], ["worker", "i offered. twice."], ["slacker", "noted !!"]],
-    [["slacker", "worked a whole day today. wild how nobody said anything"], ["other", "we all did that"], ["slacker", "ok"]],
-    [["slacker", "my back is in actual pieces but sure"], ["worker", "you carried one basket"], ["slacker", "a full one"]],
-    [["worker", "it went fine"], ["slacker", "it did not go fine"], ["worker", "it went fine"]],
-    [["slacker", "not everyone can just push through things"], ["other", "we are all pushing through things"], ["slacker", "not like this"]],
-    [["slacker", "harvest is done. no thanks to anyone."], ["worker", "i was standing next to you"], ["slacker", "physically"]]
+  [
+   [
+    "worker",
+    "so that was both fields. by myself."
+   ],
+   [
+    "slacker",
+    "and you did amazing 🫶"
+   ],
+   [
+    "worker",
+    "i am going to lie down"
+   ]
   ],
-
-  "vanity.approve": [
-    [["diva", "cabana update: it has a door now"], ["other", "we have forty kumquats left"], ["diva", "and a door"]],
-    [["diva", "before anyone starts, the bamboo was going spare"], ["other", "it was not going spare"], ["diva", "it was spiritually spare"]],
-    [["other", "what is that"], ["diva", "a private space for regulating"], ["other", "it has a porch"]],
-    [["diva", "everyone is welcome to visit the cabana"], ["other", "can we sleep in it"], ["diva", "visit"]],
-    [["diva", "thank you all for investing in my wellbeing"], ["other", "we did not vote on this"], ["diva", "it was felt"]],
-    [["other", "counted the rations. we are short."], ["diva", "do not make this about the cabana"], ["other", "it is about the cabana"]]
+  [
+   [
+    "slacker",
+    "feeling so much better after resting. ready to go tomorrow"
+   ],
+   [
+    "worker",
+    "you said that yesterday"
+   ],
+   [
+    "slacker",
+    "and i meant it yesterday"
+   ]
   ],
-  "vanity.deny": [
-    [["diva", "fine. no cabana. hope everyone enjoys the communal shed"], ["other", "i do, actually"], ["diva", "wasn't asking"]],
-    [["diva", "just so everyone knows, i asked for one thing"], ["other", "you asked for half the bamboo"], ["diva", "one thing"]],
-    [["diva", "this island does not value rest"], ["other", "we value bamboo"], ["diva", "clearly"]],
-    [["diva", "i will be sleeping in the shed with everyone else. as requested."], ["other", "nobody requested"], ["diva", "as decided"]],
-    [["other", "the bamboo is still there if anyone needs it"], ["diva", "i needed it"], ["other", "for a cabana"]],
-    [["diva", "no notes. none at all. very fair process."], ["other", "there was no process"], ["diva", "exactly"]]
+  [
+   [
+    "worker",
+    "does anyone else want to tell me what i did in a past life"
+   ],
+   [
+    "other",
+    "what happened"
+   ],
+   [
+    "worker",
+    "nothing. covered a shift. normal."
+   ]
   ],
-
-  "cleanse.allow": [
-    [["quiet", "who took the kumquats"], ["diva", "im on a cleanse"], ["quiet", "that was my share"], ["diva", "it's a cleanse"]],
-    [["diva", "day one of the cleanse and i already feel clearer"], ["quiet", "i feel hungry"], ["diva", "that's the toxins"]],
-    [["quiet", "genuinely what am i eating"], ["other", "rations"], ["quiet", "and {DIVA}"], ["other", "kumquats"]],
-    [["diva", "this is about discipline"], ["quiet", "it is about my food"], ["diva", "discipline"]],
-    [["diva", "i would do the same for any of you"], ["quiet", "you would eat my share for me"], ["diva", "if you needed it"]],
-    [["quiet", "cleanse day two"], ["diva", "thank you for respecting it"], ["quiet", "i am not respecting it"]]
+  [
+   [
+    "slacker",
+    "we should all be helping each other more"
+   ],
+   [
+    "worker",
+    "we should"
+   ],
+   [
+    "slacker",
+    "glad we agree"
+   ]
   ],
-  "cleanse.ration": [
-    [["diva", "cleanse is over apparently. by decree."], ["quiet", "i got my share back so"], ["diva", "congratulations"]],
-    [["diva", "splitting them evenly when some of us have a routine is insane"], ["quiet", "it is fruit"], ["diva", "it is a practice"]],
-    [["diva", "fine. everyone gets the same. very equal. very flat."], ["other", "that is what equal means"], ["diva", "mm"]],
-    [["quiet", "ate my own kumquats today. first time this week."], ["diva", "do not make it a thing"], ["quiet", "it is a thing"]],
-    [["diva", "my body is going to remember this"], ["other", "it is one kumquat"], ["diva", "it remembers"]],
-    [["other", "the kumquats got split"], ["diva", "i heard"], ["other", "you were standing there"]]
-  ],
-
-  "mediation.send.ok": [
-    [["mediator", "ok. six hours. but we are good now"], ["a", "we are fine"], ["b", "we are fine"], ["mediator", "say it like you mean it"]],
-    [["mediator", "they shook hands. i watched them do it"], ["a", "under duress"], ["b", "under duress"]],
-    [["a", "we talked"], ["b", "we talked"], ["mediator", "they talked. i facilitated. it was a lot."]],
-    [["mediator", "nobody cried. calling that a result."], ["a", "{MEDIATOR} cried"], ["mediator", "briefly"]],
-    [["other", "are they speaking"], ["mediator", "they are speaking"], ["a", "barely"], ["b", "barely"]],
-    [["mediator", "sorted. please do not ask me how."], ["other", "how"], ["mediator", "please"]]
-  ],
-  "mediation.send.fail": [
-    [["mediator", "i tried"], ["a", "you made it worse"], ["b", "you made it worse"], ["mediator", "well. you agree on something"]],
-    [["a", "{MEDIATOR} took a side"], ["b", "{MEDIATOR} took the other side"], ["mediator", "i took no sides"]],
-    [["mediator", "longest day of my life and nothing happened"], ["other", "nothing?"], ["mediator", "worse than nothing"]],
-    [["a", "i am not doing that again"], ["b", "agreed"], ["mediator", "that is two things you agree on"]],
-    [["mediator", "i am out. you two sort it."], ["a", "we were sorting it"], ["b", "we were not"]],
-    [["other", "how did mediation go"], ["a", "do not"], ["b", "do not"], ["mediator", "do not"]]
-  ],
-  "mediation.leave": [
-    [["a", "i am not going to the east field while {B} is there"], ["b", "nobody asked you to"], ["other", "the east field is empty. nothing was harvested."]],
-    [["other", "are those two speaking yet"], ["a", "no"], ["b", "no"]],
-    [["a", "i will work anywhere that is not where {B} is"], ["b", "that is most of the island"], ["a", "not most"]],
-    [["other", "we lost a day of harvest to this"], ["a", "not my doing"], ["b", "not my doing"]],
-    [["b", "i was there first"], ["a", "you were not"], ["other", "i was there first and i left"]],
-    [["other", "the sector is just sitting there"], ["a", "then go and work it"], ["other", "i am not getting involved"]]
-  ],
-
-  "grudge.drop": [
-    [["holder", "fine. dropping it."], ["holder", "(for now)"], ["about", "thank you"]],
-    [["holder", "i have been told to move on from {MEM}"], ["about", "good"], ["holder", "i said told"]],
-    [["holder", "ok. never mentioning {MEM} again."], ["other", "you just mentioned it"], ["holder", "last time"]],
-    [["about", "so are we done with {MEM}"], ["holder", "we are done"], ["about", "really done"], ["holder", "do not push it"]],
-    [["holder", "letting go of {MEM} after {DAYS}. growth."], ["about", "thank you"], ["holder", "i want that noted as well"]],
-    [["holder", "moving on"], ["other", "from what"], ["holder", "exactly"]]
-  ],
-  "grudge.run": [
-    [["holder", "remember {MEM}?"], ["about", "it has been {DAYS}"], ["holder", "and?"]],
-    [["holder", "not to bring up {MEM} again but"], ["other", "then do not"], ["holder", "so anyway {MEM}"]],
-    [["about", "we are really still on {MEM}"], ["holder", "day {DAY} was day {DAY}"], ["about", "ok"]],
-    [["holder", "some of us have longer memories"], ["about", "some of us have shorter ones"], ["holder", "{MEM}"]],
-    [["other", "what are those two on about"], ["about", "{MEM}"], ["other", "still?"], ["about", "still"]],
-    [["holder", "i am fine. {MEM} was {DAYS} ago and i am fine."], ["about", "you brought it up"], ["holder", "i am fine"]]
-  ],
-
-  "sickness.send.ok": [
-    [["goer", "we got the medicine"], ["sick", "i am not going to forget this"], ["other", "you say that now"]],
-    [["goer", "that walk was eleven hours"], ["sick", "thank you. genuinely."], ["goer", "eleven"]],
-    [["sick", "you actually went"], ["goer", "we actually went"], ["sick", "i did not think you would"]],
-    [["goer", "back. medicine delivered. never again."], ["sick", "never again?"], ["goer", "do not get sick again"]],
-    [["other", "they made it"], ["sick", "who went"], ["other", "{GOER}. ask the rest later."]],
-    [["sick", "whatever happens after this, {GOER} went"], ["goer", "we all went"], ["sick", "i know who went"]]
-  ],
-  "sickness.send.fail": [
-    [["sick", "so two of you went"], ["refuser", "it is a long walk"], ["sick", "i am writing this down"]],
-    [["refuser", "i would have gone if it was closer"], ["sick", "closer than the medicine"], ["refuser", "yes"]],
-    [["sick", "two. out of five."], ["other", "it was a bad day for it"], ["sick", "for me as well"]],
-    [["refuser", "there was a lot on"], ["sick", "there was"], ["refuser", "so"], ["sick", "so"]],
-    [["sick", "i want everyone to know exactly who walked"], ["other", "do we have to do this now"], ["sick", "yes"]],
-    [["refuser", "we sent who we could"], ["sick", "you sent who wanted to go"]]
-  ],
-  "sickness.wait": [
-    [["sick", "nobody is coming are they"], ["other", "we are really busy"], ["sick", "ok"]],
-    [["sick", "still here. still sick."], ["other", "💗"], ["sick", "do not send a heart"]],
-    [["other", "how are you feeling"], ["sick", "nobody has left the camp"], ["other", "that is not an answer"], ["sick", "it is"]],
-    [["sick", "day two of waiting"], ["refuser", "the harvest was important"], ["sick", "noted"]],
-    [["sick", "i can hear everyone working"], ["other", "we are"], ["sick", "i know"]],
-    [["refuser", "we will go tomorrow"], ["sick", "you said that"], ["refuser", "tomorrow"]]
+  [
+   [
+    "other",
+    "why is {WORKER} asleep standing up"
+   ],
+   [
+    "worker",
+    "two shifts"
+   ],
+   [
+    "slacker",
+    "they offered"
+   ]
   ]
+ ],
+ "labour.deny": [
+  [
+   [
+    "slacker",
+    "so nobody is helping me. noted."
+   ],
+   [
+    "worker",
+    "i offered. twice."
+   ],
+   [
+    "slacker",
+    "noted !!"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "worked a whole day today. wild how nobody said anything"
+   ],
+   [
+    "other",
+    "we all did that"
+   ],
+   [
+    "slacker",
+    "ok"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "my back is in actual pieces but sure"
+   ],
+   [
+    "worker",
+    "you carried one basket"
+   ],
+   [
+    "slacker",
+    "a full one"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "it went fine"
+   ],
+   [
+    "slacker",
+    "it did not go fine"
+   ],
+   [
+    "worker",
+    "it went fine"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "not everyone can just push through things"
+   ],
+   [
+    "other",
+    "we are all pushing through things"
+   ],
+   [
+    "slacker",
+    "not like this"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "harvest is done. no thanks to anyone."
+   ],
+   [
+    "worker",
+    "i was standing next to you"
+   ],
+   [
+    "slacker",
+    "physically"
+   ]
+  ]
+ ],
+ "vanity.approve": [
+  [
+   [
+    "diva",
+    "cabana update: it has a door now"
+   ],
+   [
+    "other",
+    "we have forty kumquats left"
+   ],
+   [
+    "diva",
+    "and a door"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "before anyone starts, the bamboo was going spare"
+   ],
+   [
+    "other",
+    "it was not going spare"
+   ],
+   [
+    "diva",
+    "it was spiritually spare"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what is that"
+   ],
+   [
+    "diva",
+    "a private space for regulating"
+   ],
+   [
+    "other",
+    "it has a porch"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "everyone is welcome to visit the cabana"
+   ],
+   [
+    "other",
+    "can we sleep in it"
+   ],
+   [
+    "diva",
+    "visit"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "thank you all for investing in my wellbeing"
+   ],
+   [
+    "other",
+    "we did not vote on this"
+   ],
+   [
+    "diva",
+    "it was felt"
+   ]
+  ],
+  [
+   [
+    "other",
+    "counted the rations. we are short."
+   ],
+   [
+    "diva",
+    "do not make this about the cabana"
+   ],
+   [
+    "other",
+    "it is about the cabana"
+   ]
+  ]
+ ],
+ "vanity.deny": [
+  [
+   [
+    "diva",
+    "fine. no cabana. hope everyone enjoys the communal shed"
+   ],
+   [
+    "other",
+    "i do, actually"
+   ],
+   [
+    "diva",
+    "wasn't asking"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "just so everyone knows, i asked for one thing"
+   ],
+   [
+    "other",
+    "you asked for half the bamboo"
+   ],
+   [
+    "diva",
+    "one thing"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "this island does not value rest"
+   ],
+   [
+    "other",
+    "we value bamboo"
+   ],
+   [
+    "diva",
+    "clearly"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "i will be sleeping in the shed with everyone else. as requested."
+   ],
+   [
+    "other",
+    "nobody requested"
+   ],
+   [
+    "diva",
+    "as decided"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the bamboo is still there if anyone needs it"
+   ],
+   [
+    "diva",
+    "i needed it"
+   ],
+   [
+    "other",
+    "for a cabana"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "no notes. none at all. very fair process."
+   ],
+   [
+    "other",
+    "there was no process"
+   ],
+   [
+    "diva",
+    "exactly"
+   ]
+  ]
+ ],
+ "cleanse.allow": [
+  [
+   [
+    "quiet",
+    "who took the kumquats"
+   ],
+   [
+    "diva",
+    "im on a cleanse"
+   ],
+   [
+    "quiet",
+    "that was my share"
+   ],
+   [
+    "diva",
+    "it's a cleanse"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "day one of the cleanse and i already feel clearer"
+   ],
+   [
+    "quiet",
+    "i feel hungry"
+   ],
+   [
+    "diva",
+    "that's the toxins"
+   ]
+  ],
+  [
+   [
+    "quiet",
+    "genuinely what am i eating"
+   ],
+   [
+    "other",
+    "rations"
+   ],
+   [
+    "quiet",
+    "and {DIVA}"
+   ],
+   [
+    "other",
+    "kumquats"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "this is about discipline"
+   ],
+   [
+    "quiet",
+    "it is about my food"
+   ],
+   [
+    "diva",
+    "discipline"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "i would do the same for any of you"
+   ],
+   [
+    "quiet",
+    "you would eat my share for me"
+   ],
+   [
+    "diva",
+    "if you needed it"
+   ]
+  ],
+  [
+   [
+    "quiet",
+    "cleanse day two"
+   ],
+   [
+    "diva",
+    "thank you for respecting it"
+   ],
+   [
+    "quiet",
+    "i am not respecting it"
+   ]
+  ]
+ ],
+ "cleanse.ration": [
+  [
+   [
+    "diva",
+    "cleanse is over apparently. by decree."
+   ],
+   [
+    "quiet",
+    "i got my share back so"
+   ],
+   [
+    "diva",
+    "congratulations"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "splitting them evenly when some of us have a routine is insane"
+   ],
+   [
+    "quiet",
+    "it is fruit"
+   ],
+   [
+    "diva",
+    "it is a practice"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "fine. everyone gets the same. very equal. very flat."
+   ],
+   [
+    "other",
+    "that is what equal means"
+   ],
+   [
+    "diva",
+    "mm"
+   ]
+  ],
+  [
+   [
+    "quiet",
+    "ate my own kumquats today. first time this week."
+   ],
+   [
+    "diva",
+    "do not make it a thing"
+   ],
+   [
+    "quiet",
+    "it is a thing"
+   ]
+  ],
+  [
+   [
+    "diva",
+    "my body is going to remember this"
+   ],
+   [
+    "other",
+    "it is one kumquat"
+   ],
+   [
+    "diva",
+    "it remembers"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the kumquats got split"
+   ],
+   [
+    "diva",
+    "i heard"
+   ],
+   [
+    "other",
+    "you were standing there"
+   ]
+  ]
+ ],
+ "mediation.send.ok": [
+  [
+   [
+    "mediator",
+    "ok. six hours. but we are good now"
+   ],
+   [
+    "a",
+    "we are fine"
+   ],
+   [
+    "b",
+    "we are fine"
+   ],
+   [
+    "mediator",
+    "say it like you mean it"
+   ]
+  ],
+  [
+   [
+    "mediator",
+    "they shook hands. i watched them do it"
+   ],
+   [
+    "a",
+    "under duress"
+   ],
+   [
+    "b",
+    "under duress"
+   ]
+  ],
+  [
+   [
+    "a",
+    "we talked"
+   ],
+   [
+    "b",
+    "we talked"
+   ],
+   [
+    "mediator",
+    "they talked. i facilitated. it was a lot."
+   ]
+  ],
+  [
+   [
+    "mediator",
+    "nobody cried. calling that a result."
+   ],
+   [
+    "a",
+    "{MEDIATOR} cried"
+   ],
+   [
+    "mediator",
+    "briefly"
+   ]
+  ],
+  [
+   [
+    "other",
+    "are they speaking"
+   ],
+   [
+    "mediator",
+    "they are speaking"
+   ],
+   [
+    "a",
+    "barely"
+   ],
+   [
+    "b",
+    "barely"
+   ]
+  ],
+  [
+   [
+    "mediator",
+    "sorted. please do not ask me how."
+   ],
+   [
+    "other",
+    "how"
+   ],
+   [
+    "mediator",
+    "please"
+   ]
+  ]
+ ],
+ "mediation.send.fail": [
+  [
+   [
+    "mediator",
+    "i tried"
+   ],
+   [
+    "a",
+    "you made it worse"
+   ],
+   [
+    "b",
+    "you made it worse"
+   ],
+   [
+    "mediator",
+    "well. you agree on something"
+   ]
+  ],
+  [
+   [
+    "a",
+    "{MEDIATOR} took a side"
+   ],
+   [
+    "b",
+    "{MEDIATOR} took the other side"
+   ],
+   [
+    "mediator",
+    "i took no sides"
+   ]
+  ],
+  [
+   [
+    "mediator",
+    "longest day of my life and nothing happened"
+   ],
+   [
+    "other",
+    "nothing?"
+   ],
+   [
+    "mediator",
+    "worse than nothing"
+   ]
+  ],
+  [
+   [
+    "a",
+    "i am not doing that again"
+   ],
+   [
+    "b",
+    "agreed"
+   ],
+   [
+    "mediator",
+    "that is two things you agree on"
+   ]
+  ],
+  [
+   [
+    "mediator",
+    "i am out. you two sort it."
+   ],
+   [
+    "a",
+    "we were sorting it"
+   ],
+   [
+    "b",
+    "we were not"
+   ]
+  ],
+  [
+   [
+    "other",
+    "how did mediation go"
+   ],
+   [
+    "a",
+    "do not"
+   ],
+   [
+    "b",
+    "do not"
+   ],
+   [
+    "mediator",
+    "do not"
+   ]
+  ]
+ ],
+ "mediation.leave": [
+  [
+   [
+    "a",
+    "i am not going to the east field while {B} is there"
+   ],
+   [
+    "b",
+    "nobody asked you to"
+   ],
+   [
+    "other",
+    "the east field is empty. nothing was harvested."
+   ]
+  ],
+  [
+   [
+    "other",
+    "are those two speaking yet"
+   ],
+   [
+    "a",
+    "no"
+   ],
+   [
+    "b",
+    "no"
+   ]
+  ],
+  [
+   [
+    "a",
+    "i will work anywhere that is not where {B} is"
+   ],
+   [
+    "b",
+    "that is most of the island"
+   ],
+   [
+    "a",
+    "not most"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we lost a day of harvest to this"
+   ],
+   [
+    "a",
+    "not my doing"
+   ],
+   [
+    "b",
+    "not my doing"
+   ]
+  ],
+  [
+   [
+    "b",
+    "i was there first"
+   ],
+   [
+    "a",
+    "you were not"
+   ],
+   [
+    "other",
+    "i was there first and i left"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the sector is just sitting there"
+   ],
+   [
+    "a",
+    "then go and work it"
+   ],
+   [
+    "other",
+    "i am not getting involved"
+   ]
+  ]
+ ],
+ "grudge.drop": [
+  [
+   [
+    "holder",
+    "fine. dropping it."
+   ],
+   [
+    "holder",
+    "(for now)"
+   ],
+   [
+    "about",
+    "thank you"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i have been told to move on from {MEM}"
+   ],
+   [
+    "about",
+    "good"
+   ],
+   [
+    "holder",
+    "i said told"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "ok. never mentioning {MEM} again."
+   ],
+   [
+    "other",
+    "you just mentioned it"
+   ],
+   [
+    "holder",
+    "last time"
+   ]
+  ],
+  [
+   [
+    "about",
+    "so are we done with {MEM}"
+   ],
+   [
+    "holder",
+    "we are done"
+   ],
+   [
+    "about",
+    "really done"
+   ],
+   [
+    "holder",
+    "do not push it"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "letting go of {MEM} after {DAYS}. growth."
+   ],
+   [
+    "about",
+    "thank you"
+   ],
+   [
+    "holder",
+    "i want that noted as well"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "moving on"
+   ],
+   [
+    "other",
+    "from what"
+   ],
+   [
+    "holder",
+    "exactly"
+   ]
+  ]
+ ],
+ "grudge.run": [
+  [
+   [
+    "holder",
+    "remember {MEM}?"
+   ],
+   [
+    "about",
+    "it has been {DAYS}"
+   ],
+   [
+    "holder",
+    "and?"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "not to bring up {MEM} again but"
+   ],
+   [
+    "other",
+    "then do not"
+   ],
+   [
+    "holder",
+    "so anyway {MEM}"
+   ]
+  ],
+  [
+   [
+    "about",
+    "we are really still on {MEM}"
+   ],
+   [
+    "holder",
+    "day {DAY} was day {DAY}"
+   ],
+   [
+    "about",
+    "ok"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "some of us have longer memories"
+   ],
+   [
+    "about",
+    "some of us have shorter ones"
+   ],
+   [
+    "holder",
+    "{MEM}"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what are those two on about"
+   ],
+   [
+    "about",
+    "{MEM}"
+   ],
+   [
+    "other",
+    "still?"
+   ],
+   [
+    "about",
+    "still"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i am fine. {MEM} was {DAYS} ago and i am fine."
+   ],
+   [
+    "about",
+    "you brought it up"
+   ],
+   [
+    "holder",
+    "i am fine"
+   ]
+  ]
+ ],
+ "sickness.send.ok": [
+  [
+   [
+    "goer",
+    "we got the medicine"
+   ],
+   [
+    "sick",
+    "i am not going to forget this"
+   ],
+   [
+    "other",
+    "you say that now"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "that walk was eleven hours"
+   ],
+   [
+    "sick",
+    "thank you. genuinely."
+   ],
+   [
+    "goer",
+    "eleven"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "you actually went"
+   ],
+   [
+    "goer",
+    "we actually went"
+   ],
+   [
+    "sick",
+    "i did not think you would"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "back. medicine delivered. never again."
+   ],
+   [
+    "sick",
+    "never again?"
+   ],
+   [
+    "goer",
+    "do not get sick again"
+   ]
+  ],
+  [
+   [
+    "other",
+    "they made it"
+   ],
+   [
+    "sick",
+    "who went"
+   ],
+   [
+    "other",
+    "{GOER}. ask the rest later."
+   ]
+  ],
+  [
+   [
+    "sick",
+    "whatever happens after this, {GOER} went"
+   ],
+   [
+    "goer",
+    "we all went"
+   ],
+   [
+    "sick",
+    "i know who went"
+   ]
+  ]
+ ],
+ "sickness.send.fail": [
+  [
+   [
+    "sick",
+    "so two of you went"
+   ],
+   [
+    "refuser",
+    "it is a long walk"
+   ],
+   [
+    "sick",
+    "i am writing this down"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "i would have gone if it was closer"
+   ],
+   [
+    "sick",
+    "closer than the medicine"
+   ],
+   [
+    "refuser",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "two. out of five."
+   ],
+   [
+    "other",
+    "it was a bad day for it"
+   ],
+   [
+    "sick",
+    "for me as well"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "there was a lot on"
+   ],
+   [
+    "sick",
+    "there was"
+   ],
+   [
+    "refuser",
+    "so"
+   ],
+   [
+    "sick",
+    "so"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "i want everyone to know exactly who walked"
+   ],
+   [
+    "other",
+    "do we have to do this now"
+   ],
+   [
+    "sick",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "we sent who we could"
+   ],
+   [
+    "sick",
+    "you sent who wanted to go"
+   ]
+  ]
+ ],
+ "sickness.wait": [
+  [
+   [
+    "sick",
+    "nobody is coming are they"
+   ],
+   [
+    "other",
+    "we are really busy"
+   ],
+   [
+    "sick",
+    "ok"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "still here. still sick."
+   ],
+   [
+    "other",
+    "💗"
+   ],
+   [
+    "sick",
+    "do not send a heart"
+   ]
+  ],
+  [
+   [
+    "other",
+    "how are you feeling"
+   ],
+   [
+    "sick",
+    "nobody has left the camp"
+   ],
+   [
+    "other",
+    "that is not an answer"
+   ],
+   [
+    "sick",
+    "it is"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "day two of waiting"
+   ],
+   [
+    "refuser",
+    "the harvest was important"
+   ],
+   [
+    "sick",
+    "noted"
+   ]
+  ],
+  [
+   [
+    "sick",
+    "i can hear everyone working"
+   ],
+   [
+    "other",
+    "we are"
+   ],
+   [
+    "sick",
+    "i know"
+   ]
+  ],
+  [
+   [
+    "refuser",
+    "we will go tomorrow"
+   ],
+   [
+    "sick",
+    "you said that"
+   ],
+   [
+    "refuser",
+    "tomorrow"
+   ]
+  ]
+ ],
+ "spectacle.let.ok": [
+  [
+   [
+    "show",
+    "told you"
+   ],
+   [
+    "other",
+    "you did not tell anyone anything"
+   ],
+   [
+    "show",
+    "i told myself"
+   ]
+  ],
+  [
+   [
+    "other",
+    "ok that was actually good"
+   ],
+   [
+    "show",
+    "say it again"
+   ],
+   [
+    "other",
+    "no"
+   ]
+  ],
+  [
+   [
+    "show",
+    "and that is how it is done"
+   ],
+   [
+    "other",
+    "nobody asked how it is done"
+   ],
+   [
+    "show",
+    "they are asking now"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i had money on that going badly"
+   ],
+   [
+    "show",
+    "who did you have money with"
+   ],
+   [
+    "other",
+    "myself"
+   ]
+  ],
+  [
+   [
+    "show",
+    "who saw it"
+   ],
+   [
+    "other",
+    "all of us saw it"
+   ],
+   [
+    "show",
+    "good"
+   ],
+   [
+    "other",
+    "you can stop now"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{CROWD} watched that"
+   ],
+   [
+    "show",
+    "{CROWD} is not enough"
+   ],
+   [
+    "other",
+    "it is six of us on an island"
+   ]
+  ]
+ ],
+ "spectacle.let.fail": [
+  [
+   [
+    "show",
+    "we do not talk about that"
+   ],
+   [
+    "other",
+    "{CROWD} saw it"
+   ],
+   [
+    "show",
+    "we still do not talk about it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "are you ok"
+   ],
+   [
+    "show",
+    "i am fine"
+   ],
+   [
+    "other",
+    "you are not fine"
+   ],
+   [
+    "show",
+    "i am not fine"
+   ]
+  ],
+  [
+   [
+    "show",
+    "the conditions were wrong"
+   ],
+   [
+    "other",
+    "the conditions were a tuesday"
+   ],
+   [
+    "show",
+    "exactly"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i am never getting that out of my head"
+   ],
+   [
+    "show",
+    "please try"
+   ],
+   [
+    "other",
+    "i will try"
+   ]
+  ],
+  [
+   [
+    "show",
+    "everyone can go back to work now"
+   ],
+   [
+    "other",
+    "we are at work"
+   ],
+   [
+    "show",
+    "then work"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so that happened"
+   ],
+   [
+    "show",
+    "it did not"
+   ],
+   [
+    "other",
+    "it did and we were all here"
+   ]
+  ]
+ ],
+ "spectacle.stop": [
+  [
+   [
+    "show",
+    "i was ready"
+   ],
+   [
+    "other",
+    "you were not ready"
+   ],
+   [
+    "show",
+    "we will never know"
+   ]
+  ],
+  [
+   [
+    "other",
+    "probably for the best"
+   ],
+   [
+    "show",
+    "do not do that"
+   ],
+   [
+    "other",
+    "do what"
+   ],
+   [
+    "show",
+    "that"
+   ]
+  ],
+  [
+   [
+    "show",
+    "talked out of it. in front of everyone."
+   ],
+   [
+    "other",
+    "that is the bit you mind?"
+   ],
+   [
+    "show",
+    "that is the bit i mind"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what was the plan even"
+   ],
+   [
+    "show",
+    "you will never find out now"
+   ]
+  ],
+  [
+   [
+    "show",
+    "i had it"
+   ],
+   [
+    "other",
+    "you had something"
+   ],
+   [
+    "show",
+    "i had it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "nobody is going to remember this"
+   ],
+   [
+    "show",
+    "i am going to remember this"
+   ]
+  ]
+ ],
+ "exposure.say": [
+  [
+   [
+    "teller",
+    "go on then. tell them about {MEM}."
+   ],
+   [
+    "subject",
+    "that is not what happened"
+   ],
+   [
+    "teller",
+    "it is exactly what happened"
+   ],
+   [
+    "other",
+    "oh"
+   ]
+  ],
+  [
+   [
+    "teller",
+    "day {DAY}. ask them."
+   ],
+   [
+    "subject",
+    "i am not doing this"
+   ],
+   [
+    "other",
+    "what happened on day {DAY}"
+   ],
+   [
+    "subject",
+    "nothing"
+   ]
+  ],
+  [
+   [
+    "other",
+    "wait what about {MEM}"
+   ],
+   [
+    "subject",
+    "who told you"
+   ],
+   [
+    "teller",
+    "everyone knows"
+   ],
+   [
+    "subject",
+    "they did not before"
+   ]
+  ],
+  [
+   [
+    "teller",
+    "i am tired of being the only one who knows"
+   ],
+   [
+    "subject",
+    "so now nobody is"
+   ],
+   [
+    "teller",
+    "now nobody is"
+   ]
+  ],
+  [
+   [
+    "subject",
+    "you did not have to say it out loud"
+   ],
+   [
+    "teller",
+    "i did though"
+   ],
+   [
+    "other",
+    "i mean. a bit."
+   ]
+  ],
+  [
+   [
+    "other",
+    "is that true"
+   ],
+   [
+    "subject",
+    "it is complicated"
+   ],
+   [
+    "teller",
+    "it is not complicated"
+   ],
+   [
+    "other",
+    "right"
+   ]
+  ]
+ ],
+ "exposure.hush": [
+  [
+   [
+    "teller",
+    "i was going to say something"
+   ],
+   [
+    "subject",
+    "i know"
+   ],
+   [
+    "teller",
+    "i did not say it"
+   ],
+   [
+    "subject",
+    "i know"
+   ]
+  ],
+  [
+   [
+    "other",
+    "why does nobody finish a sentence around here"
+   ],
+   [
+    "teller",
+    "dropped it"
+   ],
+   [
+    "subject",
+    "thank you"
+   ]
+  ],
+  [
+   [
+    "teller",
+    "that was me being generous"
+   ],
+   [
+    "subject",
+    "it was"
+   ],
+   [
+    "teller",
+    "do not get used to it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so what was it"
+   ],
+   [
+    "teller",
+    "nothing"
+   ],
+   [
+    "other",
+    "it was not nothing"
+   ],
+   [
+    "teller",
+    "it was nothing"
+   ]
+  ],
+  [
+   [
+    "subject",
+    "you could have ended me"
+   ],
+   [
+    "teller",
+    "i could have"
+   ],
+   [
+    "subject",
+    "why not"
+   ],
+   [
+    "teller",
+    "do not ask me again"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that is the second time you have started that sentence"
+   ],
+   [
+    "teller",
+    "and the second time i have stopped"
+   ],
+   [
+    "subject",
+    "yes"
+   ]
+  ]
+ ]
 }

@@ -144,9 +144,15 @@ function pickReceipt(
   const m = ripe[Math.floor(rng() * ripe.length)]!;
   const holder = byId.get(m.holder), about = byId.get(m.about);
   if (!holder || !about) return null;
-  const t = templates as { grudge: string[]; credit: string[] };
-  const lines = m.weight < 0 ? t.grudge : t.credit;
-  const tpl = lines[choose('receipt', lines.length, rng)]!;
+  const t = templates as unknown as Record<string, string[]>;
+  // The public kinds get their own voice. A humiliation is not a grievance
+  // against one person and a debt the whole island owes someone is not the
+  // same as being grateful to them, so neither should borrow those lines.
+  const lines =
+    m.kind === 'humiliation' ? t.humiliation!
+    : m.kind === 'owed' ? t.owed!
+    : m.weight < 0 ? t.grudge! : t.credit!;
+  const tpl = lines[choose(`receipt.${m.kind === 'humiliation' || m.kind === 'owed' ? m.kind : m.weight < 0 ? 'grudge' : 'credit'}`, lines.length, rng)]!;
   return {
     from: null,
     kind: 'receipt',

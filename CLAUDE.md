@@ -138,6 +138,11 @@ Two consequences to respect:
   system needs both a fall and a recovery, give them different timescales:
   an event against a streak, not a trickle against a trickle (D29).
 
+- **Standing is earned by cost borne for others, never by being impressive.**
+  That line is what makes "well liked" mean something different from
+  "useful" or "spectacular", and it is the only reason the acclaim channel
+  does not collapse back into the effort axis.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

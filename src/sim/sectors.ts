@@ -13,6 +13,7 @@
 
 import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
+import { standing, WELL_LIKED } from './standing.ts';
 import { HOSTILE, BONDED } from './relations.ts';
 
 export type SectorId = 'fields' | 'camp' | 'beach' | 'ridge' | 'dock';
@@ -76,10 +77,30 @@ export function autoAssign(cast: Villager[], rel: Relations, policy: Policy): As
     return out;
   }
 
-  for (const v of order) {
+  // Well-liked villagers are placed first, and spread out, because each one
+  // lifts the output of whoever works beside them (MORALE_LIFT). Crowding
+  // them onto the best ground wastes them. Without this, smart assignment
+  // stopped beating naive spreading outright — 72% against 73% — because it
+  // was still playing the version of the game that only had feuds in it.
+  const liked = policy === 'smart'
+    ? [...cast].filter(v => standing(cast, rel, v.id) >= WELL_LIKED)
+        .sort((a, b) => standing(cast, rel, b.id) - standing(cast, rel, a.id))
+    : [];
+  const rest = order.filter(v => !liked.includes(v));
+
+  if (liked.length) {
+    const ring = [...SECTORS].sort((a, b) => b.yield - a.yield);
+    liked.forEach((v, i) => place(v, ring[i % ring.length]!.id));
+  }
+
+  for (const v of rest) {
     const ranked = [...SECTORS].sort((a, b) => {
       const open = (s: Sector) => s.yield * crowding(s, (counts.get(s.id) ?? 0) + 1);
-      return open(b) - open(a);
+      // Working next to someone the island is glad to have is worth real
+      // output, so it belongs in the ranking rather than only in hindsight.
+      const morale = (s: Sector) =>
+        members.get(s.id)!.some(o => liked.includes(o)) ? 1.12 : 1;
+      return open(b) * morale(b) - open(a) * morale(a);
     });
     const pick = ranked.find(s => {
       if (policy !== 'smart') return true;

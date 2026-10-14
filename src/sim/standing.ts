@@ -20,18 +20,23 @@
 import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
 
-/** The island defers to them. */
-export const ESTEEMED = 55;
+/** The island would do anything for them. */
+export const CHERISHED = 72;
+/** Well liked: people are glad they are here. */
+export const WELL_LIKED = 45;
+/** @deprecated the old single band above zero; WELL_LIKED replaced it. */
+export const ESTEEMED = WELL_LIKED;
 /** People have stopped taking them seriously. */
 export const DIMINISHED = 0;
 /** Nobody will follow them anywhere. Exile stops being cruel and starts
  *  being the obvious thing to do. */
 export const DISGRACED = -35;
 
-export type Band = 'esteemed' | 'held' | 'diminished' | 'disgraced';
+export type Band = 'cherished' | 'well liked' | 'held' | 'diminished' | 'disgraced';
 
 export function bandOf(value: number): Band {
-  if (value >= ESTEEMED) return 'esteemed';
+  if (value >= CHERISHED) return 'cherished';
+  if (value >= WELL_LIKED) return 'well liked';
   if (value >= DIMINISHED) return 'held';
   if (value > DISGRACED) return 'diminished';
   return 'disgraced';
@@ -97,7 +102,7 @@ export const DISGRACE_STICKS = 0.25;
 /** Needs to be roughly ten times an ordinary card's respect movement
  *  (measured at 2.24 points of standing) or it reads as a nudge rather
  *  than as the thing everyone is going to talk about. */
-export const HUMILIATION_RATE = 36;
+export const HUMILIATION_RATE = 44;
 /** How much of the sting a friend absorbs on your behalf. */
 export const GRACE = 0.5;
 
@@ -222,6 +227,57 @@ export function earned(
     const present = saw.includes(w.id) ? 1 : HEARSAY;
     const gain = RESPECT_RATE * Math.min(1.4, ratio) * push * present;
     if (gain > 0.3) out.push({ subject: subject.id, witness: w.id, gain });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ *
+ * Acclaim: the mirror of humiliation.
+ *
+ * One principle, and it is what separates being well liked from being
+ * impressive: standing is earned by COST BORNE FOR OTHERS. Walking
+ * through the night for someone who is ill, sitting between two people
+ * who are not speaking, covering a shift that was not yours, giving up
+ * the cabana — these are acclaim. Pulling off a public stunt is not; the
+ * spectacle card pays its winner in respect directly, and less of it,
+ * because the island can be impressed by someone it does not love.
+ *
+ * Deliberately event-driven, like humiliation, and not a daily flow.
+ * Letting every villager earn standing from an ordinary good day was
+ * tried during the redemption work and simply re-inflated the island,
+ * which is the ratchet this whole system exists to remove.
+ * ------------------------------------------------------------------ */
+
+/** Slightly under HUMILIATION_RATE. It is easier to lose the island's
+ *  good opinion than to earn it, which is both true and the only way the
+ *  bottom of the scale stays reachable. */
+export const ACCLAIM_RATE = 30;
+/** How much of the credit someone who dislikes you withholds. The mirror
+ *  of GRACE: a friend is kind about your failure, an enemy is grudging
+ *  about your kindness. */
+export const SPITE = 0.55;
+
+export interface Acclaim { subject: VillagerId; witness: VillagerId; gain: number }
+
+/** Pure. `severity` is 0..1 and belongs to the card: how much it cost them. */
+export function acclaim(
+  cast: readonly Villager[],
+  rel: Relations,
+  subject: VillagerId,
+  saw: readonly VillagerId[],
+  severity: number
+): Acclaim[] {
+  const out: Acclaim[] = [];
+  const here = standing(cast, rel, subject);
+  // Same diminishing shape as everything else that climbs in this game:
+  // becoming well liked is quick, becoming cherished is not.
+  const headroom = (1 - Math.max(0, here) / 115) ** 1.3;
+  for (const w of cast) {
+    if (w.id === subject) continue;
+    const spite = Math.max(0, -rel.get(w.id, subject).affinity) / 100;
+    const present = saw.includes(w.id) ? 1 : HEARSAY;
+    const gain = ACCLAIM_RATE * severity * present * headroom * (1 - SPITE * spite);
+    if (gain > 0.4) out.push({ subject, witness: w.id, gain });
   }
   return out;
 }

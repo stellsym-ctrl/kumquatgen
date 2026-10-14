@@ -1,42 +1,64 @@
 {
-  "_comment": "Receipt lines. One fires per evening report, quoting the Burn Book directly. The difference between 'is annoyed with you' and 'has not forgotten the kumquats on day 4' is the entire product, so these get a guaranteed slot. Slots: {A} the one who remembers, {B} the one they remember it about, {MEM} the thing, {DAY} when, {DAYS} how long ago.",
-  "grudge": [
-    "{A} has not forgotten {MEM} on day {DAY}, and will bring it up at every meal for the rest of time.",
-    "{A} keeps a list. {B} is on it twice, both times for {MEM}.",
-    "Nobody has mentioned {MEM} in {DAYS}, which is how you know {A} is still thinking about it.",
-    "{A} brought up {MEM} again. Day {DAY}. {B} has stopped replying.",
-    "It has been {DAYS} and {A} can still tell you exactly what {B} did about {MEM}.",
-    "{A} has started referring to {MEM} as 'the incident'.",
-    "{B} walked past. {A} said nothing, loudly.",
-    "{A} is being very normal about {MEM}, in the way that means the opposite.",
-    "Day {DAY} is apparently still happening, as far as {A} is concerned.",
-    "{A} told three people about {MEM} today. {B} was not one of them.",
-    "{A} and {B} managed a whole meal without saying {MEM}. Everyone noticed the effort.",
-    "Ask {A} about {MEM} and you will lose {DAYS} of your life.",
-    "{A} has forgiven {B} for {MEM}. {A} has not stopped mentioning it.",
-    "Somebody said the word 'kumquat' near {A} today and the temperature dropped.",
-    "{A} is keeping score. The score is {MEM}, since day {DAY}."
-  ],
-  "labour": [
-    "{A} says they are at their absolute limit and would like {B} to take the harvest as well.",
-    "{A} has developed a condition that flares up exactly at harvest time.",
-    "{A} is conserving energy for something unspecified."
-  ],
-  "vanity": [
-    "{A} needs twenty premium kumquats and half the good bamboo. For morale.",
-    "{A} has drawn plans. The plans require everyone else's rations.",
-    "{A} would like it on record that this is an investment in the island."
-  ],
-  "credit": [
-    "{A} has not forgotten that {B} stepped in over {MEM}. Day {DAY}.",
-    "{A} brings up {MEM} the way other people bring up grievances. Fondly, and constantly.",
-    "Whatever else happens on this island, {A} owes {B} for {MEM}.",
-    "{A} saved {B} a seat at dinner. Nobody mentioned it. Everybody noticed.",
-    "It has been {DAYS} and {A} still tells the story of {MEM} like it happened this morning.",
-    "{A} and {B} have an understanding now. It dates to {MEM}.",
-    "{B} did not have to do that, and {A} knows it.",
-    "{A} would walk across the island for {B}. The offer is open.",
-    "Ask {A} about {MEM} and you will get a surprisingly warm answer.",
-    "{A} has started saving the good kumquats for {B}."
-  ]
+ "_comment": "Receipt lines. One fires per evening report, quoting the Burn Book directly. The difference between 'is annoyed with you' and 'has not forgotten the kumquats on day 4' is the entire product, so these get a guaranteed slot. Slots: {A} the one who remembers, {B} the one they remember it about, {MEM} the thing, {DAY} when, {DAYS} how long ago.",
+ "grudge": [
+  "{A} has not forgotten {MEM} on day {DAY}, and will bring it up at every meal for the rest of time.",
+  "{A} keeps a list. {B} is on it twice, both times for {MEM}.",
+  "Nobody has mentioned {MEM} in {DAYS}, which is how you know {A} is still thinking about it.",
+  "{A} brought up {MEM} again. Day {DAY}. {B} has stopped replying.",
+  "It has been {DAYS} and {A} can still tell you exactly what {B} did about {MEM}.",
+  "{A} has started referring to {MEM} as 'the incident'.",
+  "{B} walked past. {A} said nothing, loudly.",
+  "{A} is being very normal about {MEM}, in the way that means the opposite.",
+  "Day {DAY} is apparently still happening, as far as {A} is concerned.",
+  "{A} told three people about {MEM} today. {B} was not one of them.",
+  "{A} and {B} managed a whole meal without saying {MEM}. Everyone noticed the effort.",
+  "Ask {A} about {MEM} and you will lose {DAYS} of your life.",
+  "{A} has forgiven {B} for {MEM}. {A} has not stopped mentioning it.",
+  "Somebody said the word 'kumquat' near {A} today and the temperature dropped.",
+  "{A} is keeping score. The score is {MEM}, since day {DAY}.",
+  "{A} has not been in a room with {B} since {MEM} without mentioning {MEM}.",
+  "{B} would like to move on from {MEM}. {A} would not."
+ ],
+ "labour": [
+  "{A} says they are at their absolute limit and would like {B} to take the harvest as well.",
+  "{A} has developed a condition that flares up exactly at harvest time.",
+  "{A} is conserving energy for something unspecified."
+ ],
+ "vanity": [
+  "{A} needs twenty premium kumquats and half the good bamboo. For morale.",
+  "{A} has drawn plans. The plans require everyone else's rations.",
+  "{A} would like it on record that this is an investment in the island."
+ ],
+ "credit": [
+  "{A} has not forgotten that {B} stepped in over {MEM}. Day {DAY}.",
+  "{A} brings up {MEM} the way other people bring up grievances. Fondly, and constantly.",
+  "Whatever else happens on this island, {A} owes {B} for {MEM}.",
+  "{A} saved {B} a seat at dinner. Nobody mentioned it. Everybody noticed.",
+  "It has been {DAYS} and {A} still tells the story of {MEM} like it happened this morning.",
+  "{A} and {B} have an understanding now. It dates to {MEM}.",
+  "{B} did not have to do that, and {A} knows it.",
+  "{A} would walk across the island for {B}. The offer is open.",
+  "Ask {A} about {MEM} and you will get a surprisingly warm answer.",
+  "{A} has started saving the good kumquats for {B}.",
+  "{A} will tell anyone who stands still long enough what {B} did about {MEM}.",
+  "There is a version of this island where {B} did not step in over {MEM}. {A} has thought about it.",
+  "{A} has decided {B} is one of the good ones. The evidence is {MEM}, day {DAY}.",
+  "Nobody made {B} do it. {A} has noticed that nobody made {B} do it."
+ ],
+ "humiliation": [
+  "{A} would quite like {B} to forget what happened on day {DAY}. {B} will not.",
+  "{A} has not been the same since day {DAY}, and knows exactly who was standing there.",
+  "Everyone was very kind about it, which {A} has found unbearable.",
+  "{A} has started leaving the fire early. It began on day {DAY}.",
+  "There is a thing nobody mentions in front of {A} now. {A} notices the not-mentioning.",
+  "{A} is keeping a careful list of who laughed."
+ ],
+ "owed": [
+  "{A} is aware that the island would be worse off without {B}, and says so.",
+  "When {A} talks about why this is working, {B} comes up.",
+  "{B} did not have to. {A} keeps coming back to that.",
+  "{A} has stopped arguing with {B} about small things. It started on day {DAY}.",
+  "There is a short list of people {A} would go out in the dark for. {B} is on it.",
+  "{A} would like it on the record that {B} carried this island through {MEM}."
+ ]
 }

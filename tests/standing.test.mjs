@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Relations } from '../src/sim/relations.ts';
 import {
   standing, ranked, bandOf, humiliate, shameFrom, earned,
-  ESTEEMED, DIMINISHED, DISGRACED, HEARSAY, HUMILIATION_RATE
+  WELL_LIKED, CHERISHED, DIMINISHED, DISGRACED, HEARSAY, HUMILIATION_RATE
 } from '../src/sim/standing.ts';
 import { makeRng } from '../src/core/rng.ts';
 import { Director } from '../src/sim/director.ts';
@@ -24,7 +24,8 @@ test('standing is the island’s mean opinion, and the bands line up', () => {
   rel.set(c[1].id, c[0].id, { affinity: 0, respect: 100 });
   assert.equal(standing(c, rel, c[0].id), Math.round((100 + 10 * 4) / 5));
 
-  assert.equal(bandOf(ESTEEMED), 'esteemed');
+  assert.equal(bandOf(CHERISHED), 'cherished');
+  assert.equal(bandOf(WELL_LIKED), 'well liked');
   assert.equal(bandOf(DIMINISHED), 'held');
   assert.equal(bandOf(DIMINISHED - 1), 'diminished');
   assert.equal(bandOf(DISGRACED), 'disgraced');

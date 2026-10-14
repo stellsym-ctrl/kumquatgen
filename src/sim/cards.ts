@@ -52,6 +52,10 @@ export interface Option {
    *  a card cannot name its own witnesses, because where people are standing
    *  is not decided until the morning. */
   humiliates?: { subject: VillagerId; severity: number } | null;
+  /** Someone bore a cost for everybody else. Mirrors `humiliates`, and the
+   *  director works out who saw it the same way. `severity` is how much it
+   *  cost them, not how impressive it looked. */
+  acclaims?: { subject: VillagerId; severity: number } | null;
   /** Overrides the default `<kind>.<option id>` chat key when the same
    *  choice can succeed or fail. */
   threadKey?: string;
@@ -248,7 +252,13 @@ export const MEMORY_PHRASE: Record<string, string> = {
   mediation: 'that conversation',
   refusal: 'who did not go',
   sidelined: 'what happened with the two of them',
-  overlooked: 'being forgotten about'
+  overlooked: 'being forgotten about',
+  humiliation: 'day they would rather not discuss',
+  owed: 'the whole business',
+  exposed: 'what got said out loud',
+  spared: 'what did not get said',
+  stopped: 'being talked out of it',
+  applause: 'the attempt'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -283,6 +293,8 @@ const labour: Generator = {
             { from: slacker.id, to: worker.id, affinity: 10, respect: 4 }
           ],
           rations: COST.labourApprove,
+          // A cost borne for somebody else, in front of everybody.
+          acclaims: { subject: worker.id, severity: 0.3 },
           stress: [[slacker.id, -30], [worker.id, 26]],
           memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: -15 },
           alsoMemory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'covered', weight: 14 },
@@ -432,6 +444,10 @@ const mediation: Generator = {
           id: 'send',
           label: `Send ${mediator.name} in`,
           threadKey: works ? 'mediation.send.ok' : 'mediation.send.fail',
+          // Sitting all day between two people who are not speaking. Credit
+          // only when it holds — the island is generous about effort, not
+          // infinitely so.
+          acclaims: works ? { subject: mediator.id, severity: 0.6 } : null,
           effects: works
             ? [
                 { from: a.id, to: b.id, affinity: 26, respect: 8 },
@@ -506,6 +522,9 @@ const grudge: Generator = {
             { from: about.id, to: holder.id, affinity: 14, respect: 6 }
           ],
           rations: COST.grudgeDrop,
+          // Swallowing something you were owed, where people can see you
+          // do it.
+          acclaims: { subject: holder.id, severity: 0.25 },
           stress: [[holder.id, 14]],
           memory: null,
           outcome: `${holder.name} was told to let ${phrase} go.`
@@ -571,6 +590,9 @@ const sickness: Generator = {
           label: enough ? 'Send the trek' : 'Send them anyway',
           threadKey: enough ? 'sickness.send.ok' : 'sickness.send.fail',
           cures: enough,
+          // The archetypal act: a night's walk for someone who would
+          // otherwise die, at real cost to the people who go.
+          acclaims: enough ? { subject: (trio[0] ?? healthy[0]!).id, severity: 0.95 } : null,
           // Concentrated on whoever led it. Spread evenly across the trio this
           // injected up to 144 affinity in one card and made the sickness
           // crisis the island's main romance engine — 34% of every point of

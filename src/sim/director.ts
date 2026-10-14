@@ -10,7 +10,7 @@ import { World } from './world.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
-import { ranked, humiliate, shameFrom, earned, SHAME_RELIEF, REDEMPTION_DAYS, DIMINISHED, STANDING_DRIFT, DISGRACE_STICKS, SHAME_DECAY, type Ranked } from './standing.ts';
+import { ranked, humiliate, acclaim, shameFrom, earned, SHAME_RELIEF, REDEMPTION_DAYS, DIMINISHED, STANDING_DRIFT, DISGRACE_STICKS, SHAME_DECAY, type Ranked } from './standing.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -211,6 +211,7 @@ export class Director {
     if (o.world) this.world.apply(o.world, this.state.day);
     if (o.cures) this.cure();
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
+    if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
     for (const m of [o.memory, o.alsoMemory]) {
       if (!m) continue;
       // Decay is read off the holder's axes, never authored per event.
@@ -243,6 +244,21 @@ export class Director {
       refresh(this.memories,
         { day: this.state.day, holder: subject, about: w, kind: 'humiliation',
           weight: -(6 + 14 * severity), decay: decayRate(v.axes) }, 28);
+  }
+
+  /** Credit for a cost borne for everybody else. */
+  private acclaim(subject: VillagerId, severity: number): void {
+    const saw = this.witnessesFor(subject);
+    for (const a of acclaim(this.cast, this.rel, subject, saw, severity))
+      this.rel.nudge(a.witness, a.subject, 0, a.gain);
+    // A debt the island owes them, on the credit side of the ledger, so the
+    // evening report can name it and drift cannot quietly erase it.
+    for (const w of this.cast) {
+      if (w.id === subject) continue;
+      refresh(this.memories,
+        { day: this.state.day, holder: w.id, about: subject, kind: 'owed',
+          weight: 5 + 10 * severity, decay: decayRate(w.axes) }, 22);
+    }
   }
 
   get dayComplete(): boolean { return this.state.cardsToday >= CARDS_PER_DAY; }

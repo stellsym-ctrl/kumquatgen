@@ -97,9 +97,14 @@ test('assignments persist until changed', () => {
 });
 
 test('smart assignment beats spread — the mechanic is a decision', () => {
+  // 400 seeds, not 120. The gap is about six points, and at 120 seeds the
+  // noise is wider than that: this read 72% against 73% and failed on a
+  // difference it could not resolve either way. Checked at n=1000, the
+  // ordering is smart 73%, greedy 72%, spread 67%.
+  const RUNS = 400;
   const survive = (policy) => {
     let alive = 0;
-    for (let seed = 0; seed < 120; seed++) {
+    for (let seed = 0; seed < RUNS; seed++) {
       const rng = makeRng(3000 + seed);
       const cast = buildCast(defaultSlots('daily'), 'daily');
       const rel = initialRelations(cast, rng);
@@ -122,8 +127,9 @@ test('smart assignment beats spread — the mechanic is a decision', () => {
       }
       if (!dead) alive++;
     }
-    return alive / 120;
+    return alive / RUNS;
   };
   const smart = survive('smart'), spread = survive('spread');
-  assert.ok(smart > spread, `smart ${(smart * 100).toFixed(0)}% did not beat spread ${(spread * 100).toFixed(0)}%`);
+  assert.ok(smart - spread > 0.02,
+    `smart ${(smart * 100).toFixed(0)}% did not clearly beat spread ${(spread * 100).toFixed(0)}%`);
 });

@@ -18,7 +18,7 @@ import type { World } from './world.ts';
 import { HOSTILE, BONDED } from './relations.ts';
 import { SECTORS, sectorById, crowding, buildBonus, type Assignment } from './sectors.ts';
 import { tempo } from './traits.ts';
-import { standing, DISGRACED } from './standing.ts';
+import { standing, DISGRACED, WELL_LIKED, CHERISHED } from './standing.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
@@ -106,6 +106,13 @@ export const SHAME_DRAG = 170;
  *  a story about one person. */
 export const DISGRACE_PENALTY = 0.45;
 export const CONTEMPT = -15;
+/** The other half of what standing is for. A villager the island is glad to
+ *  have raises the output of whoever is working beside them — not their own,
+ *  which is the point: being well liked is worth something to the GROUP, the
+ *  way being written off costs the group. It is the mirror of a feud halting
+ *  a sector, and it is what makes the acclaim channel a thing the player
+ *  manages rather than a number that goes up. */
+export const MORALE_LIFT = 0.18;
 /** How hard a bad pairing grinds, relative to how hard a good one warms. */
 export const CHAFE_RATE = 0.55;
 
@@ -161,6 +168,16 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
           ? 1 - (1 - DISGRACE_PENALTY) * ((regard - CONTEMPT) / (DISGRACED - CONTEMPT))
           : 1;
 
+      // Somebody well liked on the same ground lifts everyone else there.
+      let lift = 1;
+      for (const other of here) {
+        if (other === v) continue;
+        const regard = standing(cast, rel, other.id);
+        if (regard < WELL_LIKED) continue;
+        lift = Math.max(lift, 1 + MORALE_LIFT
+          * Math.min(1, (regard - WELL_LIKED) / (CHERISHED - WELL_LIKED)));
+      }
+
       let harmony = 1;
       let feud: string | null = null;
       for (const other of here) {
@@ -173,7 +190,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
         halted.push([sector.id, v.name, feud]);
 
       const potential = Math.max(0, BASE_YIELD * effortFactor * stressFactor
-        * shameFactor * harmony * place);
+        * shameFactor * harmony * lift * place);
       yields.push({
         villager: v.id, name: v.name,
         amount: potential * standingFactor,

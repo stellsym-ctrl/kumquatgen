@@ -9,7 +9,7 @@
 import { makeRng } from '../src/core/rng.ts';
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations, randomCast } from '../src/sim/setup.ts';
-import { DISGRACED, DIMINISHED, bandOf } from '../src/sim/standing.ts';
+import { DISGRACED, DIMINISHED, WELL_LIKED, CHERISHED, bandOf } from '../src/sim/standing.ts';
 
 const RUNS = Number(process.argv[2] ?? 300);
 const DAYS = Number(process.argv[3] ?? 12);
@@ -25,6 +25,8 @@ let disgracedRuns = 0, recoveredRuns = 0, climbedRuns = 0, diminishedRuns = 0;
 const kinds = new Map<string, number>();
 const shameEver: number[] = [];
 const perRunR: number[] = [];
+const highEver: number[] = [];
+let esteemedRuns = 0, cherishedRuns = 0;
 
 for (let run = 0; run < RUNS; run++) {
   const rng = makeRng(9000 + run);
@@ -35,7 +37,7 @@ for (let run = 0; run < RUNS; run++) {
   const d = new Director(cast, rel, rng, 9000 + run);
   const standing = (v) => cast.filter(o => o !== v)
     .reduce((n, o) => n + rel.get(o.id, v.id).respect, 0) / (cast.length - 1);
-  let low = 100, maxShame = 0;
+  let low = 100, high = -100, maxShame = 0;
   // Track the individuals, not the island's worst slot: with 98% of runs
   // ending with somebody below zero, "the worst villager climbed back" was
   // never true and recovery read as a flat 0%.
@@ -80,6 +82,7 @@ for (let run = 0; run < RUNS; run++) {
     (byDay[day] ||= []).push(vals.reduce((a, b) => a + b, 0) / vals.length);
     (spreadByDay[day] ||= []).push(Math.max(...vals) - Math.min(...vals));
     low = Math.min(low, Math.min(...vals));
+    high = Math.max(high, Math.max(...vals));
     maxShame = Math.max(maxShame, ...cast.map(v => v.shame));
     cast.forEach((v, i) => {
       const now = vals[i]!;
@@ -92,7 +95,9 @@ for (let run = 0; run < RUNS; run++) {
     });
     if (s.gameOver || day === DAYS - 1) {
       cast.forEach((v, i) => (perV[i] ||= []).push(standing(v)));
-      lowEver.push(low); shameEver.push(maxShame);
+      lowEver.push(low); shameEver.push(maxShame); highEver.push(high);
+      if (high >= WELL_LIKED) esteemedRuns++;
+      if (high >= CHERISHED) cherishedRuns++;
       // Within-run rank correlation. Averaging final standing across runs
       // first was the wrong test: it asks whether the ordering is the
       // effort ordering ON AVERAGE, which stays near 1 even when no single
@@ -133,6 +138,11 @@ const eff = cast0.map(v => v.axes.effort);
 const rf = rank(fin), re_ = rank(eff);
 const n = fin.length;
 const dsum = rf.reduce((acc, r, i) => acc + (r - re_[i]!) ** 2, 0);
+console.log(`\n  THE TOP OF THE SCALE`);
+console.log(`    highest standing ever seen              ${mean(highEver).toFixed(0)}  (best run ${Math.max(...highEver).toFixed(0)})`);
+console.log(`    runs reaching WELL LIKED (>=${WELL_LIKED})        ${(esteemedRuns / RUNS * 100).toFixed(0)}%`);
+console.log(`    runs reaching CHERISHED  (>=${CHERISHED})        ${(cherishedRuns / RUNS * 100).toFixed(0)}%`);
+
 console.log(`\n  THE BOTTOM OF THE SCALE`);
 console.log(`    runs with a disgraced villager (<=${DISGRACED})  ${(disgracedRuns / RUNS * 100).toFixed(0)}%`);
 console.log(`    ...who climbed back above ${DIMINISHED}             ${(recoveredRuns / Math.max(1, disgracedRuns) * 100).toFixed(0)}%`);

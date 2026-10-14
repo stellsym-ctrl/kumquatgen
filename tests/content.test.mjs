@@ -6,8 +6,8 @@ const chat = JSON.parse(readFileSync('src/content/chat.json', 'utf8'));
 const templates = JSON.parse(readFileSync('src/content/templates.json', 'utf8'));
 const keys = Object.keys(chat).filter(k => !k.startsWith('_'));
 
-const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser']);
-const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE']);
+const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject']);
+const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD']);
 const GENDERED = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
 
 test('every chat thread uses known roles', () => {
@@ -21,9 +21,17 @@ const ROLES_BY_KIND = {
   cleanse:   ['diva', 'quiet', 'other'],
   mediation: ['a', 'b', 'mediator', 'other'],
   grudge:    ['holder', 'about', 'other'],
+  spectacle: ['show', 'other'],
+  exposure:  ['teller', 'subject', 'other'],
   sickness:  ['sick', 'goer', 'refuser', 'other']
 };
 const MEMORY_SLOTS = ['MEM', 'DAY', 'DAYS'];
+// Slots a card sets itself, beyond its roles and the memory ones. Declared
+// per kind rather than waved through globally, so a thread still cannot
+// reference a slot its own card never provides.
+const EXTRA_SLOTS_BY_KIND = {
+  spectacle: ['ODDS', 'CROWD']
+};
 
 test('each thread only uses roles its card actually casts', () => {
   for (const k of keys) {
@@ -35,9 +43,14 @@ test('each thread only uses roles its card actually casts', () => {
   }
 });
 
-test('only grudge threads reference a remembered thing', () => {
+// Cards that hand the report a remembered thing. `exposure` joined `grudge`
+// here: it is built FROM a ripe memory and sets MEM and DAY on the card, so
+// its threads can quote the Burn Book the same way.
+const MEMORY_CARDS = ['grudge.', 'exposure.'];
+
+test('only memory cards reference a remembered thing', () => {
   for (const k of keys) {
-    if (k.startsWith('grudge.')) continue;
+    if (MEMORY_CARDS.some(p => k.startsWith(p))) continue;
     for (const variant of chat[k]) for (const [, line] of variant)
       for (const slot of MEMORY_SLOTS)
         assert.ok(!line.includes(`{${slot}}`),
@@ -48,7 +61,10 @@ test('only grudge threads reference a remembered thing', () => {
 test('threads only name roles their own card casts', () => {
   for (const k of keys) {
     const kind = k.split('.')[0];
-    const allowed = new Set(ROLES_BY_KIND[kind].map(r => r.toUpperCase()));
+    const allowed = new Set([
+      ...ROLES_BY_KIND[kind].map(r => r.toUpperCase()),
+      ...(EXTRA_SLOTS_BY_KIND[kind] ?? [])
+    ]);
     for (const variant of chat[k]) for (const [, line] of variant)
       for (const m of line.matchAll(/\{([A-Z_]+)(?:\|[a-z]+)?\}/g))
         if (!MEMORY_SLOTS.includes(m[1]))

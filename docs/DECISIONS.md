@@ -351,8 +351,64 @@ Where it landed: 15% of disgraced villagers climb 20+ points off their trough.
 35-55%, so this misses badly. The remaining options are a shallower hole
 (DISGRACED nearer zero, or smaller humiliations), a bigger payout, or
 accepting that exile is the answer to disgrace and that the arc is a partial
-clawback rather than a rehabilitation. **Open, and it should be decided before
-any content is written for these cards.**
+clawback rather than a rehabilitation. **Resolved in D30: accepted.** Exile is the answer to
+disgrace and the arc is a partial clawback, not a rehabilitation. Acclaim
+then raised full recovery to 14% and partial to 39% without being designed
+for it, which is a better outcome than the accepted one.
+
+## D30 — Acclaim: cherished and well liked, earned by cost borne for others
+The top of the scale was as unused as the bottom had been: 6% of runs reached
+the single band above zero, mean peak 36. Standing could collapse and not
+rise.
+
+`acclaim()` mirrors `humiliate()` on one principle, and the principle is what
+separates being well liked from being impressive: **standing is earned by
+cost borne for others.** The trek, the mediation, the covered shift, the
+grudge dropped in public. Pulling off a stunt is not acclaim — the spectacle
+card pays its winner in respect directly and less of it, because the island
+can be impressed by someone it does not love.
+
+The mirror of GRACE is SPITE: a friend is kind about your failure, an enemy
+is grudging about your kindness.
+
+Bands are now CHERISHED 72, WELL_LIKED 45, DIMINISHED 0, DISGRACED -35.
+Rates settled at ACCLAIM_RATE 30 against HUMILIATION_RATE 44 — acclaim fires
+on roughly twice as many options, so the per-event rate has to be lower, and
+raising humiliation to 44 was what restored disgrace to its band after
+acclaim had cut it to 19%. Same lesson as D21: both channels strong, so the
+scale polarizes rather than averaging.
+
+24 days, skilled player, 500 runs:
+
+      well liked (>=45) reached    68% of runs
+      cherished  (>=72) reached    21%
+      disgraced  (<=-35)           32%
+      ...climbing back above 0     14%
+      ...climbing 20+ off trough   39%
+      rank r vs effort             0.32 within a run
+      island mean standing         17 -> 25 over 24 days
+
+**The unplanned result:** acclaim fixed the redemption problem D29 had
+accepted. A written-off villager cannot produce a surplus — that was the
+spiral — but they can still carry someone's shift or walk the trek. Full
+recovery went from 0% in every run at every length to 14%, and partial
+clawback from 15% to 39%, which is inside the original gate. The way back out
+of disgrace is not working harder. It is doing something for somebody else.
+
+## D31 — Standing is worth something to the group, both ways
+`MORALE_LIFT`: a villager at WELL_LIKED or above raises the output of whoever
+works beside them, scaling to CHERISHED. Not their own output — the mirror of
+a feud halting a sector, and the reason being well liked is a thing the player
+manages rather than a number that goes up.
+
+It made `autoAssign('smart')` out of date: crowding well-liked villagers onto
+the best ground wastes them, and smart stopped beating naive spreading
+outright (72% against 73%). Smart now places them first and spreads them,
+and weights sectors by whether someone well liked is already there. At
+n=1000: smart 73%, greedy 72%, spread 67%.
+
+The sectors test was asserting a six-point difference on 120 seeds, which
+cannot resolve it either way; raised to 400 with a margin.
 
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling

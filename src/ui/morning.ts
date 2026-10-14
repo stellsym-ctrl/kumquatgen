@@ -106,12 +106,19 @@ function draw(
       const trouble = worst && worst.score <= HOSTILE
         ? `${worst.name} is at ${worst.score}`
         : worst && worst.score >= BONDED ? `with ${worst.name}` : null;
+      // The crowding this placement WOULD cause belongs here, beside the
+      // number it explains — not in the sector's meta line, where a
+      // hypothetical reads as a statement about how things already are.
+      const wouldCrowd = here.length + 1 > s.capacity;
       verdict = el('div', {
         class: `verdict ${delta >= 0.05 ? 'up' : delta <= -0.05 ? 'down' : 'flat'}`
-      }, `${signed(delta)} a day`, trouble ? ` · ${trouble}` : '');
+      }, `${signed(delta)} a day`,
+         trouble ? ` · ${trouble}` : '',
+         wouldCrowd ? ' · would crowd' : '');
     }
 
-    const crowd = crowding(s, here.length + (held && d.assignment[held] !== s.id ? 1 : 0));
+    // Current state only. What a placement would do is the verdict's job.
+    const crowd = crowding(s, here.length);
 
     return el('div', {
       class: `sector${held && d.assignment[held] !== s.id ? ' target' : ''}`,
@@ -141,7 +148,7 @@ function draw(
 
   mount(into,
     el('div', { class: 'bar' },
-      el('span', { class: 'day' }, `Day ${d.state.day + 1}`),
+      el('span', { class: 'day' }, `Day ${d.state.day}`),
       el('span', { class: 'rations' }, `${d.state.rations} kumquats`)
     ),
 

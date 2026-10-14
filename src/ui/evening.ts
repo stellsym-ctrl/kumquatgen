@@ -9,23 +9,38 @@
  * ------------------------------------------------------------------ */
 
 import type { DaySummary } from '../sim/director.ts';
+import type { Villager } from '../sim/villager.ts';
 import type { Message } from '../sim/report.ts';
 import { el, mount, n1, signed } from './el.ts';
 
+/** A hue per speaker. Six villagers in one orange were unreadable as a group
+ *  chat — the eye needs to follow who is talking without reading every name.
+ *
+ *  Stepped by the golden angle rather than hashed from the name: hashing gave
+ *  no guarantee of separation and promptly put Otto and Faye on the same
+ *  green. 137.5 degrees keeps every pair of the eight maximally far apart,
+ *  and indexing the roster means a villager keeps their colour all game. */
+const GOLDEN_ANGLE = 137.5;
+const hueFor = (cast: Villager[], name: string): number => {
+  const i = cast.findIndex(v => v.name === name);
+  return ((i < 0 ? cast.length : i) * GOLDEN_ANGLE + 28) % 360;
+};
+
 export function evening(
-  into: HTMLElement, s: DaySummary, chat: Message[], onNext: () => void
+  into: HTMLElement, s: DaySummary, chat: Message[], cast: Villager[],
+  onNext: () => void
 ): void {
   const p = s.production;
 
   mount(into,
     el('div', { class: 'bar' },
-      el('span', { class: 'day' }, `Night ${s.day + 1}`),
+      el('span', { class: 'day' }, `Night ${s.day}`),
       el('span', { class: 'rations' }, `${s.rations} kumquats`)
     ),
 
     el('div', { class: 'chat' },
       chat.map(m => m.kind === 'say'
-        ? el('div', { class: 'say' },
+        ? el('div', { class: 'say', style: `--speaker:${hueFor(cast, m.from ?? '')}` },
             el('span', { class: 'from' }, m.from ?? ''),
             el('span', { class: 'text' }, m.text))
         : el('div', { class: `line ${m.kind}` }, m.text))

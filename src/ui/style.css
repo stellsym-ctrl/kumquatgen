@@ -113,8 +113,9 @@ button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
 .chat { display:flex; flex-direction:column; gap:9px; padding:12px;
   border-radius:10px; background:var(--panel); border:1px solid var(--line) }
 .say { display:flex; flex-direction:column; gap:2px }
-.say .from { font-size:11px; color:var(--accent); font-weight:700;
-  text-transform:uppercase; letter-spacing:.5px }
+.say { --speaker:28 }
+.say .from { font-size:11px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.5px; color:hsl(var(--speaker) 62% 68%) }
 .say .text { font-size:14px; line-height:1.45 }
 .line { font-size:12.5px; line-height:1.45; color:var(--dim); font-style:italic }
 .line.receipt { font-style:normal; font-variant-numeric:tabular-nums; color:#A8B8AC }

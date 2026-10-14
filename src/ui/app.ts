@@ -56,7 +56,8 @@ export function start(into: HTMLElement): void {
       summary, cast, memories: d.burnBook, seed,
       away: d.away, carried: d.carried
     });
-    evening(into, summary, chat, () => summary.gameOver ? over(summary) : toMorning());
+    evening(into, summary, chat, cast,
+      () => summary.gameOver ? over(summary) : toMorning());
   };
 
   const over = (s: DaySummary) => {
@@ -67,13 +68,13 @@ export function start(into: HTMLElement): void {
         : 'Somebody did not make it.';
     mount(into,
       el('div', { class: 'bar' },
-        el('span', { class: 'day' }, `Day ${s.day + 1}`),
+        el('span', { class: 'day' }, `Day ${s.day}`),
         el('span', { class: 'rations' }, seedLabel())
       ),
       el('div', { class: 'card' },
         el('h2', {}, why),
         el('p', { class: 'prompt' },
-          `${s.day + 1} days on the island. `
+          `${s.day} ${s.day === 1 ? 'day' : 'days'} on the island. `
           + (s.hostilePairs[0]
             ? `${s.hostilePairs[0].a} and ${s.hostilePairs[0].b} never did make it up.`
             : 'Nobody left holding a grudge, at least.'))

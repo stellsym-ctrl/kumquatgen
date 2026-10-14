@@ -126,8 +126,10 @@ Two consequences to respect:
   careless player's is backwards for the product.
 
 - **Measure on random casts, not only the canonical six.** The daily island
-  is one hand-picked set of personalities. Every figure taken on it describes
-  that island; `randomCast()` describes the game, and the two disagree badly.
+  is one hand-picked set of personalities, so `randomCast()` is what
+  describes the game. They agree on every axis once the right fields are
+  read, but check rather than assume — that is what `randomCast()` is for,
+  and the harnesses all take a cast argument.
 
 - **Damage and credit must concentrate, or they wash out.** Spread evenly
   across the cast, warmth made weather, feuds made mush, and humiliation made

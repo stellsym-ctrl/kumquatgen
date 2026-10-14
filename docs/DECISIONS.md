@@ -251,7 +251,10 @@ as wide as events make it; and the slow tail dies to D25 rather than arriving
 late. Softening the approach damping (exponent 1.6 -> 0.8) was tried and moves
 the distribution almost not at all while costing 6 points of depth gap.
 
-## D25 — The setup rules permit an island with no warm anchor
+## D25 — CLOSED by D40. The evidence was the clamped field.
+(Original entry kept below for the record.)
+
+## D25 (original) — The setup rules permit an island with no warm anchor
 `randomCast()` is new, because every balance figure in this project had been
 measured on the one hand-picked canonical six. Across random valid casts the
 engine degrades badly, and it is the cast rather than the run length:
@@ -667,6 +670,37 @@ tells got less predictable as a side effect.
 depth gap of 18 chased through D35 and D38 is a clamp artifact. The
 concentration harness now reports both, labelled, so this does not happen
 twice.
+
+## D40 — D25 is closed: random casts were never the problem
+D25 logged that random casts collapse into mush, on the evidence of an
+affinity depth gap of 10 against the canonical cast's 29. D39 established
+that affinity is clamped at -100 and is a lossy way to tell feuds apart, so
+that evidence was the same artifact that sent D35 and D38 chasing nothing.
+
+Re-measured on the right field, twenty days, three hundred runs each:
+
+                                  daily    random
+      depth gap by grievance        115      108
+      top feud's share of grievance 28%      29%
+      survival, skilled             76%      73%
+      settled couples               50%      45%
+      bonded pair ever              99%      89%
+      feud AND bond on one island   99%      88%
+      standing bands                    identical
+
+Random casts play fine. There is no "needs a warm anchor" rule to write, and
+the hard constraint that was going to gate Void adoption is not needed.
+
+The one real residual: about one random cast in nine never produces a bond at
+all, against one in a hundred for the hand-picked six. That is arguably
+correct — some groups of six simply have no chemistry — and it belongs on the
+setup screen as a WARNING rather than as a rule, which `chemistry()` can
+already derive since it computes the island's best spark pairing. Folded into
+the population work as a one-line addition.
+
+Survival on the canonical cast also rose from 64% to 76% between D38 and
+here, because `worstPair()` now sends the mediator to the feud that is
+actually costing food.
 
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling

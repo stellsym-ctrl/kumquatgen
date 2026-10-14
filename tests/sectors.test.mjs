@@ -109,7 +109,13 @@ test('smart assignment beats spread — the mechanic is a decision', () => {
         d.autoAssign(policy);
         while (!d.dayComplete) {
           const c = d.nextCard();
-          const o = c.options[0].rations >= c.options[1].rations ? c.options[0] : c.options[1];
+          // Must match the skilled player in tools/economy.ts: answer every
+          // crisis, mediate a real feud, otherwise protect the stockpile.
+          // A player who ignores the trek dies of neglect whatever the
+          // assignment, which measures nothing.
+          const o = (c.kind === 'sickness' || c.kind === 'mediation')
+            ? c.options[0]
+            : (c.options[0].rations >= c.options[1].rations ? c.options[0] : c.options[1]);
           d.choose(c, o.id);
         }
         if (d.endDay().gameOver) { dead = true; break; }

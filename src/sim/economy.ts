@@ -21,7 +21,7 @@ import { SECTORS, sectorById, crowding, buildBonus, type Assignment } from './se
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
 /** Rations a neutral villager at zero stress harvests on neutral ground. */
-export const BASE_YIELD = 3.8;
+export const BASE_YIELD = 3.3;
 
 export const HOSTILE_MULTIPLIER = 0.35;
 export const BONDED_MULTIPLIER = 1.2;
@@ -33,8 +33,18 @@ export interface Yield {
   reason: 'worked' | 'off work' | 'sick' | 'feud' | 'understaffed';
 }
 
+/** Affinity earned by working a good day together. The counterweight the
+ *  game was missing: before this, nothing could make a relationship better,
+ *  so the best pair on the island peaked at 21 and no run ever produced a
+ *  soulmate. It also makes the morning assignment a lever on relationships,
+ *  not only on food. */
+export interface Teamwork { a: VillagerId; b: VillagerId; gain: number }
+
+export const BOND_RATE = 7.5;
+
 export interface Production {
   yields: Yield[];
+  teamwork: Teamwork[];
   produced: number;
   consumed: number;
   net: number;
@@ -52,6 +62,7 @@ export interface ProduceOpts {
 export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Production {
   const yields: Yield[] = [];
   const halted: Array<[string, string, string]> = [];
+  const teamwork: Teamwork[] = [];
   const available = (v: Villager) => v.id !== opts.sick && !opts.offWork.has(v.id);
 
   for (const v of cast) {
@@ -94,11 +105,25 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
         reason: feud ? 'feud' : 'worked'
       });
     }
+
+    // Everyone who got through a productive day together warms to each other.
+    for (let x = 0; x < here.length; x++) for (let y = x + 1; y < here.length; y++) {
+      const a = here[x]!, b = here[y]!;
+      if (rel.worst(a.id, b.id) <= HOSTILE) continue;
+      const out = yields.filter(q => q.villager === a.id || q.villager === b.id)
+        .reduce((n, q) => n + q.amount, 0) / 2;
+      // Diminishing: becoming friendly is easy, becoming soulmates is not.
+      // Without this the 1.2x bonded multiplier feeds itself — more output
+      // bonds them further, which produces more output.
+      const closeness = Math.max(0, rel.worst(a.id, b.id)) / 100;
+      const gain = BOND_RATE * Math.min(1.4, out / BASE_YIELD) * (1 - closeness) ** 1.6;
+      if (gain > 0.5) teamwork.push({ a: a.id, b: b.id, gain });
+    }
   }
 
   const produced = yields.reduce((n, y) => n + y.amount, 0);
   const consumed = cast.length * CONSUMPTION;
-  return { yields, produced, consumed, net: produced - consumed, halted };
+  return { yields, teamwork, produced, consumed, net: produced - consumed, halted };
 }
 
 export { sectorById };

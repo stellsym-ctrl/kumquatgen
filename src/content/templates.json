@@ -26,5 +26,17 @@
     "{A} needs twenty premium kumquats and half the good bamboo. For morale.",
     "{A} has drawn plans. The plans require everyone else's rations.",
     "{A} would like it on record that this is an investment in the island."
+  ],
+  "credit": [
+    "{A} has not forgotten that {B} stepped in over {MEM}. Day {DAY}.",
+    "{A} brings up {MEM} the way other people bring up grievances. Fondly, and constantly.",
+    "Whatever else happens on this island, {A} owes {B} for {MEM}.",
+    "{A} saved {B} a seat at dinner. Nobody mentioned it. Everybody noticed.",
+    "It has been {DAYS} and {A} still tells the story of {MEM} like it happened this morning.",
+    "{A} and {B} have an understanding now. It dates to {MEM}.",
+    "{B} did not have to do that, and {A} knows it.",
+    "{A} would walk across the island for {B}. The offer is open.",
+    "Ask {A} about {MEM} and you will get a surprisingly warm answer.",
+    "{A} has started saving the good kumquats for {B}."
   ]
 }

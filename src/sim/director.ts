@@ -2,7 +2,7 @@ import type { Rng } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Memory } from './memory.ts';
 import { Relations, HOSTILE } from './relations.ts';
-import { ageMemories, remember } from './memory.ts';
+import { ageMemories, remember, refresh } from './memory.ts';
 import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
@@ -188,9 +188,10 @@ export class Director {
     for (const id of o.offWork ?? []) this.offWork.add(id);
     if (o.world) this.world.apply(o.world, this.state.day);
     if (o.cures) this.cure();
-    if (o.memory) {
+    for (const m of [o.memory, o.alsoMemory]) {
+      if (!m) continue;
       // Decay is read off the holder's axes, never authored per event.
-      remember(this.memories, { ...o.memory, decay: decayRate(this.by(o.memory.holder).axes) });
+      remember(this.memories, { ...m, decay: decayRate(this.by(m.holder).axes) });
     }
   }
 
@@ -203,6 +204,17 @@ export class Director {
       assignment: this.assignment, world: this.world
     });
     s.rations = Math.max(0, Math.round(s.rations + production.net));
+
+    // A good day's work together is worth as much as a favour, and it leaves
+    // a trace so it does not drift away by morning.
+    for (const { a, b, gain } of production.teamwork) {
+      this.rel.nudge(a, b, gain, 2);
+      this.rel.nudge(b, a, gain, 2);
+      for (const [holder, about] of [[a, b], [b, a]] as const)
+        refresh(this.memories,
+          { day: s.day, holder, about, kind: 'teamwork', weight: 9,
+            decay: decayRate(this.by(holder).axes) }, 26);
+    }
     this.offWork.clear();
     this.world.tick(s.day);
     this.memories = ageMemories(this.memories);

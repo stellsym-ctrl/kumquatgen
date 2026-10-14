@@ -133,6 +133,32 @@ deepens, the harvest suffers. Keeping enemies apart is therefore a real
 strategy with a real cost in yield. Feuds now form on day 4.3 with a 3.1-day
 slope, from day 3.3 on a 2.2-day cliff before any of this work.
 
+## D17 — The ledger carries both signs
+Measured before building anything on bonding: SOULMATE was reached in 0% of
+300 runs, BONDED in 3%, and the best pair on an island DECLINED from 17 to 4
+over the first five days. Three systems all pushed one way — drift pulled both
+directions toward zero, escalation amplified only negatives, and the Burn Book
+only stored grievances, so a live grudge blocked drift while a friendship
+eroded. Nothing in the game could get better.
+
+Memory weight is now signed. Gratitude is planted alongside grievance when a
+favour lands, and a sector that harvests well without a feud warms everyone in
+it (`BOND_RATE`), damped by how close the pair already are so that becoming
+friendly is easy and becoming soulmates is earned.
+
+After: BONDED 48%, SOULMATE 15%. Hostile pairs at end fell 4.2 -> 2.5, which
+is the 1-2 target three earlier rounds of work failed to reach — it turned out
+to need a way UP, not a better way down.
+**Reverses if:** never. This was the third dead mechanic found by measuring a
+trigger before building its payload, after production and co-location.
+
+## D18 — Assignment is now a yield lever more than a feud lever
+Part A made feuds rarer, so avoiding hostile co-location matters less: smart
+and greedy assignment now survive within a point of each other (81% vs 81%),
+while spread collapses to 43%. The morning still decides the game, but the
+decision is mostly "crowd the good ground" and only sometimes "keep those two
+apart". **Revisit if** feud frequency rises again.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

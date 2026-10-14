@@ -139,12 +139,13 @@ function pickReceipt(
   skip: Set<string | undefined>, choose: Choose
 ): Message | null {
   const ripe = memories.filter(m =>
-    m.day < day && m.weight > 6 && !skip.has(MEMORY_PHRASE[m.kind]));
+    m.day < day && Math.abs(m.weight) > 6 && !skip.has(MEMORY_PHRASE[m.kind]));
   if (!ripe.length) return null;
   const m = ripe[Math.floor(rng() * ripe.length)]!;
   const holder = byId.get(m.holder), about = byId.get(m.about);
   if (!holder || !about) return null;
-  const lines = (templates as { grudge: string[] }).grudge;
+  const t = templates as { grudge: string[]; credit: string[] };
+  const lines = m.weight < 0 ? t.grudge : t.credit;
   const tpl = lines[choose('receipt', lines.length, rng)]!;
   return {
     from: null,

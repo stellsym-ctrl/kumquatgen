@@ -68,6 +68,16 @@ into and adopt from.
    `npm run economy -- 250 12 greedy` against `smart` first: the gap between
    them IS the decision the player is making.
 
+13. **Measure whether a trigger can fire before building its payload.** Three
+   mechanics in this project were dead on arrival and nobody noticed: the
+   production link (no production existed), the hostile-sector penalty (nobody
+   shared a sector), and bonding (no pair ever reached soulmate). Each was
+   found by instrumenting the trigger, not by reading the code.
+14. **Memory weight is signed.** Negative is a grievance, positive is
+   gratitude. A live memory of either sign blocks drift. If you plant a
+   negative memory for an event, ask whether the other party owes a positive
+   one.
+
 ## Content rules
 
 - Flavour text is ~400 hand-curated templates with slots resolving against

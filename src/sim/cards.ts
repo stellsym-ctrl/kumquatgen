@@ -35,6 +35,9 @@ export interface Option {
   rations: number;
   stress: Array<[VillagerId, number]>;
   memory: PlantedMemory | null;
+  /** A second memory, usually the grateful counterpart to the grievance.
+   *  Favours need a positive trace or they drift away within days. */
+  alsoMemory?: PlantedMemory | null;
   /** Changes to the world this option makes: a structure raised, a
    *  condition begun. Applied by the director, read by generators. */
   world?: WorldOp[];
@@ -208,11 +211,14 @@ export function worstPair(c: Ctx): { a: Villager; b: Villager; score: number } {
 }
 
 /** A memory is only a grudge once it has survived a night. */
-const ripeMemories = (c: Ctx) => c.memories.filter(m => m.day < c.day && m.weight > 4);
+const ripeMemories = (c: Ctx) => c.memories.filter(m => m.day < c.day && m.weight < -4);
 
 /** Phrases memories resolve to. A memory is useless if it cannot be said
  *  out loud later — this map is what turns a number into a grievance. */
 export const MEMORY_PHRASE: Record<string, string> = {
+  covered: 'covering that shift',
+  teamwork: 'the harvest',
+  trek: 'the walk',
   kumquats: 'the kumquats',
   shift: 'the extra shift',
   cabana: 'the cabana',
@@ -247,7 +253,8 @@ const labour: Generator = {
           ],
           rations: COST.labourApprove,
           stress: [[slacker.id, -30], [worker.id, 26]],
-          memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: 15 },
+          memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: -15 },
+          alsoMemory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'covered', weight: 14 },
           outcome: `${worker.name} worked both shifts.`
         },
         {
@@ -259,7 +266,7 @@ const labour: Generator = {
           ],
           rations: COST.labourDeny,
           stress: [[slacker.id, 12]],
-          memory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'shift', weight: 12 },
+          memory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'shift', weight: -12 },
           outcome: `${slacker.name} was made to work and did not enjoy it.`
         }
       ]
@@ -305,7 +312,7 @@ const vanity: Generator = {
           ],
           rations: COST.vanityApprove,
           stress: [[diva.id, -20]],
-          memory: { day: c.day, holder: others[0]!.id, about: diva.id, kind: 'cabana', weight: 14 },
+          memory: { day: c.day, holder: others[0]!.id, about: diva.id, kind: 'cabana', weight: -14 },
           outcome: `${diva.name} got the cabana. Everyone else counted the kumquats.`
         },
         {
@@ -354,7 +361,7 @@ const cleanse: Generator = {
           ],
           rations: COST.cleanseAllow,
           stress: [[quiet.id, 18]],
-          memory: { day: c.day, holder: quiet.id, about: diva.id, kind: 'kumquats', weight: 19 },
+          memory: { day: c.day, holder: quiet.id, about: diva.id, kind: 'kumquats', weight: -19 },
           outcome: `${quiet.name} went without so ${diva.name} could cleanse.`
         },
         {
@@ -366,7 +373,7 @@ const cleanse: Generator = {
           ],
           rations: COST.cleanseRation,
           stress: [[diva.id, 16]],
-          memory: { day: c.day, holder: diva.id, about: quiet.id, kind: 'kumquats', weight: 11 },
+          memory: { day: c.day, holder: diva.id, about: quiet.id, kind: 'kumquats', weight: -11 },
           outcome: 'The kumquats were split evenly. Nobody was happy.'
         }
       ]
@@ -408,9 +415,12 @@ const mediation: Generator = {
           rations: 0,
           offWork: [mediator.id],
           stress: [[mediator.id, 20]],
+          alsoMemory: works
+            ? { day: c.day, holder: a.id, about: mediator.id, kind: 'mediation', weight: 18 }
+            : null,
           memory: works
             ? null
-            : { day: c.day, holder: a.id, about: mediator.id, kind: 'mediation', weight: 16 },
+            : { day: c.day, holder: a.id, about: mediator.id, kind: 'mediation', weight: -16 },
           outcome: works
             ? `${mediator.name} actually fixed it.`
             : `${mediator.name} failed, and both of them blame ${mediator.name} now.`
@@ -439,9 +449,9 @@ const grudge: Generator = {
     const ripe = ripeMemories(c);
     // Weight by how much it still stings, so the loudest grievance surfaces
     // most often without being the only one that ever does.
-    const total = ripe.reduce((n, m) => n + m.weight, 0);
+    const total = ripe.reduce((n, m) => n + Math.abs(m.weight), 0);
     let roll = c.rng() * total;
-    const m = ripe.find(x => (roll -= x.weight) <= 0) ?? ripe[ripe.length - 1]!;
+    const m = ripe.find(x => (roll -= Math.abs(x.weight)) <= 0) ?? ripe[ripe.length - 1]!;
     const phrase = MEMORY_PHRASE[m.kind] ?? 'it';
     const holder = c.by(m.holder), about = c.by(m.about);
     return {
@@ -478,7 +488,7 @@ const grudge: Generator = {
           ],
           rations: COST.grudgeRun,
           stress: [[about.id, 16]],
-          memory: { day: c.day, holder: about.id, about: holder.id, kind: m.kind, weight: 13 },
+          memory: { day: c.day, holder: about.id, about: holder.id, kind: m.kind, weight: -13 },
           outcome: `${phrase} came up again. It will come up again tomorrow.`
         }
       ]
@@ -500,7 +510,7 @@ const sickness: Generator = {
     // someone they are annoyed with; the transactional need to actually
     // like them.
     const willing = healthy.filter(v =>
-      c.rel.get(v.id, sick.id).affinity + v.axes.loyalty * 25 > 0);
+      c.rel.get(v.id, sick.id).affinity + v.axes.loyalty * 25 > 12);
     const enough = willing.length >= 3;
     const trio = willing.slice(0, 3);
     const refusers = healthy.filter(v => !willing.includes(v));
@@ -534,9 +544,12 @@ const sickness: Generator = {
           rations: COST.sicknessSend,
           offWork: trio.map(v => v.id),
           stress: trio.map(v => [v.id, 24] as [VillagerId, number]),
+          alsoMemory: enough
+            ? { day: c.day, holder: sick.id, about: (trio[0] ?? healthy[0]!).id, kind: 'trek', weight: 42 }
+            : null,
           memory: enough
             ? null
-            : { day: c.day, holder: sick.id, about: refusers[0]?.id ?? healthy[0]!.id, kind: 'refusal', weight: 45 },
+            : { day: c.day, holder: sick.id, about: refusers[0]?.id ?? healthy[0]!.id, kind: 'refusal', weight: -45 },
           outcome: enough
             ? `${trio.map(v => v.name).join(', ')} made the trek. ${sick.name} will live.`
             : `The trek failed. ${sick.name} is worse, and remembers exactly who stayed behind.`
@@ -547,7 +560,7 @@ const sickness: Generator = {
           effects: healthy.map(v => ({ from: sick.id, to: v.id, affinity: -22, respect: -8 })),
           rations: COST.sicknessWait,
           stress: [[sick.id, 30]],
-          memory: { day: c.day, holder: sick.id, about: healthy[0]!.id, kind: 'refusal', weight: 40 },
+          memory: { day: c.day, holder: sick.id, about: healthy[0]!.id, kind: 'refusal', weight: -40 },
           outcome: `Nobody went. ${sick.name} noticed.`
         }
       ]

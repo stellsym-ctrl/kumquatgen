@@ -12,6 +12,7 @@ import { Relations } from '../src/sim/relations';
 import { Director } from '../src/sim/director';
 import { forecast } from '../src/sim/cards';
 import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup';
+import { buildReport } from '../src/sim/report';
 
 const DAYS = Number(process.argv[2] ?? 6);
 const SEED = Number(process.argv[3] ?? dailySeed());
@@ -59,6 +60,12 @@ for (let day = 0; day < DAYS; day++) {
     console.log(`  \x1b[33m→ ${ev.choice}\x1b[0m — ${ev.outcome}`);
   }
   const s = d.endDay();
+  console.log('\n  \x1b[1mEVENING REPORT\x1b[0m');
+  for (const m of buildReport({ summary: s, cast, memories: d.burnBook, rng })) {
+    if (m.kind === 'system') console.log(`      \x1b[2m— ${m.text} —\x1b[0m`);
+    else if (m.kind === 'receipt') console.log(`      \x1b[36m${m.text}\x1b[0m`);
+    else console.log(`      \x1b[1m${m.from}\x1b[0m  ${m.text}`);
+  }
   console.log(`\n  rations ${s.rations}` +
     (s.sick ? `   \x1b[31msick: ${s.sick}\x1b[0m` : '') +
     (s.hostilePairs.length

@@ -5,6 +5,7 @@ import type { Rng } from '../core/rng';
 import { latest } from './memory';
 import { pick } from '../core/rng';
 import { friction } from './traits';
+import { plural } from './template';
 import { HOSTILE } from './relations';
 
 /* ------------------------------------------------------------------ *
@@ -36,6 +37,11 @@ export interface Option {
   /** Set by the medicine trek when it actually succeeds. The director reads
    *  this rather than inferring recovery from the effects. */
   cures?: boolean;
+  /** Overrides the default `<kind>.<option id>` chat key when the same
+   *  choice can succeed or fail. */
+  threadKey?: string;
+  /** Extra slots the thread may use, beyond the roles. */
+  slots?: Record<string, string>;
   /** One line for the day log and the evening report. */
   outcome: string;
 }
@@ -46,6 +52,10 @@ export interface Card {
   title: string;
   prompt: string;
   cast: VillagerId[];
+  /** Named parts the evening report writes dialogue for. */
+  roles: Record<string, VillagerId>;
+  /** Extra slots the thread may use, beyond the roles. */
+  slots?: Record<string, string>;
   options: [Option, Option];
 }
 
@@ -137,6 +147,7 @@ const labour: Generator = {
       title: 'Cover my shift',
       prompt: `${slacker.name} says they are at their absolute limit and wants ${worker.name} to take the harvest as well as their own.`,
       cast: [slacker.id, worker.id],
+      roles: { slacker: slacker.id, worker: worker.id },
       options: [
         {
           id: 'approve',
@@ -179,6 +190,7 @@ const vanity: Generator = {
       title: 'The cabana',
       prompt: `${diva.name} wants twenty premium kumquats and half the good bamboo to build a private cabana. For morale, apparently.`,
       cast: [diva.id],
+      roles: { diva: diva.id, other: others[0]!.id },
       options: [
         {
           id: 'approve',
@@ -221,6 +233,7 @@ const cleanse: Generator = {
       title: 'The cleanse',
       prompt: `${diva.name} has announced a three-day cleanse and will eat only kumquats. That is ${quiet.name}'s share of the kumquats.`,
       cast: [diva.id, quiet.id],
+      roles: { diva: diva.id, quiet: quiet.id },
       options: [
         {
           id: 'allow',
@@ -265,10 +278,12 @@ const mediation: Generator = {
       title: 'Send a mediator',
       prompt: `${a.name} and ${b.name} are at ${score} and will not share a sector. ${mediator.name} could spend a full day on it instead of working. The engine puts it at ${odds}%.`,
       cast: [a.id, b.id, mediator.id],
+      roles: { a: a.id, b: b.id, mediator: mediator.id },
       options: [
         {
           id: 'send',
           label: `Send ${mediator.name} in`,
+          threadKey: works ? 'mediation.send.ok' : 'mediation.send.fail',
           effects: works
             ? [
                 { from: a.id, to: b.id, affinity: 26, respect: 8 },
@@ -324,6 +339,12 @@ const grudge: Generator = {
       title: 'It comes up again',
       prompt: `${holder.name} has brought up ${phrase} at every meal since day ${m.day}. ${about.name} has stopped responding.`,
       cast: [holder.id, about.id],
+      roles: { holder: holder.id, about: about.id },
+      slots: {
+        MEM: phrase,
+        DAY: String(m.day),
+        DAYS: plural(Math.max(1, c.day - m.day), 'day')
+      },
       options: [
         {
           id: 'drop',
@@ -374,10 +395,16 @@ const sickness: Generator = {
         ? `Three villagers must cross the island for the medicine. ${trio.map(v => v.name).join(', ')} are willing to go.`
         : `Three villagers must cross the island for the medicine. Only ${willing.length} will go. ${refusers.map(v => v.name).join(' and ')} refuse to walk that far for ${sick.name}.`,
       cast: [sick.id, ...healthy.map(v => v.id)],
+      roles: {
+        sick: sick.id,
+        goer: (trio[0] ?? healthy[0]!).id,
+        refuser: (refusers[0] ?? healthy[healthy.length - 1]!).id
+      },
       options: [
         {
           id: 'send',
           label: enough ? 'Send the trek' : 'Send them anyway',
+          threadKey: enough ? 'sickness.send.ok' : 'sickness.send.fail',
           cures: enough,
           effects: enough
             ? trio.flatMap(v => [

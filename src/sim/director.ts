@@ -22,6 +22,10 @@ export interface DayEvent {
   choice: string;
   outcome: string;
   cast: VillagerId[];
+  /** Everything the evening report needs to write the thread. */
+  threadKey: string;
+  roles: Record<string, VillagerId>;
+  slots: Record<string, string>;
 }
 
 export interface DaySummary {
@@ -109,7 +113,10 @@ export class Director {
       title: card.title,
       choice: opt.label,
       outcome: opt.outcome,
-      cast: card.cast
+      cast: card.cast,
+      threadKey: opt.threadKey ?? `${card.kind}.${opt.id}`,
+      roles: card.roles,
+      slots: card.slots ?? {}
     };
     this.state.log.push(ev);
     this.state.cardsToday++;

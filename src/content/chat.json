@@ -1,0 +1,124 @@
+{
+  "_comment": "The evening report is the game's voice and its share artifact. Written as a group chat because that format is legible in a two-second scroll and people already screenshot it. Keyed by <card kind>.<option id>, optionally .ok / .fail. Each key holds variants; one is picked per day with the seeded rng. Roles resolve to villagers. NO GENDERED PRONOUNS — names are player-supplied.",
+
+  "labour.approve": [
+    [["slacker", "thank you so much i literally could not have done one more thing today"],
+     ["worker", "you did not do a first thing today"],
+     ["slacker", "wow."]],
+    [["worker", "so that was both fields. by myself."],
+     ["slacker", "and you did amazing 🫶"],
+     ["worker", "i am going to lie down"]]
+  ],
+  "labour.deny": [
+    [["slacker", "so nobody is helping me. noted."],
+     ["worker", "i offered. twice."],
+     ["slacker", "noted !!"]],
+    [["slacker", "worked a whole day today. wild how nobody said anything"],
+     ["other", "we all did that"],
+     ["slacker", "ok"]]
+  ],
+
+  "vanity.approve": [
+    [["diva", "cabana update: it has a door now"],
+     ["other", "we have forty kumquats left"],
+     ["diva", "and a door"]],
+    [["diva", "before anyone starts, the bamboo was going spare"],
+     ["other", "it was not going spare"],
+     ["diva", "it was spiritually spare"]]
+  ],
+  "vanity.deny": [
+    [["diva", "fine. no cabana. hope everyone enjoys the communal shed"],
+     ["other", "i do, actually"],
+     ["diva", "wasn't asking"]],
+    [["diva", "just so everyone knows, i asked for one thing"],
+     ["other", "you asked for half the bamboo"],
+     ["diva", "one thing"]]
+  ],
+
+  "cleanse.allow": [
+    [["quiet", "who took the kumquats"],
+     ["diva", "im on a cleanse"],
+     ["quiet", "that was my share"],
+     ["diva", "it's a cleanse"]],
+    [["diva", "day one of the cleanse and i already feel clearer"],
+     ["quiet", "i feel hungry"],
+     ["diva", "that's the toxins"]]
+  ],
+  "cleanse.ration": [
+    [["diva", "cleanse is over apparently. by decree."],
+     ["quiet", "i got my share back so"],
+     ["diva", "congratulations"]],
+    [["diva", "splitting them evenly when some of us have a routine is insane"],
+     ["quiet", "it is fruit"],
+     ["diva", "it is a practice"]]
+  ],
+
+  "mediation.send.ok": [
+    [["mediator", "ok. six hours. but we are good now"],
+     ["a", "we are fine"],
+     ["b", "we are fine"],
+     ["mediator", "say it like you mean it"]],
+    [["mediator", "they shook hands. i watched them do it"],
+     ["a", "under duress"],
+     ["b", "under duress"]]
+  ],
+  "mediation.send.fail": [
+    [["mediator", "i tried"],
+     ["a", "you made it worse"],
+     ["b", "you made it worse"],
+     ["mediator", "well. you agree on something"]],
+    [["a", "{MEDIATOR} took a side"],
+     ["b", "{MEDIATOR} took the other side"],
+     ["mediator", "i took no sides"]]
+  ],
+  "mediation.leave": [
+    [["a", "i am not going to the east field while {B} is there"],
+     ["b", "nobody asked you to"],
+     ["other", "the east field is empty. nothing was harvested."]],
+    [["other", "are those two speaking yet"],
+     ["a", "no"],
+     ["b", "no"]]
+  ],
+
+  "grudge.drop": [
+    [["holder", "fine. dropping it."],
+     ["holder", "(for now)"],
+     ["about", "thank you"]],
+    [["holder", "i have been told to move on from {MEM}"],
+     ["about", "good"],
+     ["holder", "i said told"]]
+  ],
+  "grudge.run": [
+    [["holder", "remember {MEM}?"],
+     ["about", "it has been {DAYS}"],
+     ["holder", "and?"]],
+    [["holder", "not to bring up {MEM} again but"],
+     ["other", "then do not"],
+     ["holder", "so anyway {MEM}"]]
+  ],
+
+  "sickness.send.ok": [
+    [["goer", "we got the medicine"],
+     ["sick", "i am not going to forget this"],
+     ["other", "you say that now"]],
+    [["goer", "that walk was eleven hours"],
+     ["sick", "thank you. genuinely."],
+     ["goer", "eleven"]]
+  ],
+  "sickness.send.fail": [
+    [["sick", "so two of you went"],
+     ["refuser", "it is a long walk"],
+     ["sick", "i am writing this down"]],
+    [["refuser", "i would have gone if it was closer"],
+     ["sick", "closer than the medicine"],
+     ["refuser", "yes"]]
+  ],
+  "sickness.wait": [
+    [["sick", "nobody is coming are they"],
+     ["other", "we are really busy"],
+     ["sick", "ok"]],
+    [["sick", "still here. still sick."],
+     ["other", "💗"],
+     ["sick", "do not send a heart"]]
+  ]
+}

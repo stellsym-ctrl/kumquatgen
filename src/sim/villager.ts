@@ -21,6 +21,10 @@ export interface Villager {
   look: { hair: string; hairCol: string; skin: string; shirt: string; dark: string };
   home: string;
   stress: number;
+  /** Withdrawal after being seen failing. Not the same axis as stress:
+   *  stress is load and recovers with a quiet day, shame is social and
+   *  only recovers by being seen succeeding. */
+  shame: number;
   lineage: { islands: number; exiles: number; deathsCaused: number };
 }
 
@@ -39,6 +43,6 @@ export function makeVillager(
     archetype: archetype(a.quadrant, b.quadrant),
     conflicted: isDiagonal(a.quadrant, b.quadrant),
     look, home,
-    stress: 0, lineage: { islands: 1, exiles: 0, deathsCaused: 0 }
+    stress: 0, shame: 0, lineage: { islands: 1, exiles: 0, deathsCaused: 0 }
   };
 }

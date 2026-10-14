@@ -15,7 +15,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -47,6 +47,11 @@ export interface Option {
   /** Set by the medicine trek when it actually succeeds. The director reads
    *  this rather than inferring recovery from the effects. */
   cures?: boolean;
+  /** Something went wrong in public. The director works out who saw it from
+   *  the morning assignment and takes the standing off all of them at once —
+   *  a card cannot name its own witnesses, because where people are standing
+   *  is not decided until the morning. */
+  humiliates?: { subject: VillagerId; severity: number } | null;
   /** Overrides the default `<kind>.<option id>` chat key when the same
    *  choice can succeed or fail. */
   threadKey?: string;
@@ -112,6 +117,15 @@ export const COST = {
   mediationLeave: -2,  // a halted sector also loses yield in economy.ts
   grudgeDrop: 2,
   grudgeRun: 0,
+  // A real gamble needs a real upside. These were -2 / -4 against a 0 for
+  // refusing, which made letting it happen strictly dominated: a player
+  // protecting the stockpile suppressed every spectacle and the card never
+  // once humiliated anybody.
+  spectacleWin: 7,
+  spectacleFail: -6,
+  spectacleStop: 0,
+  exposureSay: 0,
+  exposureHush: 0,
   sicknessSend: -4,    // the trek party is offWork, which is the real cost
   sicknessWait: 2
 } as const;
@@ -238,6 +252,12 @@ export const MEMORY_PHRASE: Record<string, string> = {
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
+
+/** Pure read of standing from a card context — weight() must not draw. */
+const standingOf = (c: Ctx, id: VillagerId): number => {
+  const others = c.cast.filter(v => v.id !== id);
+  return others.reduce((n, o) => n + c.rel.get(o.id, id).respect, 0) / Math.max(1, others.length);
+};
 
 /* --------------------------- generators --------------------------- */
 
@@ -520,8 +540,15 @@ const sickness: Generator = {
     // survival swung 50 points on a 4-point tuning change. The loyal walk for
     // someone they are annoyed with; the transactional need to actually
     // like them.
+    // Standing counts too: people will walk through the night for someone
+    // they respect but do not especially like. It is also the safety valve
+    // on the humiliation systems — a nastier island has fewer willing
+    // trekkers and more deaths, and this is what a well-regarded villager
+    // gets in return for having earned it.
     const willing = healthy.filter(v =>
-      c.rel.get(v.id, sick.id).affinity + v.axes.loyalty * 25 > 12);
+      c.rel.get(v.id, sick.id).affinity
+      + v.axes.loyalty * 25
+      + standingOf(c, sick.id) * 0.35 > 12);
     const enough = willing.length >= 3;
     const trio = willing.slice(0, 3);
     const refusers = healthy.filter(v => !willing.includes(v));
@@ -585,7 +612,157 @@ const sickness: Generator = {
   }
 };
 
-export const GENERATORS: Generator[] = [labour, vanity, cleanse, mediation, grudge, sickness];
+/* ------------------------------------------------------------------ *
+ * The two standing cards.
+ *
+ * Prose here is deliberately plain. The chat threads that dress these up
+ * are written only once the triggers have been measured firing — this
+ * project has shipped four mechanics that turned out never to run, and
+ * twenty-four hand-authored threads is a bad thing to find out with.
+ * ------------------------------------------------------------------ */
+
+/** The gamble. Someone wants to do something in front of everyone. */
+const spectacle: Generator = {
+  kind: 'spectacle',
+  weight(c) {
+    // Wanting an audience is the qualification; being wound up only makes
+    // it likelier and worse. Multiplying the two gated the card behind
+    // stress entirely, so it never appeared before about day six and came
+    // to 5% of the mix.
+    const appetite = peak(c, v => v.axes.attention + v.stress / 140);
+    return appetite > 0.1 ? 3 + Math.round(appetite * 7) : 0;
+  },
+  build(c) {
+    const show = highest(c, v => v.axes.attention + v.stress / 140);
+    const crowd = c.cast.filter(v => v !== show && c.assignment[v.id] === c.assignment[show.id]);
+    const bystander = crowd[0] ?? c.cast.find(v => v !== show)!;
+    // Readable off the roster: effort carries it, stress and shame do not.
+    const odds = 0.5 + 0.35 * show.axes.effort - show.stress / 320 - show.shame / 280;
+    const lands = c.rng() < odds;
+    return {
+      kind: 'spectacle',
+      kicker: 'Standing · in front of everyone',
+      title: 'The attempt',
+      prompt: `${show.name} has an idea and wants everyone to watch.`,
+      cast: [show.id, bystander.id],
+      roles: { show: show.id, other: bystander.id },
+      slots: { ODDS: `${Math.round(odds * 100)}%`, CROWD: plural(crowd.length, 'person') },
+      options: [
+        {
+          id: 'let',
+          label: 'Let them try',
+          threadKey: lands ? 'spectacle.let.ok' : 'spectacle.let.fail',
+          humiliates: lands ? null : { subject: show.id, severity: 0.85 },
+          effects: lands
+            ? crowd.map(o => ({ from: o.id, to: show.id, affinity: 6, respect: 16 }))
+            : [],
+          rations: lands ? COST.spectacleWin : COST.spectacleFail,
+          stress: [[show.id, lands ? -18 : 20]],
+          memory: null,
+          alsoMemory: lands
+            ? { day: c.day, holder: show.id, about: bystander.id, kind: 'applause', weight: 12 }
+            : null,
+          outcome: lands
+            ? `${show.name} pulled it off, and made sure everyone saw.`
+            : `${show.name} did not pull it off, and everyone saw.`
+        },
+        {
+          id: 'stop',
+          label: 'Talk them out of it',
+          // No humiliation, but being managed in public is its own small cost.
+          effects: [
+            { from: show.id, to: bystander.id, affinity: -10, respect: -4 },
+            ...crowd.map(o => ({ from: o.id, to: show.id, affinity: 0, respect: -5 }))
+          ],
+          rations: COST.spectacleStop,
+          stress: [[show.id, 10]],
+          memory: { day: c.day, holder: show.id, about: bystander.id, kind: 'stopped', weight: -12 },
+          outcome: `${show.name} was talked out of it, in front of the same people.`
+        }
+      ]
+    };
+  }
+};
+
+/** Someone's failure becomes public. Both options humiliate somebody —
+ *  the player is choosing a target, not avoiding one. That is the engine. */
+const exposure: Generator = {
+  kind: 'exposure',
+  weight(c) {
+    // No hard gate on anyone being well regarded. Requiring someone above
+    // a standing of 15 was a cliff: on islands where nobody was respected
+    // the card vanished entirely rather than getting rarer, and it fell to
+    // 5% of the mix. You can only bring down someone who is up, so the
+    // height of the tallest villager scales it instead.
+    if (!ripeMemories(c).length) return 0;
+    const top = Math.max(...c.cast.map(v => standingOf(c, v.id)));
+    return 5 + Math.round(Math.max(0, Math.min(1, top / 40)) * 7);
+  },
+  build(c) {
+    const ripe = ripeMemories(c);
+    // Pile on. Picked uniformly, exposure spread 3.8 humiliations a run
+    // almost evenly across all six villagers — about -7 points each, which
+    // the standing drift then walked back, and nobody was ever disgraced.
+    // A story about someone losing the island needs the island to keep
+    // choosing the same person, so a subject who is already down is far
+    // likelier to be the one it happens to next.
+    const mean = c.cast.reduce((n, v) => n + standingOf(c, v.id), 0) / c.cast.length;
+    const weights = ripe.map(x => {
+      const fallen = Math.max(0, (mean - standingOf(c, x.about)) / 30);
+      return Math.abs(x.weight) * (1 + 2.2 * fallen);
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let roll = c.rng() * total;
+    const m = ripe.find((_, i) => (roll -= weights[i]!) <= 0) ?? ripe[ripe.length - 1]!;
+    const teller = c.by(m.holder);
+    const subject = c.by(m.about);
+    const crowd = c.cast.filter(v =>
+      v !== subject && c.assignment[v.id] === c.assignment[subject.id]);
+    return {
+      kind: 'exposure',
+      kicker: `Standing · day ${m.day}`,
+      title: 'It gets said out loud',
+      prompt: `${teller.name} is about to tell everyone what ${subject.name} did.`,
+      cast: [teller.id, subject.id],
+      roles: { teller: teller.id, subject: subject.id, other: (crowd[0] ?? teller).id },
+      slots: { MEM: MEMORY_PHRASE[m.kind] ?? 'it', DAY: String(m.day) },
+      options: [
+        {
+          id: 'say',
+          label: 'Let it be said',
+          humiliates: { subject: subject.id, severity: 0.7 },
+          effects: [
+            { from: subject.id, to: teller.id, affinity: -22, respect: -6 },
+            ...crowd.filter(o => o !== teller).map(o => ({ from: o.id, to: teller.id, affinity: 0, respect: 4 }))
+          ],
+          rations: COST.exposureSay,
+          stress: [[subject.id, 18]],
+          memory: { day: c.day, holder: subject.id, about: teller.id, kind: 'exposed', weight: -24 },
+          outcome: `${teller.name} said it. Nobody is going to forget it.`
+        },
+        {
+          id: 'hush',
+          label: 'Shut it down',
+          // Nobody likes a snitch, so the teller takes it instead.
+          humiliates: { subject: teller.id, severity: 0.45 },
+          effects: [
+            { from: subject.id, to: teller.id, affinity: -8, respect: 0 },
+            { from: teller.id, to: subject.id, affinity: -6, respect: 0 }
+          ],
+          rations: COST.exposureHush,
+          stress: [[teller.id, 14]],
+          alsoMemory: { day: c.day, holder: subject.id, about: teller.id, kind: 'spared', weight: 10 },
+          memory: null,
+          outcome: `It was shut down. ${teller.name} is the one who looks bad now.`
+        }
+      ]
+    };
+  }
+};
+
+export const GENERATORS: Generator[] = [
+  labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure
+];
 
 export interface ForecastEntry {
   id: VillagerId;

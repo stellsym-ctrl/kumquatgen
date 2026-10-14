@@ -273,6 +273,87 @@ hard rule for adoption and a warning for a player picking their own. Until
 this is settled, no balance number measured on the daily cast should be
 assumed to hold for a personal island.
 
+## D26 — Respect was a trait readout in a social fact's clothing
+Measured before designing: respect moves on 100% of cards, by about 2.24
+points of standing, and separates the cast cleanly. The problem was subtler
+than a dead field. It only ever went UP — island mean 26 -> 39 over twelve
+days, never once falling — and its final ordering correlated with the effort
+axis at r = 1.00, because `initialRelations` seeded it at `10 + 45 * effort`
+and no card movement could overcome that.
+
+`src/sim/standing.ts` makes standing a derived read (mean respect pointed at
+a villager) with bands at ESTEEMED 55, DIMINISHED 0, DISGRACED -35. Seeding
+dropped to `10 + 20 * effort`. Standing drifts toward DIMINISHED rather than
+toward the island mean, because drifting everyone toward the mean is
+mean-preserving: it compressed the spread and left the inflation untouched.
+
+Island mean now 16 -> 8 across twelve days, and the within-run correlation
+with effort is 0.44. Your island's pecking order is decided by what happened
+on it.
+
+## D27 — Humiliation is one event on every edge at once
+The thing affinity cannot express: not two people falling out, but one person
+and everyone else. Witnesses are the whole cast, with whoever shared the
+sector weighted at 1 and everyone else at HEARSAY 0.45 — scoped to the sector
+alone the average audience was 1.5 people and nobody was ever disgraced.
+People who like you absorb some of it (GRACE), which means the unpopular get
+no mercy with no special case for it.
+
+Two cards. `spectacle` is a gamble whose odds are readable off the roster;
+its rations were -2 against 0 for refusing, which made letting it happen
+strictly dominated and a stockpile-protecting player suppressed every one, so
+the win now pays +7. `exposure` humiliates on BOTH branches — let it be said
+and the subject falls, shut it down and the teller does — so the player picks
+a victim rather than avoiding one.
+
+Exposure picks its subject weighted toward whoever is already down. Picked
+uniformly it spread 3.8 humiliations a run almost evenly across all six
+villagers, about -7 each, which drift then walked back: the same scatter
+failure as D21's feuds and D20's warmth. Three times now.
+
+Disgrace in 33% of runs over 24 days. **Reverses if** it starts crowding the
+feud content: the two standing cards are 27% of the mix, over the 25% ceiling.
+
+## D28 — Low standing gates mechanics, not just what gets said
+Taken deliberately against CLAUDE.md's "gate information, not drama", because
+a villager nobody will follow has to actually cost something or exile is a
+mood rather than an answer. DISGRACE_PENALTY cuts output to 45%, ramping in
+from CONTEMPT -15 rather than from zero — ramping from zero meant a merely
+unpopular villager, and 97% of runs end with someone below zero, lost a
+quarter of their output with none of it reading as a story.
+
+Standing buys trek willingness too (`+ standing * 0.35`), which is the safety
+valve: a nastier island has fewer people willing to walk through the night,
+and deaths rose sharply before this existed. It is also what a well-regarded
+villager gets in return for having earned it.
+
+## D29 — Redemption is a streak, and it does not fully work yet
+Six attempts, and the honest state is partial.
+
+The spiral is exact: disgrace cuts output, recovery needed a surplus, so the
+penalty prevented its own cure. Fixed by judging the work before the island's
+contempt discounted it (`Yield.potential`) and against the villager's OWN
+trait baseline (`Yield.expected`) rather than the island average — the
+villager the island turns on is usually the low-effort one, who cleared an
+island-average bar on 11% of days.
+
+Paid daily, recovery and humiliation were two flows of similar size netting
+against each other, which is always knife-edged: strong enough to climb back
+meant disgrace fell from 26% of runs to 3%, and rare enough to allow disgrace
+meant nobody ever climbed. It is now a lump payment on REDEMPTION_DAYS = 3
+consecutive solid days, mirroring BOND_DAYS, which puts the way back on the
+assignment screen where the player can reach it. A day they never got to work
+does not break the streak — low-standing villagers were not working at all on
+38% of their days.
+
+Where it landed: 15% of disgraced villagers climb 20+ points off their trough.
+**None, in any run at any length, ever climbs back above zero.** The gate was
+35-55%, so this misses badly. The remaining options are a shallower hole
+(DISGRACED nearer zero, or smaller humiliations), a bigger payout, or
+accepting that exile is the answer to disgrace and that the arc is a partial
+clawback rather than a rehabilitation. **Open, and it should be decided before
+any content is written for these cards.**
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

@@ -129,6 +129,15 @@ Two consequences to respect:
   is one hand-picked set of personalities. Every figure taken on it describes
   that island; `randomCast()` describes the game, and the two disagree badly.
 
+- **Damage and credit must concentrate, or they wash out.** Spread evenly
+  across the cast, warmth made weather, feuds made mush, and humiliation made
+  nothing — the same failure three separate times (D20, D21, D27). Anything
+  that distributes an effect over many targets needs a mechanism that keeps
+  choosing the same one.
+- **Two opposing flows of similar size are always knife-edged.** When a
+  system needs both a fall and a recovery, give them different timescales:
+  an event against a streak, not a trickle against a trickle (D29).
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

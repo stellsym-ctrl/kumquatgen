@@ -18,6 +18,7 @@ import type { World } from './world.ts';
 import { HOSTILE, BONDED } from './relations.ts';
 import { SECTORS, sectorById, crowding, buildBonus, type Assignment } from './sectors.ts';
 import { tempo } from './traits.ts';
+import { standing, DISGRACED } from './standing.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;
@@ -31,6 +32,22 @@ export interface Yield {
   villager: VillagerId;
   name: string;
   amount: number;
+  /** What the day's work was worth before the island's contempt discounted
+   *  it. Redemption is judged on this, not on `amount` — a disgraced
+   *  villager produces less BECAUSE they are disgraced, so measuring their
+   *  comeback against their depressed output made recovery impossible:
+   *  nobody in 400 runs ever climbed back from DISGRACED. The island takes
+   *  the output; the villager gets credit for the work. */
+  potential: number;
+  /** A neutral day for THIS villager — what their traits alone predict,
+   *  on neutral ground, unstressed. Redemption is measured against this
+   *  rather than against the island average, because the villager the
+   *  island turns on is usually the low-effort one: judged against the
+   *  average they beat a neutral day 11% of the time and could not climb
+   *  back at all. Judged against themselves, a good posting and a crew
+   *  who will work with them is a comeback — which puts the way out of
+   *  disgrace on the assignment screen, where the player can reach it. */
+  expected: number;
   reason: 'worked' | 'off work' | 'sick' | 'feud' | 'understaffed';
 }
 
@@ -73,6 +90,22 @@ export const TEAMWORK_CEILING = 70;
  *  second edge: putting two people who resent each other on one sector now
  *  costs output AND deepens the feud. */
 export const TEAMWORK_FLOOR = 0;
+/** What shame takes off a villager's output. Withdrawal, not incapacity. */
+export const SHAME_DRAG = 170;
+/** A villager the island has written off stops being able to carry a
+ *  sector. Low standing gates MECHANICS here, not just what gets said:
+ *  nobody takes direction from them and nobody covers for them, so the
+ *  work does not get done. It is the harsher of the two readings and it
+ *  is what makes exile an answer rather than a mood — but it is only
+ *  survivable because redemption is steeper than the original climb.
+ *
+ *  It starts biting at CONTEMPT rather than at DIMINISHED. Ramping from
+ *  zero meant a merely unpopular villager — and 97% of runs end with
+ *  someone below zero — lost a quarter of their output, which took the
+ *  skilled player's survival from 78% to 57% without any of it reading as
+ *  a story about one person. */
+export const DISGRACE_PENALTY = 0.45;
+export const CONTEMPT = -15;
 /** How hard a bad pairing grinds, relative to how hard a good one warms. */
 export const CHAFE_RATE = 0.55;
 
@@ -100,8 +133,8 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
   const available = (v: Villager) => v.id !== opts.sick && !opts.offWork.has(v.id);
 
   for (const v of cast) {
-    if (v.id === opts.sick) { yields.push({ villager: v.id, name: v.name, amount: 0, reason: 'sick' }); continue; }
-    if (opts.offWork.has(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, reason: 'off work' }); continue; }
+    if (v.id === opts.sick) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'sick' }); continue; }
+    if (opts.offWork.has(v.id)) { yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'off work' }); continue; }
   }
 
   for (const sector of SECTORS) {
@@ -111,7 +144,7 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
     // A sector below its minimum crew produces nothing, however good they are.
     if (here.length < sector.needs) {
       for (const v of here)
-        yields.push({ villager: v.id, name: v.name, amount: 0, reason: 'understaffed' });
+        yields.push({ villager: v.id, name: v.name, amount: 0, potential: 0, expected: 0, reason: 'understaffed' });
       continue;
     }
 
@@ -121,6 +154,12 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
     for (const v of here) {
       const effortFactor = 1 + 0.6 * v.axes.effort;
       const stressFactor = 1 - v.stress / 250;
+      const shameFactor = 1 - v.shame / SHAME_DRAG;
+      const regard = standing(cast, rel, v.id);
+      const standingFactor = regard <= DISGRACED ? DISGRACE_PENALTY
+        : regard < CONTEMPT
+          ? 1 - (1 - DISGRACE_PENALTY) * ((regard - CONTEMPT) / (DISGRACED - CONTEMPT))
+          : 1;
 
       let harmony = 1;
       let feud: string | null = null;
@@ -133,9 +172,13 @@ export function produce(cast: Villager[], rel: Relations, opts: ProduceOpts): Pr
       if (feud && !halted.some(h => h[0] === sector.id))
         halted.push([sector.id, v.name, feud]);
 
+      const potential = Math.max(0, BASE_YIELD * effortFactor * stressFactor
+        * shameFactor * harmony * place);
       yields.push({
         villager: v.id, name: v.name,
-        amount: Math.max(0, BASE_YIELD * effortFactor * stressFactor * harmony * place),
+        amount: potential * standingFactor,
+        potential,
+        expected: Math.max(0.1, BASE_YIELD * effortFactor),
         reason: feud ? 'feud' : 'worked'
       });
     }

@@ -10,6 +10,7 @@ import { World } from './world.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
+import { ranked, humiliate, shameFrom, earned, SHAME_RELIEF, REDEMPTION_DAYS, DIMINISHED, STANDING_DRIFT, DISGRACE_STICKS, SHAME_DECAY, type Ranked } from './standing.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -49,6 +50,8 @@ export interface DaySummary {
   settled: Bond[];
   /** Couples who ended today. */
   brokeUp: Broken[];
+  /** What the island thinks of each villager, best first. */
+  standings: Ranked[];
   gameOver: GameOver;
 }
 
@@ -68,6 +71,8 @@ export class Director {
   private memories: Memory[] = [];
   private recent: CardKind[] = [];
   private recentCast: VillagerId[] = [];
+  /** Consecutive solid days, per villager. The redemption streak. */
+  private goodDays = new Map<VillagerId, number>();
   /** Cleared each dawn. Mediators and trekkers do not farm. */
   private offWork = new Set<VillagerId>();
   /** What has been built and what is in effect. */
@@ -205,11 +210,39 @@ export class Director {
     for (const id of o.offWork ?? []) this.offWork.add(id);
     if (o.world) this.world.apply(o.world, this.state.day);
     if (o.cures) this.cure();
+    if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     for (const m of [o.memory, o.alsoMemory]) {
       if (!m) continue;
       // Decay is read off the holder's axes, never authored per event.
       remember(this.memories, { ...m, decay: decayRate(this.by(m.holder).axes) });
     }
+  }
+
+  /** Who was standing there when it happened. The sector, not the cast:
+   *  a humiliation in front of one person is not a humiliation. */
+  witnessesFor(subject: VillagerId): VillagerId[] {
+    const where = this.assignment[subject];
+    return this.cast
+      .filter(v => v.id !== subject && this.assignment[v.id] === where)
+      .map(v => v.id);
+  }
+
+  private humiliate(subject: VillagerId, severity: number): void {
+    const saw = this.witnessesFor(subject);
+    const witnesses = this.cast.filter(v => v.id !== subject).map(v => v.id);
+    for (const h of humiliate(this.cast, this.rel, subject, saw, severity))
+      this.rel.nudge(h.witness, h.subject, 0, -h.loss);
+
+    const v = this.by(subject);
+    v.shame = Math.max(0, Math.min(100,
+      v.shame + shameFrom(v, saw, this.cast.length, severity)));
+
+    // They remember who was there. Same loop as jealousy: the event plants
+    // the memory, the grudge card delivers it later.
+    for (const w of witnesses)
+      refresh(this.memories,
+        { day: this.state.day, holder: subject, about: w, kind: 'humiliation',
+          weight: -(6 + 14 * severity), decay: decayRate(v.axes) }, 28);
   }
 
   get dayComplete(): boolean { return this.state.cardsToday >= CARDS_PER_DAY; }
@@ -245,6 +278,30 @@ export class Director {
           decay: decayRate(this.by(sting.from).axes) }, 30);
     }
 
+    // A visibly good day buys standing back from the people who watched it.
+    // The only route up from disgrace, because waiting it out is deliberately
+    // not one.
+    for (const y of production.yields) {
+      const v = this.by(y.villager);
+      const ratio = y.reason === 'worked' && y.expected > 0 ? y.potential / y.expected : 0;
+      // A solid day for them, not an exceptional one by island standards.
+      const solid = ratio >= 0.85;
+      // A day they never got to work does not break the streak, it just
+      // does not advance it. Low-standing villagers were not working at
+      // all on 38% of their days — off on a trek, sick, or on an
+      // understaffed sector — so resetting on those made a three-day run
+      // nearly unreachable for reasons that had nothing to do with them.
+      const prev = this.goodDays.get(v.id) ?? 0;
+      const run = solid ? prev + 1 : ratio > 0 ? 0 : prev;
+      this.goodDays.set(v.id, run);
+      if (solid) v.shame = Math.max(0, v.shame - SHAME_RELIEF * Math.min(1, ratio));
+      if (run < REDEMPTION_DAYS) continue;
+      // The streak pays out and starts again.
+      this.goodDays.set(v.id, 0);
+      for (const e of earned(this.cast, this.rel, v, this.witnessesFor(v.id), ratio))
+        this.rel.nudge(e.witness, e.subject, 0, e.gain);
+    }
+
     this.offWork.clear();
     // After every affinity change today, so a bond's start date is the day
     // the island could first see it.
@@ -252,10 +309,16 @@ export class Director {
     this.world.tick(s.day);
     this.memories = ageMemories(this.memories);
     this.drift();
+    this.standingDrift();
 
     // Stress drifts up for the overworked and down for everyone else.
+    // Shame does not: a quiet day does nothing for it, because it is social
+    // and only being seen succeeding clears it. It fades, slowly, and more
+    // slowly for the villagers who most needed people to be watching.
     for (const v of this.cast) {
       v.stress = Math.max(0, Math.min(100, v.stress + (v.axes.effort > 0.4 ? 4 : -5)));
+      const fade = SHAME_DECAY * (1 - 0.45 * Math.max(0, v.axes.attention));
+      v.shame = Math.max(0, v.shame - fade);
     }
 
     // Illness: starvation and sustained stress, not a dice roll out of nowhere.
@@ -279,6 +342,7 @@ export class Director {
       bonds: this.bonds.all(),
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,
+      standings: ranked(this.cast, this.rel),
       gameOver: s.sickDays >= 4 ? 'death' : s.rations === 0 ? 'starvation' : null
     };
 
@@ -304,6 +368,27 @@ export class Director {
       const rate = 3.0 + 3.0 * ((1 - a.axes.loyalty) / 2);
       const step = Math.min(Math.abs(affinity), rate) * (affinity > 0 ? -1 : 1);
       this.rel.nudge(a.id, b.id, step, 0);
+    }
+  }
+
+  /** A reputation nobody is maintaining fades toward unremarkable.
+   *
+   *  Toward DIMINISHED, not toward the island's average: drifting everyone
+   *  toward the mean is mean-preserving, so it compressed the spread and
+   *  left the inflation untouched — the island's opinion of its members
+   *  still rose every day of every run. Nobody remembers what you did last
+   *  week is both the better fiction and the only version that stops
+   *  standing from being a one-way accumulation. */
+  private standingDrift(): void {
+    for (const v of this.cast) {
+      for (const o of this.cast) {
+        if (o === v) continue;
+        const r = this.rel.get(o.id, v.id).respect;
+        if (Math.abs(r - DIMINISHED) < 0.5) continue;
+        const rate = r < DIMINISHED ? STANDING_DRIFT * DISGRACE_STICKS : STANDING_DRIFT;
+        const step = Math.sign(DIMINISHED - r) * Math.min(Math.abs(r - DIMINISHED), rate);
+        this.rel.nudge(o.id, v.id, 0, step);
+      }
     }
   }
 

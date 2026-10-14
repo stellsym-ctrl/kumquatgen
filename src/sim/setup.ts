@@ -211,7 +211,7 @@ export function initialRelations(cast: Villager[], rng: Rng): Relations {
       // is what a couple on day two has to look like.
       affinity: 14 - 62 * f + 30 * s + 60 * s ** 4 + range(rng, -9, 9),
       // Respect tracks what the other person is visibly good for.
-      respect: 10 + 45 * b.axes.effort - 12 * a.axes.volatility + range(rng, -10, 10)
+      respect: 10 + 20 * b.axes.effort - 12 * a.axes.volatility + range(rng, -10, 10)
     });
   }
   return rel;

@@ -6,8 +6,8 @@ const chat = JSON.parse(readFileSync('src/content/chat.json', 'utf8'));
 const templates = JSON.parse(readFileSync('src/content/templates.json', 'utf8'));
 const keys = Object.keys(chat).filter(k => !k.startsWith('_'));
 
-const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem']);
-const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD','KEEN','WHY','STRANGER','YES','OF']);
+const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem','finder','holder','witness','target']);
+const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD','KEEN','WHY','STRANGER','YES','OF','WEIGHT']);
 const GENDERED = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
 
 test('every chat thread uses known roles', () => {
@@ -28,6 +28,8 @@ const ROLES_BY_KIND = {
   seclusion: ['leaver', 'closest', 'other'],
   newcomer:  ['anchor', 'warm', 'other'],
   returning: ['back', 'against', 'forThem', 'other'],
+  knife:     ['finder', 'target', 'other'],
+  reckoning: ['holder', 'target', 'witness', 'other'],
   sickness:  ['sick', 'goer', 'refuser', 'other']
 };
 const MEMORY_SLOTS = ['MEM', 'DAY', 'DAYS'];
@@ -39,7 +41,9 @@ const EXTRA_SLOTS_BY_KIND = {
   missing: ['DAYS', 'KEEN'],
   seclusion: ['WHY'],
   newcomer: ['STRANGER'],
-  returning: ['YES', 'OF']
+  returning: ['YES', 'OF'],
+  knife: ['TARGET'],
+  reckoning: ['WEIGHT']
 };
 
 test('each thread only uses roles its card actually casts', () => {

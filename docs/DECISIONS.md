@@ -1037,6 +1037,71 @@ Current state, twenty days, shuffled cast, skilled player:
       well liked              83%      cherished              19%
       disgraced               48%      ...climbing back       33%
 
+## D48 — The knife, and the lethal bar is grievance weight
+The last of the four threads, and the only thing in the game that can end a
+run through a choice somebody made rather than through neglect.
+
+**D37 said to calibrate the lethal bar after the island settled, and that
+turned out to matter twice over.** The obvious bar — how deep the worst
+affinity has fallen — does not discriminate at all:
+
+      some pair reaches -70   97% of runs
+      some pair reaches -85   89%
+      some pair reaches -95   81%
+
+Affinity is clamped at -100 and almost every twenty-day island bottoms out
+there, so it cannot tell a real feud from a bad week. That is D39's finding
+arriving in a second place entirely. Grievance weight is unclamped and
+discriminates cleanly:
+
+      a feud reaches  90 grievance   76% of runs
+      a feud reaches 150            41%
+      a feud reaches 200            30%
+      a feud reaches 260            16%
+
+It is also the field the player has been reading all game, in the Burn Book,
+so the threat is legible rather than cheap.
+
+**KNIFE_TRIGGER had to rise, not fall.** Set at 120 — where a feud gets
+serious — the card fired the moment the grudge got serious, so it never grew
+to the lethal bar and only 4% of reckonings were lethal. The arc has to let
+the thing ripen. It now comes out when it is genuinely dangerous (200) or
+when the window closes, whichever comes first, and lethal above 150.
+
+**No card in the middle of the arc, on purpose.** The dread lives in the
+evening report — the player knows and the island does not — and the way out
+is the mediation card that already exists. The knife turns repairing a feud
+from a chore into a race.
+
+      Priya has gone quiet in a way nobody on this island has seen before.
+      Whatever is between Priya and Bea has stopped being an argument.
+
+Measured, 600 runs, careless player (see below for why):
+
+      a knife was found              43%
+      ...and concealed               48%
+      days of dread per concealment  6.2
+      it came out                    61% of concealments
+      ...past the lethal bar         16%
+      somebody stepped in            51%
+      runs ending in a killing       2.0%
+
+**And the fourth dominated choice in the stand-in player.** Telling the
+others gave +2 rations, so a rations-maximiser told every time and a
+well-played island never saw the rest of the arc. But this is not a rations
+decision at all — it is a values one, and the right policy for a good player
+is to hand the knife over. Which means the reckoning is a consequence of bad
+play and `careless` is the correct harness for measuring it. Four times now
+the dominance has been in the player rather than the card; it is in CLAUDE.md.
+
+Balance after: survival 79% at five, six and eight villagers, settled couples
+50%, cherished 21%, disgraced 48%, hostile pairs 4.5. The knife and reckoning
+are 1% of the card mix.
+
+36 new chat threads across six outcome keys, plus six dread lines. The lethal
+branch is written restrained and text-only: per D37 the binding constraint on
+ad eligibility is the ART, not the mechanic.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

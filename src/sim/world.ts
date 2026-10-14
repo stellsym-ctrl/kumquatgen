@@ -13,7 +13,7 @@
 
 import type { VillagerId } from './villager.ts';
 
-export type StructureKind = 'cabana' | 'arrival';
+export type StructureKind = 'cabana' | 'arrival' | 'knife';
 export type ConditionKind = 'cleanse';
 
 export interface Structure { kind: StructureKind; owner: VillagerId; day: number }

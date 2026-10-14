@@ -93,7 +93,7 @@ export interface DayEvent {
 }
 
 /** Two ways to lose, and they want different fixes from the player. */
-export type GameOver = 'starvation' | 'death' | null;
+export type GameOver = 'starvation' | 'death' | 'killed' | null;
 
 export interface HostilePair {
   a: string;
@@ -114,6 +114,10 @@ export interface DaySummary {
   sick: string | null;
   /** Unfinished stories, and the ones whose clock just ran out. */
   threads: Thread[];
+  /** A concealed knife and how far the grudge behind it has got. The dread
+   *  of this arc lives in the evening report rather than in a card of its
+   *  own, and the way out is the mediation card that already exists. */
+  knifeWatch: { holder: string; target: string; grievance: number } | null;
   expiredThreads: Thread[];
   /** Couples standing at the end of the day. */
   bonds: Bond[];
@@ -323,6 +327,7 @@ export class Director {
     if (o.thread) this.threads.apply(o.thread, this.state.day);
     if (o.cures) this.cure();
     if (o.arrival) this.arrive(o.arrival);
+    if (o.kills) this.killed = o.kills;
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
     for (const m of [o.memory, o.alsoMemory]) {
@@ -499,13 +504,16 @@ export class Director {
       hostilePairs: this.hostilePairs(),
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
+      knifeWatch: this.knifeWatch(),
       threads: this.threads.active(),
       expiredThreads: expired,
       bonds: this.bonds.all(),
       settled: this.bonds.qualifying(s.day),
       brokeUp: this.bonds.broke,
       standings: ranked(this.cast, this.rel),
-      gameOver: s.sickDays >= DEATH_CLOCK ? 'death' : s.rations === 0 ? 'starvation' : null
+      gameOver: this.killed ? 'killed'
+        : s.sickDays >= DEATH_CLOCK ? 'death'
+        : s.rations === 0 ? 'starvation' : null
     };
 
     s.day++; s.cardsToday = 0; s.log = [];
@@ -672,6 +680,11 @@ export class Director {
     return { code: encodeTraveller(traveller), left: v.name };
   }
 
+  /** Somebody was killed on this island. The run is over, and it ended
+   *  because of a choice rather than through neglect — which is the only
+   *  ending in the game that does. */
+  killed: VillagerId | null = null;
+
   /** Who has been sent away. They stay in `cast` so the Burn Book still
    *  resolves their name, but they are gone from everything else. */
   readonly exiled: VillagerId[] = [];
@@ -716,6 +729,19 @@ export class Director {
    *  relationship — there is nobody here to hold them against — but they
    *  can be said out loud, which is the entire point of the feature. */
   readonly carried = new Map<VillagerId, CarriedGrievance[]>();
+
+  /** What the island does not know and the player does. */
+  knifeWatch(): DaySummary['knifeWatch'] {
+    const t = this.threads.active('knife')[0];
+    if (!t) return null;
+    const holder = this.cast.find(v => v.id === t.subject);
+    const target = this.cast.find(v => v.id === t.state.target);
+    if (!holder || !target) return null;
+    return {
+      holder: holder.name, target: target.name,
+      grievance: this.grievanceWeight(holder.id, target.id)
+    };
+  }
 
   hostilePairs(): HostilePair[] {
     const out: HostilePair[] = [];

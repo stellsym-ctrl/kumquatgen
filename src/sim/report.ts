@@ -105,6 +105,18 @@ function render({ summary, cast, memories, seed, away = [], carried }: ReportInp
   const baggage = pickCarried(carried, cast, away, rng, choose);
   if (baggage) out.push(baggage);
 
+  // The knife arc has no card in the middle of it on purpose. This is where
+  // the dread lives: the player knows and the island does not, and the way
+  // out is the mediation card that already exists.
+  const watch = summary.knifeWatch;
+  if (watch) {
+    const lines = (templates as unknown as Record<string, string[]>).dread!;
+    out.push({
+      from: null, kind: 'receipt',
+      text: fill(lines[choose('dread', lines.length, rng)]!, { A: watch.holder, B: watch.target })
+    });
+  }
+
   out.push({ from: null, text: `${summary.rations} rations in the stockpile`, kind: 'system' });
   if (summary.sick) out.push({ from: null, text: `${summary.sick} is sick`, kind: 'system' });
   // The defining feud first and loudest, because that is the one the island

@@ -18,7 +18,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -52,6 +52,8 @@ export interface Option {
   /** Set by the medicine trek when it actually succeeds. The director reads
    *  this rather than inferring recovery from the effects. */
   cures?: boolean;
+  /** Somebody does not survive this. The director ends the run. */
+  kills?: VillagerId | null;
   /** A stranger joins the island. The director materialises them, because a
    *  card cannot add a villager — but the villager is seed-derived, so the
    *  card above already knows exactly who is arriving. */
@@ -334,7 +336,8 @@ export const MEMORY_PHRASE: Record<string, string> = {
   talkedround: 'being talked into staying',
   turnedaway: 'the vote',
   tookmeback: 'the vote',
-  sentaway: 'being sent away'
+  sentaway: 'being sent away',
+  theknife: 'the knife'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -1299,9 +1302,181 @@ const returning: Generator = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * The knife.
+ *
+ * A villager finds one in the forest and either says so or does not.
+ * Concealing it while holding a real grudge is the only thing in this
+ * game that can end a run through a choice somebody made rather than
+ * through neglect.
+ *
+ * Near-miss by default; lethal only when the grudge behind it is
+ * extreme (D37). The bar is GRIEVANCE WEIGHT, not affinity: affinity is
+ * clamped at -100 and 81% of twenty-day runs bottom out there, so it
+ * cannot tell a real feud from a bad week. The Burn Book is unclamped,
+ * and it is also what the player has been reading all game — so the
+ * threat is legible rather than cheap.
+ *
+ * There is deliberately no card in the middle of this arc. The dread
+ * lives in the evening report, and the way out is the mediation card
+ * that already exists: the knife turns repairing a feud from a chore
+ * into a race.
+ * ------------------------------------------------------------------ */
+
+const KNIFE_EARLIEST = 5;
+/** Grievance between the pair at which the knife is actually used. */
+export const KNIFE_LETHAL = 150;
+/** And the bar for it coming out at all.
+ *
+ *  Set at 120 first, which is where a feud gets serious — and that was the
+ *  bug: the card fired the moment the grudge got serious, so it never grew
+ *  to the lethal bar and only 4% of reckonings were lethal. The arc has to
+ *  let the thing ripen. It now comes out when it is genuinely dangerous or
+ *  when the window closes, whichever happens first. */
+export const KNIFE_TRIGGER = 200;
+/** How long a concealed knife stays unresolved before it resolves itself. */
+const KNIFE_WINDOW = 7;
+
+const knife: Generator = {
+  kind: 'knife',
+  weight(c) {
+    if (c.day < KNIFE_EARLIEST) return 0;
+    if (c.threads.has('knife') || c.world.has('knife', 'island')) return 0;
+    // Only on an island that already has something to be angry about. At a
+    // flat weight of 4 a knife turned up in 94% of runs, which makes it
+    // scenery; it should be the thing that happened on some islands.
+    const worst = Math.max(0, ...c.cast.flatMap(a =>
+      c.cast.filter(b => b !== a).map(b => grievanceBetween(c, a, b))));
+    return worst >= 45 ? 1 : 0;
+  },
+  build(c) {
+    // Whoever has the most to be angry about is the one who finds it.
+    const scored = c.cast.map(v => {
+      const worst = c.cast
+        .filter(o => o !== v)
+        .map(o => ({ o, w: grievanceBetween(c, v, o) }))
+        .sort((x, y) => y.w - x.w)[0];
+      return { v, target: worst?.o ?? c.cast[0]!, w: worst?.w ?? 0 };
+    }).sort((a, b) => b.w - a.w);
+    const finder = scored[0]!;
+    const other = c.cast.find(v => v !== finder.v && v !== finder.target) ?? finder.target;
+    return {
+      kind: 'knife',
+      kicker: 'The forest · something in the leaves',
+      title: `${finder.v.name} found a knife`,
+      prompt: `Up past the ridge, half under the leaf litter. ${finder.v.name} has it and nobody else knows yet.`,
+      cast: [finder.v.id, finder.target.id],
+      roles: { finder: finder.v.id, target: finder.target.id, other: other.id },
+      slots: { TARGET: finder.target.name },
+      options: [
+        {
+          id: 'tell',
+          label: 'Tell the others',
+          // Handing over an advantage, in front of everybody.
+          world: [{ op: 'build', kind: 'knife', owner: 'island' }],
+          acclaims: { subject: finder.v.id, severity: 0.5 },
+          effects: [], rations: 2, stress: [[finder.v.id, -8]], memory: null,
+          outcome: `The knife went into the stores. Everyone knows where it is.`
+        },
+        {
+          id: 'hide',
+          label: 'Say nothing',
+          thread: [{ op: 'open', kind: 'knife', subject: finder.v.id,
+                     days: KNIFE_WINDOW, state: { target: finder.target.id } }],
+          effects: [{ from: finder.v.id, to: finder.target.id, affinity: -6, respect: 0 }],
+          rations: 0,
+          stress: [[finder.v.id, 10]],
+          memory: null,
+          outcome: `${finder.v.name} put it somewhere nobody looks.`
+        }
+      ]
+    };
+  }
+};
+
+/** It comes out. Either as a confrontation somebody survives, or not. */
+const reckoning: Generator = {
+  kind: 'reckoning',
+  weight(c) {
+    const t = c.threads.active('knife')[0];
+    if (!t) return 0;
+    const target = c.cast.find(v => v.id === t.state.target);
+    const holder = c.cast.find(v => v.id === t.subject);
+    if (!target || !holder) return 0;
+    const g = grievanceBetween(c, holder, target);
+    // Either the grudge has grown enough, or the arc has run out of time.
+    if (g >= KNIFE_TRIGGER) return 40;
+    return c.threads.age(t, c.day) >= KNIFE_WINDOW ? 40 : 0;
+  },
+  build(c) {
+    const t = c.threads.active('knife')[0]!;
+    const holder = c.by(t.subject);
+    const target = c.by(t.state.target as VillagerId);
+    const g = grievanceBetween(c, holder, target);
+    const lethal = g >= KNIFE_LETHAL;
+    const witness = c.cast.find(v => v !== holder && v !== target) ?? target;
+    return {
+      kind: 'reckoning',
+      kicker: lethal ? 'The camp · it has gone too far' : 'The camp · it comes out',
+      title: lethal ? `${holder.name} has the knife out` : `${holder.name} is holding the knife`,
+      prompt: lethal
+        ? `${holder.name} is between ${target.name} and the treeline and is not listening to anybody.`
+        : `It is in ${holder.name}'s hand and ${target.name} has stopped talking. Nobody is moving.`,
+      cast: [holder.id, target.id],
+      roles: { holder: holder.id, target: target.id, witness: witness.id, other: witness.id },
+      slots: { WEIGHT: String(Math.round(g)) },
+      options: [
+        {
+          id: 'step',
+          label: `Get between them`,
+          threadKey: lethal ? 'reckoning.step.fail' : 'reckoning.step.ok',
+          thread: [{ op: 'close', kind: 'knife', subject: holder.id }],
+          // Stepping in always ends the arc. What it costs depends on how
+          // far gone it was — which the player has been able to read in the
+          // Burn Book for days.
+          humiliates: { subject: holder.id, severity: lethal ? 1 : 0.8 },
+          acclaims: { subject: witness.id, severity: 0.7 },
+          effects: lethal
+            ? [
+                { from: target.id, to: holder.id, affinity: -60, respect: -40 },
+                { from: witness.id, to: holder.id, affinity: -30, respect: -30 }
+              ]
+            : [
+                { from: target.id, to: holder.id, affinity: -34, respect: -24 },
+                { from: holder.id, to: witness.id, affinity: -14, respect: 0 }
+              ],
+          rations: lethal ? -6 : -2,
+          stress: [[holder.id, 40], [target.id, lethal ? 46 : 28]],
+          memory: { day: c.day, holder: target.id, about: holder.id, kind: 'theknife', weight: -58 },
+          kills: lethal ? target.id : null,
+          outcome: lethal
+            ? `${witness.name} got there a moment too late. ${target.name} did not get up.`
+            : `${witness.name} got in the way and took it off them. ${target.name} is bleeding but standing.`
+        },
+        {
+          id: 'watch',
+          label: 'Do nothing',
+          threadKey: lethal ? 'reckoning.watch.fail' : 'reckoning.watch.ok',
+          thread: [{ op: 'close', kind: 'knife', subject: holder.id }],
+          humiliates: { subject: holder.id, severity: 0.6 },
+          effects: c.cast.filter(v => v !== holder)
+            .map(v => ({ from: v.id, to: holder.id, affinity: -26, respect: -20 })),
+          rations: 0,
+          stress: c.cast.map(v => [v.id, 30] as [VillagerId, number]),
+          memory: { day: c.day, holder: target.id, about: holder.id, kind: 'theknife', weight: -64 },
+          kills: lethal ? target.id : null,
+          outcome: lethal
+            ? `Nobody moved. ${target.name} did not get up.`
+            : `Nobody moved. ${holder.name} put it down on their own, eventually.`
+        }
+      ]
+    };
+  }
+};
+
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
-  vanishing, missing, seclusion, newcomer, returning
+  vanishing, missing, seclusion, newcomer, returning, knife, reckoning
 ];
 
 export interface ForecastEntry {

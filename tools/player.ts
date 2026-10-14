@@ -42,6 +42,13 @@ export function skilled(card: Card, rations = 90): Option {
     // free, talking costs three) and a stockpile check let almost none.
     return card.slots?.WHY === 'above it' ? stay : go;
   }
+  // Not a rations decision at all — a values one. Telling gave +2 and a
+  // rations-maximiser therefore told every time, so a well-played island
+  // never saw the rest of the arc. A good player hands it over; the
+  // reckoning is a consequence of bad play, and `careless` measures it.
+  if (card.kind === 'knife') return card.options[0]!;
+  // Get between them, always. Watching is what a careless island does.
+  if (card.kind === 'reckoning') return card.options[0]!;
   if (card.kind === 'spectacle')
     return Number((card.slots?.ODDS ?? '0%').replace('%', '')) >= 55
       ? card.options[0]! : card.options[1]!;

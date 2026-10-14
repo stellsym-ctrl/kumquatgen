@@ -223,3 +223,82 @@ test('walking out and being refused leaves somebody out there', async () => {
   assert.ok(d.away.includes(c[2].id));
   assert.equal(d.threads.active('seclusion').length, 1);
 });
+
+test('the knife is near-miss by default and lethal only at the extreme', async () => {
+  // D37: near-miss in most cases, lethal when the hostility behind it is
+  // extreme, so the game is neither too easy nor predictable. The bar is
+  // GRIEVANCE WEIGHT, because affinity is clamped at -100 and 81% of
+  // twenty-day runs bottom out there — it cannot tell a real feud from a
+  // bad week, which is D39's finding arriving in a second place.
+  const { KNIFE_LETHAL, KNIFE_TRIGGER, GENERATORS } = await import('../src/sim/cards.ts');
+  assert.ok(KNIFE_LETHAL > KNIFE_TRIGGER * 0.5,
+    'the lethal bar must be meaningfully above where the knife comes out');
+  assert.ok(GENERATORS.some(g => g.kind === 'knife'));
+  assert.ok(GENERATORS.some(g => g.kind === 'reckoning'));
+
+  // A concealed knife over a mild grudge must not be able to kill anybody.
+  const { Relations } = await import('../src/sim/relations.ts');
+  const c = cast();
+  const rel = new Relations();
+  for (const a of c) for (const b of c) if (a !== b) rel.set(a.id, b.id, { affinity: 5, respect: 10 });
+  const d = new Director(c, rel, makeRng(55), 55);
+  d.state.day = 9;
+  d.threads.apply([{ op: 'open', kind: 'knife', subject: c[0].id, days: 7,
+                     state: { target: c[1].id } }], 9);
+  // Past the window, so the timeout path fires rather than the grudge path:
+  // with a mild grudge the knife still has to come out eventually, and when
+  // it does it must not be able to kill anybody.
+  d.state.day = 17;
+  let reck = null;
+  for (let i = 0; i < 80 && !reck; i++) {
+    const k = d.nextCard();
+    if (k.kind === 'reckoning') reck = k; else d.choose(k, k.options[0].id);
+    if (d.dayComplete) { d.endDay(); d.state.day = 17; }
+  }
+  assert.ok(reck, 'the knife never came out in eighty draws');
+  assert.ok(reck.options.every(o => !o.kills),
+    'a mild grudge produced a lethal reckoning');
+});
+
+test('a killing ends the run, and nothing else does it by choice', async () => {
+  const { Relations } = await import('../src/sim/relations.ts');
+  const c = cast();
+  const rel = new Relations();
+  for (const a of c) for (const b of c) if (a !== b) rel.set(a.id, b.id, { affinity: 0, respect: 0 });
+  const d = new Director(c, rel, makeRng(56), 56);
+  assert.equal(d.killed, null);
+  // Apply a lethal option directly: the director owns the consequence.
+  d['apply']({ id: 'x', label: '', effects: [], rations: 0, stress: [], memory: null,
+               kills: c[1].id, outcome: '' });
+  assert.equal(d.killed, c[1].id);
+  d.autoAssign('smart');
+  while (!d.dayComplete) { const k = d.nextCard(); d.choose(k, k.options[0].id); }
+  assert.equal(d.endDay().gameOver, 'killed');
+});
+
+test('the dread of a concealed knife reaches the evening report', async () => {
+  // The arc has no card in the middle of it on purpose: the player knows
+  // and the island does not, and the way out is the mediation card that
+  // already exists. If that never surfaces, the middle of the arc is empty.
+  const { buildReport } = await import('../src/sim/report.ts');
+  const c = cast();
+  const rng = makeRng(57);
+  const rel = initialRelations(c, rng);
+  const d = new Director(c, rel, rng, 57);
+  d.threads.apply([{ op: 'open', kind: 'knife', subject: c[0].id, days: 7,
+                     state: { target: c[3].id } }], 1);
+  let said = 0;
+  for (let day = 0; day < 4; day++) {
+    d.autoAssign('smart');
+    while (!d.dayComplete) { const k = d.nextCard(); d.choose(k, k.options[0].id); }
+    const s = d.endDay();
+    if (s.knifeWatch) {
+      assert.equal(s.knifeWatch.holder, c[0].name);
+      assert.equal(s.knifeWatch.target, c[3].name);
+      for (const m of buildReport({ summary: s, cast: c, memories: d.burnBook, seed: 57 }))
+        if (m.text.includes(c[0].name) && m.kind === 'receipt') said++;
+    }
+    if (s.gameOver) break;
+  }
+  assert.ok(said >= 1, 'four nights with a knife in the camp and nobody felt it');
+});

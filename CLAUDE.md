@@ -206,8 +206,15 @@ Two consequences to respect:
   died whatever the assignment, and another never gambled on a spectacle, so
   survival had been measured by an easier hand than the social numbers.
 - **A card with an obvious best answer is not a card.** Check whether the
-  dominance is in the card or in the stand-in player before tuning either —
-  twice now it was the player.
+  dominance is in the card or in the stand-in player before tuning either.
+  Four times now it was the player: the spectacle, the search party, the
+  leaver, and the knife. And not every choice is a rations decision — the
+  knife is a values one, so a good player hands it over and the reckoning
+  is a consequence of bad play that `careless` is the right harness for.
+- **Rank a feud by grievance weight, never by affinity — in every place.**
+  Affinity is clamped at -100 and 81% of twenty-day islands bottom out
+  there. It could not tell the defining feud from a bad week (D39) and it
+  could not set the knife's lethal bar either (D48).
 
 - **The Void code is the only input from a stranger.** `decodeTraveller`
   never throws, never guesses, and never repairs a trait it does not know.

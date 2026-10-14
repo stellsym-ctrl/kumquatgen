@@ -2969,5 +2969,489 @@
     "probably"
    ]
   ]
+ ],
+ "knife.tell": [
+  [
+   [
+    "finder",
+    "found this up past the ridge"
+   ],
+   [
+    "other",
+    "and you brought it straight down"
+   ],
+   [
+    "finder",
+    "obviously"
+   ]
+  ],
+  [
+   [
+    "other",
+    "where does it go"
+   ],
+   [
+    "finder",
+    "the stores. where everyone can see it."
+   ]
+  ],
+  [
+   [
+    "finder",
+    "before anyone asks, no, i did not think about it"
+   ],
+   [
+    "other",
+    "nobody asked"
+   ],
+   [
+    "finder",
+    "good"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that is a real knife"
+   ],
+   [
+    "finder",
+    "it is"
+   ],
+   [
+    "other",
+    "right"
+   ]
+  ],
+  [
+   [
+    "finder",
+    "it is for the kumquats and nothing else"
+   ],
+   [
+    "target",
+    "nobody said otherwise"
+   ],
+   [
+    "finder",
+    "i am saying it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "who holds it"
+   ],
+   [
+    "finder",
+    "the stores hold it"
+   ],
+   [
+    "other",
+    "somebody has to hold it"
+   ],
+   [
+    "finder",
+    "then nobody does"
+   ]
+  ]
+ ],
+ "knife.hide": [
+  [
+   [
+    "other",
+    "you were up the ridge a long time"
+   ],
+   [
+    "finder",
+    "the path washed out"
+   ],
+   [
+    "other",
+    "it has not rained"
+   ]
+  ],
+  [
+   [
+    "finder",
+    "nothing up there"
+   ],
+   [
+    "other",
+    "nothing at all?"
+   ],
+   [
+    "finder",
+    "leaf litter"
+   ]
+  ],
+  [
+   [
+    "other",
+    "did you find anything"
+   ],
+   [
+    "finder",
+    "no"
+   ],
+   [
+    "other",
+    "you were gone three hours"
+   ]
+  ],
+  [
+   [
+    "finder",
+    "i am going to bed"
+   ],
+   [
+    "other",
+    "it is not dark"
+   ],
+   [
+    "finder",
+    "i am going to bed"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{TARGET} was asking where you had got to"
+   ],
+   [
+    "finder",
+    "was {TARGET}"
+   ]
+  ],
+  [
+   [
+    "finder",
+    "i am fine"
+   ],
+   [
+    "other",
+    "nobody asked if you were fine"
+   ]
+  ]
+ ],
+ "reckoning.step.ok": [
+  [
+   [
+    "witness",
+    "give it to me"
+   ],
+   [
+    "holder",
+    "no"
+   ],
+   [
+    "witness",
+    "give it to me"
+   ],
+   [
+    "holder",
+    "..."
+   ]
+  ],
+  [
+   [
+    "target",
+    "you were going to"
+   ],
+   [
+    "holder",
+    "i was not"
+   ],
+   [
+    "target",
+    "you were holding it like that"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "everybody sit down"
+   ],
+   [
+    "holder",
+    "i am sitting"
+   ],
+   [
+    "witness",
+    "sit down properly"
+   ]
+  ],
+  [
+   [
+    "target",
+    "my arm is open"
+   ],
+   [
+    "witness",
+    "i can see that"
+   ],
+   [
+    "holder",
+    "i did not mean the arm"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i only wanted them to stop"
+   ],
+   [
+    "witness",
+    "they had stopped"
+   ],
+   [
+    "holder",
+    "not in the way i meant"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "that is going in the sea"
+   ],
+   [
+    "holder",
+    "fine"
+   ],
+   [
+    "witness",
+    "i was not asking"
+   ]
+  ]
+ ],
+ "reckoning.step.fail": [
+  [
+   [
+    "witness",
+    "i was two steps away"
+   ],
+   [
+    "holder",
+    ""
+   ],
+   [
+    "witness",
+    "two steps"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i did not"
+   ],
+   [
+    "witness",
+    "do not"
+   ],
+   [
+    "holder",
+    "i did not mean to"
+   ],
+   [
+    "witness",
+    "do not."
+   ]
+  ],
+  [
+   [
+    "witness",
+    "somebody get water. somebody get water."
+   ],
+   [
+    "holder",
+    "..."
+   ]
+  ],
+  [
+   [
+    "holder",
+    "it was not supposed to"
+   ],
+   [
+    "witness",
+    "no"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "do not touch anything"
+   ],
+   [
+    "holder",
+    "i want to help"
+   ],
+   [
+    "witness",
+    "do not touch anything"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "say something"
+   ],
+   [
+    "witness",
+    "i have nothing to say to you"
+   ]
+  ]
+ ],
+ "reckoning.watch.ok": [
+  [
+   [
+    "witness",
+    "nobody moved"
+   ],
+   [
+    "holder",
+    "nobody had to"
+   ],
+   [
+    "witness",
+    "one of us should have"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i put it down"
+   ],
+   [
+    "target",
+    "eventually"
+   ],
+   [
+    "holder",
+    "i put it down"
+   ]
+  ],
+  [
+   [
+    "target",
+    "you all stood there"
+   ],
+   [
+    "witness",
+    "we did"
+   ],
+   [
+    "target",
+    "i will remember that"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "it ended on its own"
+   ],
+   [
+    "target",
+    "it ended because i did not move"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "nothing happened"
+   ],
+   [
+    "witness",
+    "something happened"
+   ]
+  ],
+  [
+   [
+    "target",
+    "i was on my own in that"
+   ],
+   [
+    "witness",
+    "yes"
+   ],
+   [
+    "target",
+    "yes"
+   ]
+  ]
+ ],
+ "reckoning.watch.fail": [
+  [
+   [
+    "witness",
+    "nobody moved"
+   ],
+   [
+    "holder",
+    ""
+   ],
+   [
+    "witness",
+    "not one of us moved"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "you were all watching"
+   ],
+   [
+    "witness",
+    "we were"
+   ],
+   [
+    "holder",
+    "then it is not only mine"
+   ],
+   [
+    "witness",
+    "it is mostly yours"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "we are not going to talk about where everyone was standing"
+   ],
+   [
+    "holder",
+    "no"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "somebody say something"
+   ],
+   [
+    "witness",
+    "..."
+   ]
+  ],
+  [
+   [
+    "witness",
+    "that will be the last thing any of us remembers about this island"
+   ],
+   [
+    "holder",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i would take it back"
+   ],
+   [
+    "witness",
+    "there is nothing to take back to"
+   ]
+  ]
  ]
 }

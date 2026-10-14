@@ -7,6 +7,7 @@ import { decayRate } from './traits.ts';
 import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
+import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -63,6 +64,9 @@ export class Director {
   private offWork = new Set<VillagerId>();
   /** What has been built and what is in effect. */
   readonly world = new World();
+  /** The morning assignment. Persists until changed, so an untouched
+   *  morning costs the player nothing. */
+  assignment: Assignment;
 
   // Written out rather than as constructor parameter properties: Node's
   // strip-only TypeScript mode cannot transform those, and the harnesses
@@ -78,6 +82,17 @@ export class Director {
     this.rel = rel;
     this.rng = rng;
     this.seed = seed;
+    this.assignment = autoAssign(cast, rel, 'spread');
+  }
+
+  /** Move one villager. Everything else stays where it was. */
+  assign(villager: VillagerId, sector: Assignment[string]): void {
+    this.assignment[villager] = sector;
+  }
+
+  /** The one-tap morning button. */
+  autoAssign(policy: Policy = 'smart'): void {
+    this.assignment = autoAssign(this.cast, this.rel, policy);
   }
 
   private by = (id: VillagerId): Villager => {
@@ -96,6 +111,7 @@ export class Director {
       rations: this.state.rations,
       sickId: this.state.sickId,
       world: this.world,
+      assignment: this.assignment,
       recentCast: this.recentCast,
       by: this.by
     };
@@ -182,7 +198,10 @@ export class Director {
 
   endDay(): DaySummary {
     const s = this.state;
-    const production = produce(this.cast, this.rel, { offWork: this.offWork, sick: s.sickId });
+    const production = produce(this.cast, this.rel, {
+      offWork: this.offWork, sick: s.sickId,
+      assignment: this.assignment, world: this.world
+    });
     s.rations = Math.max(0, Math.round(s.rations + production.net));
     this.offWork.clear();
     this.world.tick(s.day);

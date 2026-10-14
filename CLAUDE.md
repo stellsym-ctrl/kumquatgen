@@ -62,6 +62,12 @@ into and adopt from.
    steadily and generate nothing to watch. That is the tradeoff the player is
    managing.
 
+12. **The morning assignment is where relationships cost food.** Six villagers,
+   five sectors, one forced co-location. A sector holding a hostile pair
+   produces 35%. If you are tempted to make the feud penalty milder, check
+   `npm run economy -- 250 12 greedy` against `smart` first: the gap between
+   them IS the decision the player is making.
+
 ## Content rules
 
 - Flavour text is ~400 hand-curated templates with slots resolving against

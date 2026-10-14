@@ -108,6 +108,31 @@ Side effect: feuds form on day 5 with a 3-day slope instead of day 3 with a
 2-day cliff, because the island starts where it should rather than at random.
 **Reverses if:** never.
 
+## D15 — The morning assignment is the other half of the daily loop
+Measured: the hostile-sector production penalty had never once fired. Villager
+`home` was set at setup and never moved, so no two villagers ever shared
+ground, and D7's whole point — that the relationship engine should drive the
+economy — was inert.
+
+Six villagers into five sectors forces one co-location by arithmetic. Sectors
+carry a yield multiplier, a soft capacity and a minimum crew, so crowding the
+good ground is worth doing and the player has to decide whether to put their
+two best workers together when those two cannot stand each other.
+
+Feud halts went 0% of days to 13-20% under greedy assignment, and a policy that
+separates hostile pairs cuts that back to 4-5% while raising survival
+(random 23% -> 40%). Assignments persist until changed, so an untouched
+morning costs the player nothing.
+**Reverses if:** never; without it the relationship state has no economic
+consequence at all.
+
+## D16 — Co-location feeds card casting
+Villagers sharing a sector are likelier to be cast together, closing the loop:
+put two people in the same field, they are cast together, they fight, the feud
+deepens, the harvest suffers. Keeping enemies apart is therefore a real
+strategy with a real cost in yield. Feuds now form on day 4.3 with a 3.1-day
+slope, from day 3.3 on a 2.2-day cliff before any of this work.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

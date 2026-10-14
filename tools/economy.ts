@@ -4,16 +4,19 @@ import { makeRng } from '../src/core/rng.ts';
 
 import { Director } from '../src/sim/director.ts';
 import { defaultSlots, buildCast, initialRelations } from '../src/sim/setup.ts';
+import type { Policy } from '../src/sim/sectors.ts';
 
 const RUNS = Number(process.argv[2] ?? 200);
 const DAYS = Number(process.argv[3] ?? 12);
 const strategies = ['kind', 'harsh', 'random', 'smart'] as const;
+const POLICY = (process.argv[4] ?? 'spread') as Policy;
 
 for (const strategy of strategies) {
   const collapseDays: number[] = [];
   const curves: number[][] = [];
   const byKind = new Map<string, { n: number; sum: number }>();
   const causes = new Map<string, number>();
+  let haltedDays = 0, dayCount = 0;
   let survived = 0;
 
   for (let run = 0; run < RUNS; run++) {
@@ -24,6 +27,8 @@ for (const strategy of strategies) {
     const curve: number[] = [];
     let dead = 0;
     for (let day = 0; day < DAYS; day++) {
+      // The morning: the player looks at the warnings and moves people.
+      d.autoAssign(POLICY);
       while (!d.dayComplete) {
         const card = d.nextCard();
         let opt;
@@ -45,6 +50,8 @@ for (const strategy of strategies) {
       }
       const s = d.endDay();
       curve.push(s.rations);
+      dayCount++;
+      if (s.production.halted.length) haltedDays++;
       if (s.gameOver && !dead) { dead = s.day; causes.set(s.gameOver, (causes.get(s.gameOver) ?? 0) + 1); break; }
     }
     curves.push(curve);
@@ -52,7 +59,7 @@ for (const strategy of strategies) {
   }
 
   const mean = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
-  console.log(`\n  \x1b[1m${strategy.toUpperCase()}\x1b[0m  (${RUNS} runs, ${DAYS} days)`);
+  console.log(`\n  \x1b[1m${strategy.toUpperCase()}\x1b[0m  (${RUNS} runs, ${DAYS} days, ${POLICY} assignment)`);
   console.log(`  survived ${DAYS} days: ${(survived / RUNS * 100).toFixed(0)}%` +
     (collapseDays.length ? `   mean collapse: day ${mean(collapseDays).toFixed(1)}` : '') +
     (causes.size ? `   (${[...causes].map(([c, n]) => `${c} ${n}`).join(', ')})` : ''));
@@ -65,6 +72,7 @@ for (const strategy of strategies) {
   console.log(`  mean rations  ${avg.join('  ')}`);
   const lastProd = curves.length ? '' : '';
   void lastProd;
+  console.log(`  feud halted a sector on ${(haltedDays / Math.max(1, dayCount) * 100).toFixed(0)}% of days`);
   const cardFlow = [...byKind.entries()]
     .map(([k, v]) => `${k} ${(v.sum / v.n >= 0 ? '+' : '')}${(v.sum / v.n).toFixed(1)}`)
     .join('  ');

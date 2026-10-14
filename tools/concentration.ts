@@ -27,6 +27,7 @@ for (let run = 0; run < RUNS; run++) {
   const pairs = new Map<string, number>();
 
   for (let day = 0; day < DAYS; day++) {
+    d.autoAssign('smart');
     while (!d.dayComplete) {
       const c = d.nextCard();
       kindCount.set(c.kind, (kindCount.get(c.kind) ?? 0) + 1);

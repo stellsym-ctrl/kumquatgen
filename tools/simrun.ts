@@ -11,6 +11,7 @@ import { makeRng, dailySeed } from '../src/core/rng.ts';
 import { Director } from '../src/sim/director.ts';
 import { forecast } from '../src/sim/cards.ts';
 import { parseCast, buildCast, validateSetup, chemistry, traitName, initialRelations } from '../src/sim/setup.ts';
+import { SECTORS, assignmentWarnings } from '../src/sim/sectors.ts';
 import { Reporter } from '../src/sim/report.ts';
 
 const DAYS = Number(process.argv[2] ?? 6);
@@ -42,6 +43,14 @@ console.log();
 
 for (let day = 0; day < DAYS; day++) {
   console.log(`\x1b[1m── DAY ${d.state.day} ─────────────────────────────────────\x1b[0m`);
+  d.autoAssign('smart');
+  const roster = SECTORS.map(sec => {
+    const here = cast.filter(v => d.assignment[v.id] === sec.id).map(v => v.name);
+    return here.length ? `${sec.name.replace('The ', '')}: ${here.join(', ')}` : null;
+  }).filter(Boolean).join('   ');
+  console.log(`  \x1b[2m${roster}\x1b[0m`);
+  for (const w of assignmentWarnings(cast, rel, d.assignment))
+    console.log(`  ${w.kind === 'feud' || w.kind === 'understaffed' ? '\x1b[31m!' : '\x1b[2m·'} ${w.message}\x1b[0m`);
   while (!d.dayComplete) {
     const card = d.nextCard();
     console.log(`\n  \x1b[2m${card.kicker}\x1b[0m`);

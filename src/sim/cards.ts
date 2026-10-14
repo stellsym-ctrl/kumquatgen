@@ -7,6 +7,7 @@ import { pick } from '../core/rng.ts';
 import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
 import type { World, WorldOp } from './world.ts';
+import type { Assignment } from './sectors.ts';
 
 /* ------------------------------------------------------------------ *
  * A card is DATA, never prose with side effects. Effects are declared
@@ -75,6 +76,10 @@ export interface Ctx {
   sickId: VillagerId | null;
   /** What has been built and what is currently in effect. */
   world: World;
+  /** Who is working where today. Villagers sharing ground are more likely
+   *  to be cast together, which closes the loop: put two people in the same
+   *  field, they fight, the feud deepens, the harvest suffers. */
+  assignment: Assignment;
   /** Villagers featured in the last few cards — damped so the same two
    *  people are not the subject of every situation on the island. */
   recentCast: VillagerId[];
@@ -117,6 +122,7 @@ const RECENCY_DAMP = 0.6;   // mild fatigue; 0.3 made the engine flee whoever it
  *  additive history bonus pure noise. */
 const FIT_WEIGHT = 2.0;     // trait fit is a nudge for counterparts
 const HISTORY_WEIGHT = 4.5; // history is the stronger pull
+const PROXIMITY_WEIGHT = 1.6; // sharing a sector today
 
 /** Weighted pick over the cast. The best-fitting villager is the most likely
  *  one, not the certain one — argmax selectors make a systemic game feel tiny.
@@ -161,8 +167,13 @@ function counterpart(
 ): Villager {
   const pool = c.cast.filter(v => v.id !== anchor.id && !not.includes(v.id));
   if (!pool.length) return c.cast.find(v => v.id !== anchor.id) ?? anchor;
-  const weights = pool.map(v =>
-    Math.exp(FIT_WEIGHT * score(v) + HISTORY_WEIGHT * entanglement(c, anchor, v)));
+  const weights = pool.map(v => {
+    const together = c.assignment[v.id] === c.assignment[anchor.id] ? 1 : 0;
+    return Math.exp(
+      FIT_WEIGHT * score(v) +
+      HISTORY_WEIGHT * entanglement(c, anchor, v) +
+      PROXIMITY_WEIGHT * together);
+  });
   const total = weights.reduce((a, b) => a + b, 0);
   let roll = c.rng() * total;
   for (let i = 0; i < pool.length; i++) if ((roll -= weights[i]!) <= 0) return pool[i]!;

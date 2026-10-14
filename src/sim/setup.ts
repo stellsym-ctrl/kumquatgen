@@ -263,6 +263,36 @@ export function randomCast(rng: Rng, mode: CastMode = 'personal', size = 6): Slo
   return base;
 }
 
+/** Seed one new villager's edges into an island that is already running.
+ *
+ *  `initialRelations` runs once at setup, so until now there was no way to
+ *  add anybody mid-game — which both The Void and the seclusion newcomer
+ *  need. Same chemistry as day one, applied only to the new pairs: the
+ *  existing island's relationships are not touched.
+ *
+ *  Deliberately no memories and no standing history. A newcomer is
+ *  unremarkable until they do something, and RECENTRE will pull their
+ *  standing toward the island's own mean within a couple of days. */
+export function joinIsland(
+  cast: Villager[], rel: Relations, arrival: Villager, rng: Rng
+): void {
+  // Mutates `cast` on purpose — the director's roster is the live one.
+  for (const other of cast) {
+    if (other.id === arrival.id) continue;
+    for (const [a, b] of [[arrival, other], [other, arrival]] as const) {
+      const f = friction(a.core, b.core);
+      const sp = spark(a.core, b.core);
+      rel.set(a.id, b.id, {
+        // A shade cooler than day one in both directions: nobody has any
+        // history with the stranger yet, in either direction.
+        affinity: (14 - 62 * f + 30 * sp + 60 * sp ** 4) * 0.7 + range(rng, -8, 8),
+        respect: (10 + 20 * b.axes.effort - 10 * a.axes.volatility) * 0.6 + range(rng, -8, 8)
+      });
+    }
+  }
+  cast.push(arrival);
+}
+
 export function buildCast(slots: Slot[], mode: CastMode): Villager[] {
   const issues = validateSetup(slots, mode).filter(i => i.level === 'error');
   if (issues.length) throw new Error(issues.map(i => i.message).join(' '));

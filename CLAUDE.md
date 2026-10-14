@@ -209,6 +209,21 @@ Two consequences to respect:
   dominance is in the card or in the stand-in player before tuning either —
   twice now it was the player.
 
+- **The Void code is the only input from a stranger.** `decodeTraveller`
+  never throws, never guesses, and never repairs a trait it does not know.
+  Names go through `normalizeName` at the border; weights, counts and
+  lineage are clamped; an unknown version fails cleanly rather than
+  decoding into something plausible and wrong. It has a fuzz test and it
+  keeps it.
+- **Carried grievances are flavour with no mechanical weight, on purpose.**
+  A grudge about somebody on another island cannot move a relationship —
+  there is nobody here to hold it against — which is exactly why a
+  stranger's text is safe to let near it.
+- **The Void is fed by personal islands, not the daily one.** On the daily
+  cast the exile candidate is the same villager 62% of the time, against
+  24% on generated casts, so a shared pool fed by the daily island would
+  fill with one character.
+
 `npm install` is only needed for `tsc` and `vite`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.

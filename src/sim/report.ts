@@ -31,6 +31,10 @@ export interface ReportInput {
   cast: Villager[];
   /** Villagers not in camp. They do not speak in the evening group chat. */
   away?: readonly VillagerId[];
+  /** Grievances adopted villagers brought with them, about people on other
+   *  islands. They cannot move a relationship here — there is nobody to
+   *  hold them against — but they get said, and that is the feature. */
+  carried?: ReadonlyMap<VillagerId, readonly { kind: string; about: string; weight: number }[]>;
   memories: readonly Memory[];
   /** The island seed, NOT an rng. Taking the seed makes it impossible to
    *  hand the report the simulation's stream by accident. */
@@ -69,7 +73,7 @@ export function buildReport(input: ReportInput): Message[] {
 
 type Choose = (key: string, n: number, rng: Rng) => number;
 
-function render({ summary, cast, memories, seed, away = [] }: ReportInput, choose: Choose): Message[] {
+function render({ summary, cast, memories, seed, away = [], carried }: ReportInput, choose: Choose): Message[] {
   const rng = streamFor(seed, 'report', summary.day);
   const byId = new Map(cast.map(v => [v.id, v]));
   const out: Message[] = [];
@@ -94,6 +98,12 @@ function render({ summary, cast, memories, seed, away = [] }: ReportInput, choos
   const usedPhrases = new Set(summary.events.map(e => e.slots['MEM']).filter(Boolean));
   const receipt = pickReceipt(memories, summary.day, byId, rng, usedPhrases, choose);
   if (receipt) out.push(receipt);
+
+  // Somebody is still arguing with a person nobody here has met. Once in a
+  // while, not every night: the joke is the repetition, and repetition that
+  // is actually nightly stops being a joke.
+  const baggage = pickCarried(carried, cast, away, rng, choose);
+  if (baggage) out.push(baggage);
 
   out.push({ from: null, text: `${summary.rations} rations in the stockpile`, kind: 'system' });
   if (summary.sick) out.push({ from: null, text: `${summary.sick} is sick`, kind: 'system' });
@@ -146,6 +156,31 @@ function pickBystander(ev: DayEvent, cast: Villager[], rng: Rng, away: readonly 
   const here = cast.filter(v => !away.includes(v.id));
   const rest = here.filter(v => !involved.has(v.id));
   return rest.length ? rest[Math.floor(rng() * rest.length)] : here[0] ?? cast[0];
+}
+
+/** An adopted villager's unfinished business with somebody on another
+ *  island. Flavour with no mechanical weight at all, which is exactly why
+ *  it is safe to let a stranger's text reach it: the name has already been
+ *  through normalizeName at the island border. */
+function pickCarried(
+  carried: ReportInput['carried'], cast: Villager[], away: readonly VillagerId[],
+  rng: Rng, choose: Choose
+): Message | null {
+  if (!carried || !carried.size) return null;
+  const holders = [...carried.entries()]
+    .filter(([id, list]) => list.length && !away.includes(id) && cast.some(v => v.id === id));
+  if (!holders.length) return null;
+  if (rng() > 0.34) return null;          // roughly every third evening
+  const [id, list] = holders[Math.floor(rng() * holders.length)]!;
+  const who = cast.find(v => v.id === id)!;
+  const g = list[Math.floor(rng() * list.length)]!;
+  const lines = (templates as unknown as Record<string, string[]>).carried!;
+  const tpl = lines[choose('carried', lines.length, rng)]!;
+  return {
+    from: null,
+    kind: 'receipt',
+    text: fill(tpl, { A: who.name, B: g.about, MEM: MEMORY_PHRASE[g.kind] ?? 'it' })
+  };
 }
 
 /** One line a day that quotes the Burn Book directly. The difference between

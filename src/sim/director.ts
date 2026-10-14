@@ -8,6 +8,8 @@ import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './c
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { Threads, type Thread } from './threads.ts';
+import { packForTheVoid, encodeTraveller, type CarriedGrievance } from './voidpool.ts';
+import { joinIsland } from './setup.ts';
 import { autoAssign, type Assignment, type Policy } from './sectors.ts';
 import { stings } from './jealousy.ts';
 import { Bonds, type Bond, type Broken } from './bonds.ts';
@@ -170,7 +172,9 @@ export class Director {
 
   /** Villagers not in camp: gone missing, walked out. Derived from the
    *  threads so there is no second source of truth to fall out of step. */
-  get away(): VillagerId[] { return this.threads.awayNow(); }
+  get away(): VillagerId[] {
+    return [...this.threads.awayNow(), ...this.exiled];
+  }
 
   /** Everyone who is actually here. */
   get present(): Villager[] {
@@ -594,6 +598,90 @@ export class Director {
   /** Every pair past HOSTILE, ranked by how much history they have, not by
    *  how far the clamp let their affinity fall. Ranking by affinity picked
    *  the same feud as this one only 52% of the time. */
+  /** The smallest island the arithmetic still works on. Below five, the
+   *  co-location that makes relationships cost food stops being forced. */
+  static readonly MIN_ISLAND = 5;
+
+  /** Can this villager be sent to The Void? */
+  canExile(id: VillagerId): { ok: true } | { ok: false; reason: string } {
+    if (this.present.length <= Director.MIN_ISLAND)
+      return { ok: false, reason: 'Any smaller and the island cannot work the ground.' };
+    if (!this.cast.some(v => v.id === id))
+      return { ok: false, reason: 'Nobody by that name is here.' };
+    if (this.state.sickId === id)
+      return { ok: false, reason: 'Not while they are ill.' };
+    return { ok: true };
+  }
+
+  /** What they take with them: their heaviest grievances, as names rather
+   *  than ids, because the people they are about stay here. */
+  private baggage(id: VillagerId): CarriedGrievance[] {
+    const out: CarriedGrievance[] = [];
+    const seen = new Set<string>();
+    // Distinct grudges, not the same one three times. Three slots is the
+    // whole budget, and "kumquats (Dev), kumquats (Dev), sidelined (Bea)"
+    // spends two of them saying nothing new.
+    for (const m of [...this.memories]
+      .filter(m => m.holder === id && m.weight < -6)
+      .sort((a, b) => a.weight - b.weight)) {
+      const key = `${m.kind}:${m.about}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ kind: m.kind, about: this.by(m.about).name, weight: Math.round(m.weight) });
+      if (out.length === 3) break;
+    }
+    return out;
+  }
+
+  /** Exile. The mechanical answer to a relationship that cannot be repaired,
+   *  and the only way the pool ever fills.
+   *
+   *  The island does not agree about it. Everyone's edge moves by their OWN
+   *  prior affinity, so the people who liked them resent the decision and
+   *  the people who did not are relieved — the same split seclusion uses,
+   *  and it falls out of existing state rather than being authored. */
+  exile(id: VillagerId, originIsland: string): { code: string; left: string } {
+    const gate = this.canExile(id);
+    if (!gate.ok) throw new Error(gate.reason);
+    const v = this.by(id);
+    const traveller = packForTheVoid(v, this.baggage(id), originIsland);
+
+    for (const o of this.cast) {
+      if (o.id === id) continue;
+      const felt = this.rel.get(o.id, id).affinity;
+      if (felt > 20) {
+        this.rel.nudge(o.id, id, 0, -8);
+        o.stress = Math.min(100, o.stress + 12);
+        refresh(this.memories,
+          { day: this.state.day, holder: o.id, about: id, kind: 'sentaway',
+            weight: -(8 + felt / 6), decay: decayRate(o.axes) }, 30);
+      } else if (felt < -20) {
+        o.stress = Math.max(0, o.stress - 10);
+      }
+    }
+
+    v.lineage = traveller.lineage;
+    this.exiled.push(id);
+    this.threads.apply([{ op: 'close', kind: 'seclusion', subject: id }], this.state.day);
+    this.bonds.tick(this.state.day, this.present, this.rel);
+    return { code: encodeTraveller(traveller), left: v.name };
+  }
+
+  /** Who has been sent away. They stay in `cast` so the Burn Book still
+   *  resolves their name, but they are gone from everything else. */
+  readonly exiled: VillagerId[] = [];
+
+  /** A villager arrives from somebody else's island. */
+  adopt(arrival: Villager, carried: CarriedGrievance[], rng: Rng): void {
+    joinIsland(this.cast, this.rel, arrival, rng);
+    this.carried.set(arrival.id, carried.slice(0, 3));
+  }
+
+  /** Grievances about people who are on other islands. They cannot touch a
+   *  relationship — there is nobody here to hold them against — but they
+   *  can be said out loud, which is the entire point of the feature. */
+  readonly carried = new Map<VillagerId, CarriedGrievance[]>();
+
   hostilePairs(): HostilePair[] {
     const out: HostilePair[] = [];
     for (const a of this.cast) for (const b of this.cast) {

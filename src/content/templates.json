@@ -64,5 +64,15 @@
   "{A} has stopped arguing with {B} about small things. It started on day {DAY}.",
   "There is a short list of people {A} would go out in the dark for. {B} is on it.",
   "{A} would like it on the record that {B} carried this island through {MEM}."
+ ],
+ "carried": [
+  "{A} still brings up somebody called {B}, who is not on this island and never was.",
+  "Nobody here knows who {B} is. {A} has mentioned them four times.",
+  "{A} says this is exactly what {B} used to do.",
+  "On {A}'s last island there was a {B}. It did not end well and we are hearing about it.",
+  "{A} compared somebody to {B} today, which landed badly for everyone except {A}.",
+  "Whoever {B} was, {A} has not finished with them.",
+  "{A} keeps saying this is {MEM} all over again. Nobody asks.",
+  "There is a {B}-shaped hole in everything {A} says about {MEM}."
  ]
 }

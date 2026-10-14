@@ -833,6 +833,66 @@ And a fiction bug the arc exposed: the evening report draws its bystander
 from the roster, so a missing villager would have chatted about the harvest
 on every day of every such arc. There is a test for it now.
 
+## D44 — The Void, and why it is fed by personal islands only
+Measured the trigger first: a case for getting rid of somebody arises in 99%
+of runs, a strong case (disgraced AND hated) in 31%, and it arrives around
+day 5-6. The pool will fill.
+
+But the measurement also settled a design question that had been sitting as
+a conflict. On the daily cast the exile candidate is the **same villager 62%
+of the time** (slot2, the lowest-effort one, because standing tracks effort);
+on generated casts it is 24% spread across all six. A shared pool fed by the
+daily island would fill with one character.
+
+So the two loops are separate and no longer in tension:
+
+- **Daily island** — retention and comparison. No adoption, no exile into
+  the pool. The seed stays pure and everyone plays the same thing.
+- **Personal islands** — variety and growth. Player-named villagers, random
+  casts, exile into the pool and adopt from it.
+
+The baggage that makes adoption interesting is a player's own name and
+history. A canonical Dev has neither.
+
+**V1 needs no server.** A villager travels as a 109-character code the
+player shares, the way Spelunky shared daily seeds. The pool is social, the
+whole feature is testable offline today, and a real backend can replace the
+codes later without touching the villager format.
+
+      K1|Otto|reliable|blunt|cap4a4036...|2,1,0|Kumquat|kumquats:Dev:9;...|f9
+
+**Carried grievances** travel: up to three, with `about` as a NAME rather
+than an id, because the person it concerns stays behind. They cannot move a
+relationship — there is nobody here to hold them against — but they get
+said, which is the entire point:
+
+      day 2:  Whoever Bea was, Otto has not finished with them.
+      day 5:  Nobody here knows who Dev is. Otto has mentioned them four times.
+
+That is also why it is safe to let a stranger's text reach them: the feature
+with no mechanical weight is the right place for untrusted input.
+
+**The trust boundary** is the one place in this codebase where input comes
+from somebody else's machine, so `decodeTraveller` never throws, never
+guesses, and never repairs a trait it does not recognise. Names go through
+`normalizeName` at the border, weights and lineage are clamped, a checksum
+catches typos, and an unknown version fails cleanly. Fuzzed with truncations,
+flipped characters, absurd counts, unknown traits and non-strings.
+
+**Exile** finally writes `lineage.exiles`, a field nothing had ever written.
+The island does not agree about it: everyone's edge moves by their own prior
+affinity, so the people who liked them resent the decision and the people who
+did not are relieved — the same split seclusion will use, falling out of
+existing state rather than being authored. It refuses below five villagers,
+because that is where the co-location arithmetic stops forcing anyone to work
+beside anyone (D41).
+
+**`joinIsland()`** seeds a newcomer's edges into a running island through the
+same chemistry as day one, a shade cooler in both directions since nobody has
+any history with a stranger. It is shared infrastructure: the seclusion
+newcomer arrives the same way, so that arc now has a destination rather than
+needing one retrofitted.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

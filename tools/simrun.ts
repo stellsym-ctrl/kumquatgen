@@ -72,7 +72,7 @@ for (let day = 0; day < DAYS; day++) {
   }
   const s = d.endDay();
   console.log('\n  \x1b[1mEVENING REPORT\x1b[0m');
-  for (const m of reporter.build({ summary: s, cast, memories: d.burnBook, seed: SEED, away: d.away })) {
+  for (const m of reporter.build({ summary: s, cast, memories: d.burnBook, seed: SEED, away: d.away, carried: d.carried })) {
     if (m.kind === 'system') console.log(`      \x1b[2m— ${m.text} —\x1b[0m`);
     else if (m.kind === 'receipt') console.log(`      \x1b[36m${m.text}\x1b[0m`);
     else console.log(`      \x1b[1m${m.from}\x1b[0m  ${m.text}`);

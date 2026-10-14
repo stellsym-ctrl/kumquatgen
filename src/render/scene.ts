@@ -1,5 +1,5 @@
-import { groundY, WORLD_W, SEA_Y, LOCATIONS, locationAt } from './terrain';
-import { shade, type Palette } from './palette';
+import { groundY, WORLD_W, SEA_Y, LOCATIONS, locationAt } from './terrain.ts';
+import { shade, type Palette } from './palette.ts';
 
 export const VW = 800, VH = 520;
 

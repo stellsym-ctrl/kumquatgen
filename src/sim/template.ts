@@ -9,7 +9,7 @@
  * Syntax:  {A}  {A|poss}  {A|lower}  {MEM}  {DAY}  {N}
  * ------------------------------------------------------------------ */
 
-import { possessive } from './names';
+import { possessive } from './names.ts';
 
 export type Slots = Record<string, string>;
 
@@ -25,8 +25,12 @@ const FILTERS: Record<string, (s: string) => string> = {
 };
 
 export class UnresolvedSlot extends Error {
-  constructor(public readonly key: string, public readonly template: string) {
+  readonly key: string;
+  readonly template: string;
+  constructor(key: string, template: string) {
     super(`unresolved slot {${key}} in: ${template}`);
+    this.key = key;
+    this.template = template;
   }
 }
 

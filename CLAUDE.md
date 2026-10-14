@@ -48,6 +48,27 @@ into and adopt from.
 - Keep romance fade-to-black and the drama social rather than sexual. This
   protects both the store rating and ad demand.
 
+## Running it
+
+The simulation harnesses need **no dependencies at all** — Node 22 strips the
+types natively:
+
+```
+node --experimental-strip-types tools/simrun.ts 8 42 random "six,friend,names"
+npm run sim / npm run cast / npm run economy
+```
+
+Two consequences to respect:
+- Relative imports carry explicit `.ts` extensions, and JSON imports carry
+  `with { type: 'json' }`. Strip-only mode requires both.
+- **No constructor parameter properties** (`constructor(private x: T)`) and no
+  enums or namespaces anywhere in `src/`. Strip-only mode cannot transform
+  them and the harness dies at import time. Write the fields out.
+
+`npm install` is only needed for `tsc` and `vite`. Install on the machine you
+are running on — `node_modules` holds platform-native binaries and cannot be
+shared between a Mac and a Linux container.
+
 ## Rhythm
 
 Add one system at a time, and open the build on a real phone after every

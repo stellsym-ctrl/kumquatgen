@@ -1,12 +1,12 @@
-import type { Villager, VillagerId } from './villager';
-import type { Relations } from './relations';
-import type { Memory } from './memory';
-import type { Rng } from '../core/rng';
-import { latest } from './memory';
-import { pick } from '../core/rng';
-import { friction } from './traits';
-import { plural } from './template';
-import { HOSTILE } from './relations';
+import type { Villager, VillagerId } from './villager.ts';
+import type { Relations } from './relations.ts';
+import type { Memory } from './memory.ts';
+import type { Rng } from '../core/rng.ts';
+import { latest } from './memory.ts';
+import { pick } from '../core/rng.ts';
+import { friction } from './traits.ts';
+import { plural } from './template.ts';
+import { HOSTILE } from './relations.ts';
 
 /* ------------------------------------------------------------------ *
  * A card is DATA, never prose with side effects. Effects are declared

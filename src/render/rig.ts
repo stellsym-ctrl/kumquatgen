@@ -1,4 +1,4 @@
-import type { Villager } from '../sim/villager';
+import type { Villager } from '../sim/villager.ts';
 
 /** Nine shapes, posed by code. No sprites, no frames, no animation library.
  *  A new villager is a hair name and three colours — which is the only reason

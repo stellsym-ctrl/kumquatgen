@@ -4,3 +4,6 @@ art/out/
 .DS_Store
 *.local
 captures/
+
+# Platform-native; never share between machines
+package-lock.json

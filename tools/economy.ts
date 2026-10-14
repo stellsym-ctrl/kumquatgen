@@ -1,9 +1,9 @@
 /** Economy instrument. Runs many seeds and reports where the food goes.
  *  npx tsx tools/economy.ts [runs] [days] */
-import { makeRng, range } from '../src/core/rng';
-import { Relations } from '../src/sim/relations';
-import { Director } from '../src/sim/director';
-import { defaultSlots, buildCast } from '../src/sim/setup';
+import { makeRng, range } from '../src/core/rng.ts';
+import { Relations } from '../src/sim/relations.ts';
+import { Director } from '../src/sim/director.ts';
+import { defaultSlots, buildCast } from '../src/sim/setup.ts';
 
 const RUNS = Number(process.argv[2] ?? 200);
 const DAYS = Number(process.argv[3] ?? 12);

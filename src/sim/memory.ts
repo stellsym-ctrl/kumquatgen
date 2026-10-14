@@ -1,4 +1,4 @@
-import type { VillagerId } from './villager';
+import type { VillagerId } from './villager.ts';
 
 /** The Burn Book stores EVENTS, not numbers. Scores are derived from these.
  *  This is what lets flavour text say "the kumquats on day 4" instead of

@@ -1,12 +1,12 @@
-import { startLoop } from './core/loop';
-import { makeRng, dailySeed, seedLabel, range } from './core/rng';
-import { makeVillager, type Villager } from './sim/villager';
-import { Relations } from './sim/relations';
-import type { Axes } from './sim/traits';
-import traitData from './content/traits.json';
-import { PALETTES, blend } from './render/palette';
-import { drawVillager, type RigState } from './render/rig';
-import { drawSky, drawSea, drawHills, drawGround, groundY, WORLD_W, locationAt, VW } from './render/scene';
+import { startLoop } from './core/loop.ts';
+import { makeRng, dailySeed, seedLabel, range } from './core/rng.ts';
+import { makeVillager, type Villager } from './sim/villager.ts';
+import { Relations } from './sim/relations.ts';
+import type { Axes } from './sim/traits.ts';
+import traitData from './content/traits.json' with { type: 'json' };
+import { PALETTES, blend } from './render/palette.ts';
+import { drawVillager, type RigState } from './render/rig.ts';
+import { drawSky, drawSea, drawHills, drawGround, groundY, WORLD_W, locationAt, VW } from './render/scene.ts';
 
 const cv = document.getElementById('stage') as HTMLCanvasElement;
 const g = cv.getContext('2d')!;

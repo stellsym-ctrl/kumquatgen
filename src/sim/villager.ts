@@ -1,5 +1,5 @@
-import type { Axes, TraitId } from './traits';
-import { mean } from './traits';
+import type { Axes, TraitId } from './traits.ts';
+import { mean } from './traits.ts';
 
 export type VillagerId = string;
 

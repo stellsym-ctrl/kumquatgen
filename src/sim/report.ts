@@ -7,14 +7,14 @@
  * legible in a two-second scroll.
  * ------------------------------------------------------------------ */
 
-import type { Rng } from '../core/rng';
-import type { Villager, VillagerId } from './villager';
-import type { DayEvent, DaySummary } from './director';
-import type { Memory } from './memory';
-import { MEMORY_PHRASE } from './cards';
-import { fill, plural } from './template';
-import threads from '../content/chat.json';
-import templates from '../content/templates.json';
+import type { Rng } from '../core/rng.ts';
+import type { Villager, VillagerId } from './villager.ts';
+import type { DayEvent, DaySummary } from './director.ts';
+import type { Memory } from './memory.ts';
+import { MEMORY_PHRASE } from './cards.ts';
+import { fill, plural } from './template.ts';
+import threads from '../content/chat.json' with { type: 'json' };
+import templates from '../content/templates.json' with { type: 'json' };
 
 export interface Message {
   from: string | null;   // null = system line

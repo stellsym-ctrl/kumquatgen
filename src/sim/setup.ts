@@ -7,11 +7,11 @@
  * will do to itself before they commit.
  * ------------------------------------------------------------------ */
 
-import type { Axes, TraitId } from './traits';
-import { friction, spark } from './traits';
-import { makeVillager, type Villager } from './villager';
-import { normalizeName, duplicateWarning, seedNames, CANONICAL, type CastMode } from './names';
-import traitData from '../content/traits.json';
+import type { Axes, TraitId } from './traits.ts';
+import { friction, spark } from './traits.ts';
+import { makeVillager, type Villager } from './villager.ts';
+import { normalizeName, duplicateWarning, seedNames, CANONICAL, type CastMode } from './names.ts';
+import traitData from '../content/traits.json' with { type: 'json' };
 
 export const TRAITS = traitData.traits;
 export const TRAIT_TABLE: Record<TraitId, Axes> = Object.fromEntries(

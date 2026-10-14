@@ -5,7 +5,7 @@
  *  npx tsx tools/castcheck.ts            # the canonical daily cast
  *  npx tsx tools/castcheck.ts --traits   # list available traits
  */
-import { defaultSlots, buildCast, chemistry, validateSetup, TRAITS, traitName, type Slot } from '../src/sim/setup';
+import { defaultSlots, buildCast, chemistry, validateSetup, TRAITS, traitName, type Slot } from '../src/sim/setup.ts';
 
 if (process.argv.includes('--traits')) {
   console.log('\n  TRAITS  (effort / volatility / attention / loyalty)\n');

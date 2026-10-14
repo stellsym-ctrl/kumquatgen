@@ -1,4 +1,4 @@
-import type { VillagerId } from './villager';
+import type { VillagerId } from './villager.ts';
 
 /** Two axes, not one slider. Affinity = do I like you. Respect = are you any use.
  *  Directional: A toward B is not B toward A. */

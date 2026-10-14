@@ -1,11 +1,11 @@
-import type { Rng } from '../core/rng';
-import type { Villager, VillagerId } from './villager';
-import type { Memory } from './memory';
-import { Relations, HOSTILE } from './relations';
-import { ageMemories, remember } from './memory';
-import { decayRate } from './traits';
-import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards';
-import { produce, type Production } from './economy';
+import type { Rng } from '../core/rng.ts';
+import type { Villager, VillagerId } from './villager.ts';
+import type { Memory } from './memory.ts';
+import { Relations, HOSTILE } from './relations.ts';
+import { ageMemories, remember } from './memory.ts';
+import { decayRate } from './traits.ts';
+import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
+import { produce, type Production } from './economy.ts';
 
 /* ------------------------------------------------------------------ *
  * The director decides WHICH situation fires and applies the result.
@@ -61,11 +61,18 @@ export class Director {
   /** Cleared each dawn. Mediators and trekkers do not farm. */
   private offWork = new Set<VillagerId>();
 
-  constructor(
-    private readonly cast: Villager[],
-    private readonly rel: Relations,
-    private readonly rng: Rng
-  ) {}
+  // Written out rather than as constructor parameter properties: Node's
+  // strip-only TypeScript mode cannot transform those, and the harnesses
+  // run with no transpiler installed.
+  private readonly cast: Villager[];
+  private readonly rel: Relations;
+  private readonly rng: Rng;
+
+  constructor(cast: Villager[], rel: Relations, rng: Rng) {
+    this.cast = cast;
+    this.rel = rel;
+    this.rng = rng;
+  }
 
   private by = (id: VillagerId): Villager => {
     const v = this.cast.find(x => x.id === id);

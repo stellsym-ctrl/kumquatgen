@@ -9,9 +9,9 @@
  * That is the whole loop: manage the people, or starve.
  * ------------------------------------------------------------------ */
 
-import type { Villager, VillagerId } from './villager';
-import type { Relations } from './relations';
-import { HOSTILE, BONDED } from './relations';
+import type { Villager, VillagerId } from './villager.ts';
+import type { Relations } from './relations.ts';
+import { HOSTILE, BONDED } from './relations.ts';
 
 /** Rations one villager eats per day. Six villagers = 18/day. */
 export const CONSUMPTION = 3;

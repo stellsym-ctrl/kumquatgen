@@ -5,14 +5,14 @@
  *  This is the only thing that matters in week one: do the numbers produce
  *  situations worth reading? If this output is boring, no interface saves it.
  */
-import { makeRng, dailySeed, range } from '../src/core/rng';
+import { makeRng, dailySeed, range } from '../src/core/rng.ts';
 
-import { Relations } from '../src/sim/relations';
+import { Relations } from '../src/sim/relations.ts';
 
-import { Director } from '../src/sim/director';
-import { forecast } from '../src/sim/cards';
-import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup';
-import { buildReport } from '../src/sim/report';
+import { Director } from '../src/sim/director.ts';
+import { forecast } from '../src/sim/cards.ts';
+import { defaultSlots, buildCast, validateSetup, chemistry } from '../src/sim/setup.ts';
+import { buildReport } from '../src/sim/report.ts';
 
 const DAYS = Number(process.argv[2] ?? 6);
 const SEED = Number(process.argv[3] ?? dailySeed());

@@ -62,7 +62,7 @@ export function evening(
 
     el('div', { class: 'actions' },
       el('button', { class: 'go', click: onNext },
-        s.gameOver ? 'See how it ended' : 'Next morning')
+        s.final ? 'See how it ended' : 'Next morning')
     )
   );
 }

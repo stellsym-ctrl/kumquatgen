@@ -19,7 +19,8 @@ import type { Card } from '../sim/cards.ts';
 import { morning } from './morning.ts';
 import { cardview } from './cardview.ts';
 import { evening } from './evening.ts';
-import { el, mount } from './el.ts';
+import { recapFrom } from '../sim/recap.ts';
+import { recapScreen } from './recap.ts';
 
 export function start(into: HTMLElement): void {
   const seed = dailySeed();
@@ -57,32 +58,29 @@ export function start(into: HTMLElement): void {
       away: d.away, carried: d.carried
     });
     evening(into, summary, chat, cast,
-      () => summary.gameOver ? over(summary) : toMorning());
+      () => summary.final ? over(summary) : toMorning());
   };
 
-  const over = (s: DaySummary) => {
-    const why = s.gameOver === 'starvation'
-      ? 'The stores ran out.'
-      : s.gameOver === 'killed'
-        ? 'It was never really about the food.'
-        : 'Somebody did not make it.';
-    mount(into,
-      el('div', { class: 'bar' },
-        el('span', { class: 'day' }, `Day ${s.day}`),
-        el('span', { class: 'rations' }, seedLabel())
-      ),
-      el('div', { class: 'card' },
-        el('h2', {}, why),
-        el('p', { class: 'prompt' },
-          `${s.day} ${s.day === 1 ? 'day' : 'days'} on the island. `
-          + (s.hostilePairs[0]
-            ? `${s.hostilePairs[0].a} and ${s.hostilePairs[0].b} never did make it up.`
-            : 'Nobody left holding a grudge, at least.'))
-      ),
-      el('div', { class: 'actions' },
-        el('button', { class: 'go', click: () => location.reload() }, 'Again'))
-    );
-  };
+  /** The run is over, by lasting or by falling apart: the recap. */
+  const over = (s: DaySummary) =>
+    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload());
+
+  // Dev only: ?autoplay plays the whole island with the stand-in skilled
+  // player and lands on the recap, so the recap can be looked at without
+  // sixty taps. Loaded on demand, so the player never ships in the bundle
+  // a real visitor downloads.
+  if (new URLSearchParams(location.search).has('autoplay')) {
+    void import('../../tools/player.ts').then(({ skilled }) => {
+      let last: DaySummary;
+      do {
+        d.autoAssign('smart');
+        while (!d.dayComplete) { const c = d.nextCard(); d.choose(c, skilled(c, d.state.rations, d.state.day).id); }
+        last = d.endDay();
+      } while (!last.final);
+      over(last);
+    });
+    return;
+  }
 
   toMorning();
 }

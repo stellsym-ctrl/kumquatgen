@@ -13,6 +13,7 @@ import { joinIsland, pendingNewcomer, TRAITS, type Pending } from './setup.ts';
 import { inherit, snapToTraits } from './traits.ts';
 import { CANONICAL } from './names.ts';
 import { MAX_POPULATION, CHILDHOOD } from './cards.ts';
+import { Chronicle, observe } from './chronicle.ts';
 import { standing as standingOf } from './standing.ts';
 import { makeVillager } from './villager.ts';
 import { TRAIT_TABLE } from './setup.ts';
@@ -28,6 +29,9 @@ import { islandMean, RECENTRE, RECENTRE_DEADBAND, ranked, humiliate, acclaim, sh
  * ------------------------------------------------------------------ */
 
 export const CARDS_PER_DAY = 3;
+/** How long an island runs (D33). The recap comes at the end of this day,
+ *  or sooner if the island ends itself. */
+export const ISLAND_DAYS = 20;
 
 /** What being raised by nobody in particular does to a child's own
  *  contradiction. Circumstance on top of inheritance. */
@@ -137,6 +141,8 @@ export interface DaySummary {
   /** What the island thinks of each villager, best first. */
   standings: Ranked[];
   gameOver: GameOver;
+  /** The last evening of the run: lost, or lasted ISLAND_DAYS. */
+  final: boolean;
 }
 
 export interface DirectorState {
@@ -386,6 +392,11 @@ export class Director {
   choose(card: Card, optionId: string): DayEvent {
     const opt = card.options.find(o => o.id === optionId) ?? card.options[0]!;
     this.apply(opt);
+    if (opt.kills) this.killer = card.roles.holder ?? null;
+    if (card.kind === 'knife' && card.roles.finder && card.roles.target)
+      this.knife = { day: this.state.day, finder: card.roles.finder, target: card.roles.target,
+        hidden: opt.id !== 'tell', cameOut: null };
+    if (card.kind === 'reckoning' && this.knife) this.knife.cameOut = this.state.day;
     // Keep roughly two cards' worth of casting history.
     this.recentCast = [...card.cast, ...this.recentCast].slice(0, 8);
     const ev: DayEvent = {
@@ -662,8 +673,17 @@ export class Director {
       standings: ranked(this.adults, this.rel),
       gameOver: this.killed ? 'killed'
         : s.sickDays >= DEATH_CLOCK ? 'death'
-        : s.rations === 0 ? 'starvation' : null
+        : s.rations === 0 ? 'starvation' : null,
+      final: false
     };
+    summary.final = summary.gameOver !== null || s.day >= ISLAND_DAYS;
+    if (summary.gameOver === 'death') this.diedOfIllness = s.sickId;
+
+    // Tonight, as the recap will remember it. After everything above has
+    // moved, so the evening it records is the evening the report shows.
+    const camp = new Set(this.inCamp.map(v => v.id));
+    this.chronicle.record(observe(s.day, this.adults.filter(v => camp.has(v.id)),
+      this.children.filter(id => camp.has(id)).length, this.rel));
 
     s.day++; s.cardsToday = 0; s.log = [];
     return summary;
@@ -833,6 +853,21 @@ export class Director {
    *  because of a choice rather than through neglect — which is the only
    *  ending in the game that does. */
   killed: VillagerId | null = null;
+  /** Who was holding the knife. */
+  killer: VillagerId | null = null;
+  /** Who the illness took, if that is how it ended. */
+  diedOfIllness: VillagerId | null = null;
+
+  /** The knife, if one turned up: who found it, whether they kept it, and
+   *  the day it came out. For the recap; the arc itself lives in threads. */
+  knife: { day: number; finder: VillagerId; target: VillagerId; hidden: boolean; cameOut: number | null } | null = null;
+
+  /** Every evening of the run, for the recap. */
+  readonly chronicle = new Chronicle();
+
+  /** Everybody who was ever on this island, gone or not. The recap names
+   *  the dead and the exiled, so it needs them. */
+  get everyone(): readonly Villager[] { return this.cast; }
 
   /** Who has been sent away. They stay in `cast` so the Burn Book still
    *  resolves their name, but they are gone from everything else. */
@@ -890,6 +925,7 @@ export class Director {
       this.rel.set(id, o.id, { affinity: 10, respect: 0 });
     }
     this.cast.push(kid);
+    this.chronicle.born({ day: this.state.day, child: id, parents: [aId, bId] });
   }
 
   /** Somebody answers for a child, or nobody does.

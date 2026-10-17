@@ -1163,10 +1163,68 @@ Reverses if: the recap scores population and the forced-yes / forced-no gap
 in the recap's own terms is still one-sided — then the refusal itself needs
 teeth (a couple refused twice breaks up), not the reward.
 
+## D50 — The recap, and the headline is camaraderie
+The run now ends: on day twenty (`ISLAND_DAYS`), or sooner if the island
+ends itself, and either way the last evening hands over to a recap and a
+1080x1920 share card. Its headline is the user's call: **social peace and
+camaraderie**, not survival and not a composite score.
+
+**What the number is.** Every evening, one point per friendship (both
+villagers at FRIEND 30 or better toward each other), minus half a point per
+feud, plus half a point per child in camp — summed over the run
+(`chronicle.ts`, `score.ts`). Summing does the work a death penalty would
+otherwise do: an island that falls apart on day nine stops earning on day
+nine.
+
+**Why friendships, not "fewest feuds".** Measured before building, 1000
+islands per policy:
+
+                    warm pairs   hostile pairs   survival
+      skilled          25%           25%           72%
+      kind             20%           19%            6%
+      careless         16%           36%           28%
+      harsh            12%           46%           14%
+
+A peace headline scored as the absence of feuds crowns the kind player, who
+starves almost every island. Friendships rank the policies correctly at any
+weighting tried; feuds at half weight keep them visible without making five
+hostile pairs (D39) read as failure. On a skilled island warmth and
+hostility rise TOGETHER across the run (d1 11%/0%, d20 26%/22%) — that is
+the texture, and the headline rewards the warm half of it.
+
+**Why a child counts.** Friendships alone left the procreate card dominated
+by "no" (D49): yes beat no in 45% of paired islands. Measured per child-
+evening value: 0 → 45%, 0.5 → 71%, 1 → 80%, 2 → 91%. Half a point keeps
+yes usually right and never automatic.
+
+Gates, 800 islands per policy, `npm run recap`:
+
+      camaraderie   skilled 37 · kind 24 · careless 17 · harsh 5
+      skilled survivors  p10 15 · p50 46 · p90 68
+      survivors 43 vs islands that died 21
+      child: yes beats no in 71% of 668 paired islands
+      earliest ending day 6; awards on islands over by day 8: min 5
+
+Labels sit on that spread: A family 75+ (3% of skilled islands), Thick as
+thieves 55+ (23%), A close island 35+ (32%), Getting along 15+ (25%), A camp
+of strangers 0+ (14%), An island at war below 0 (4%).
+
+**Awards** read only what the run kept — the chronicle, the Burn Book, the
+final standings — so the recap cannot disagree with what the player saw:
+The Generation, Closest, Most Toxic Duo (by grievance, D39), MVP, The Grudge
+(the OLDEST serious grievance, never the duo's — the first draft printed the
+same memory twice on one card), Body Count, and The Knife when there was one,
+as a sentence (D37). Every award has a fallback.
+
+Not measured, because no stand-in exiles anybody: with a peace headline,
+exiling the troublemaker is the obvious move. Exile already removes their
+friendships along with their feuds, which is the brake.
+
+Reverses if: real players exile their way to the top of the daily island —
+then an exile costs camaraderie directly, not just through the friendships
+it ends.
+
 ## Open
-- The end-of-run recap does not exist, and D49 says the procreate card is
-  dominated by "no" until it does. It is the shareable artifact and the
-  thing that gives children a reason.
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.
 - How many sector structures? Twenty is the current count and the only

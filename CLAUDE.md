@@ -267,3 +267,7 @@ shared between a Mac and a Linux container.
 
 Add one system at a time, and open the build on a real phone after every
 pass. Most real bugs here are visual and will not show up in a test.
+- **A headline scored as an absence rewards doing nothing.** "Fewest feuds"
+  crowned the kind stand-in, who starves 94% of islands. Score the presence
+  of the good thing (friendships), sum it over the run so that ending early
+  costs by itself, and count the bad thing at a discount (D50).

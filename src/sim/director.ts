@@ -845,6 +845,10 @@ export class Director {
     const here = new Set(this.inCamp.map(v => v.id));
     return this.cast.filter(v =>
       v.maturesOn !== null
+      // Grows up tonight: asking the island to take in someone who will be
+      // an adult by the evening report is a card about nothing. Two of the
+      // three "silent orphans" in 2000 runs were this case.
+      && v.maturesOn > this.state.day
       && !this.taken.has(v.id)
       && (v.parents ?? []).some(p => !here.has(p)));
   }

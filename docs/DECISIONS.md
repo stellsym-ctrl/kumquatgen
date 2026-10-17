@@ -1102,7 +1102,71 @@ are 1% of the card mix.
 branch is written restrained and text-only: per D37 the binding constraint on
 ad eligibility is the ART, not the mechanic.
 
+## D49 — Children, and the card that only becomes a decision once the run has a goal
+Part C shipped in 0d69e0a without its own entry. This is that entry, with
+every gate measured on 2000 fresh seeds (`npm run children`, BASE=40000)
+rather than the 300 the commit quoted.
+
+**The shape.** A settled couple — held BOND_DAYS at SOULMATE, both adults,
+both in camp, island under eight — is asked once, with a cooldown after a
+refusal. A child's core is the midpoint of their parents' plus a 0.25
+wobble, with tension = mean parent tension + half the distance between them,
+then snapped to the nearest of all 4278 real trait pairs. CHILDHOOD is 4
+days, CHILD_CONSUMPTION 2, CHILDCARE_PENALTY 0.75 on one minder. A child is
+in camp but is not a social actor: drift, jealousy, standing, acclaim and
+recentre all run on `adults`.
+
+      procreate fires in              42% of runs          gate 25-40%
+      skilled says yes                39% of askings
+      births per 2000 islands         335
+      grown up before the end         62% when every ask is a yes
+      conflicted child                12% from near parents, 24% from far
+      orphans still orphaned a day on 3, every one answered by a card
+      population over eight           never
+      survival                        71%                  gate 65-80%
+
+The tension term does what it was for: distant parents make a conflicted
+child twice as often. Children cost no survival — 70% at the knife commit,
+71% after Part C.
+
+**Same-evening maturing is not an orphan.** Two of the three "silent orphans"
+in the first pass were children who grew up the same evening their parent
+left; the island was being asked to take in an adult. `orphans()` now skips
+anyone who matures today.
+
+**A false regression, caught.** On a fixed 600-seed batch, survival read 71%
+before "No card kind twice in one day" (30316a4) and 65% after, which looked
+like the commit's "balance-neutral" claim was wrong. On 2000 fresh seeds it
+is 70% before and 71% after. Six points of difference on 600 runs of a
+chaotic sim is noise: one changed card early on reshuffles every stream
+after it. **Re-measure a surprising difference on fresh seeds at 2000 before
+believing it.**
+
+**The fifth dominance, and this time it is not in the stand-in.** The
+original stand-in declined every time, so `skilled` was given a runway rule
+(yes if rations > 65 and day <= 14). But forcing every answer shows what each
+one does to the island:
+
+                         survival (islands asked)   hostile pairs at end
+      always yes                 88%                      4.1
+      always no                  92%                      4.1
+      skilled                    92%                      4.0
+
+Refusing costs nothing you can measure — the strained couple and the -30
+memory wash out in a twenty-day island's four other feuds — and saying yes
+costs four points of survival. On survival alone, "no" wins. The card is
+only a real decision if the run counts people: the original brief's goal was
+to repopulate the island, and nothing in the game scores that yet. That is
+the end-of-run recap, which is unbuilt.
+
+Reverses if: the recap scores population and the forced-yes / forced-no gap
+in the recap's own terms is still one-sided — then the refusal itself needs
+teeth (a couple refused twice breaks up), not the reward.
+
 ## Open
+- The end-of-run recap does not exist, and D49 says the procreate card is
+  dominated by "no" until it does. It is the shareable artifact and the
+  thing that gives children a reason.
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.
 - How many sector structures? Twenty is the current count and the only

@@ -44,6 +44,8 @@ export interface RecapInput {
   killed: VillagerId | null;
   killer: VillagerId | null;
   diedOfIllness: VillagerId | null;
+  /** Exiles another villager demanded (the ultimatum). */
+  demandedBy?: ReadonlyMap<VillagerId, VillagerId>;
   knife: { day: number; finder: VillagerId; target: VillagerId; hidden: boolean; cameOut: number | null } | null;
 }
 
@@ -158,7 +160,10 @@ export function buildRecap(r: RecapInput): Recap {
   const gone: string[] = [];
   if (r.diedOfIllness) gone.push(`${name(r.diedOfIllness)}, illness`);
   if (r.killed) gone.push(`${name(r.killed)}${r.killer ? `, by ${name(r.killer)}` : ''}`);
-  for (const id of r.exiled) gone.push(`${name(id)}, exiled`);
+  for (const id of r.exiled) {
+    const by = r.demandedBy?.get(id);
+    gone.push(by ? `${name(id)}, exiled when ${name(by)} demanded it` : `${name(id)}, exiled`);
+  }
   awards.push({ id: 'body', title: 'Body Count',
     line: gone.length ? gone.join(' · ') : 'None.',
     detail: gone.length ? undefined : 'Everybody who arrived is still here.' });
@@ -184,9 +189,11 @@ export function recapFrom(d: {
   seed: number; chronicle: Chronicle; everyone: readonly Villager[]; burnBook: readonly Memory[];
   exiled: readonly VillagerId[]; killed: VillagerId | null; killer: VillagerId | null;
   diedOfIllness: VillagerId | null; knife: RecapInput['knife'];
+  demandedBy?: ReadonlyMap<VillagerId, VillagerId>;
 }, last: DaySummary): Recap {
   return buildRecap({
     seed: d.seed, last, chronicle: d.chronicle, everyone: d.everyone, memories: d.burnBook,
-    exiled: d.exiled, killed: d.killed, killer: d.killer, diedOfIllness: d.diedOfIllness, knife: d.knife
+    exiled: d.exiled, killed: d.killed, killer: d.killer, diedOfIllness: d.diedOfIllness, knife: d.knife,
+    ...(d.demandedBy ? { demandedBy: d.demandedBy } : {})
   });
 }

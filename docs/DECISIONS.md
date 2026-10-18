@@ -1224,6 +1224,78 @@ Reverses if: real players exile their way to the top of the daily island —
 then an exile costs camaraderie directly, not just through the friendships
 it ends.
 
+## D51 — Three arcs that go after what the player built
+Every arc before these started from a grudge or an accident. The recap now
+scores friendships (D50), so these three are aimed at friendships: a debt of
+gratitude, a friend who has to watch, a settled couple. Each was measured as
+a trigger before it was built (1000 runs, skilled): a debt whose creditor
+feuds with the debtor's friend 93% of runs; a feud at grievance 90 with the
+target's friend in camp 69%; a settled couple plus a neutral third with four
+days left 40%.
+
+**The favour comes due.** D holds gratitude >= FAVOUR_DEBT (26) toward C,
+C feuds with E, D is friends with E. Back C (E is humiliated and D-E takes a
+betrayal memory), refuse (the debt FLIPS: the same memory, same kind, now
+held by C about D at 1.3x — "after everything"), or talk C down at shown
+odds. `Option.flips` is the reusable piece: a remembered kindness becoming
+a grievance about the very same event.
+
+**It's them or me.** A feud at ULTIMATUM_GRIEVANCE (100) with a friend of
+the target watching. Exile the target (the first card-driven exile in the
+game), let the holder walk out (the existing seclusion arc and return vote),
+or buy three days — during which mediation weighs 30 and is pinned to that
+pair, and a success closes the ultimatum. When the days are up: exile, walk
+out, or call the bluff.
+
+**The cove.** A storm card for a settled couple: send one partner and the
+villager they have most spark with, send the third alone, or lose the shed
+and the stores in it. Two nights stranded add COVE_PULL (8) x tempo each
+night. Back at BONDED or above, it is a secret; the partner asks (tell, or
+deny); a denied secret comes out with EXPOSE_CHANCE (0.22) per evening.
+
+Measured, 1000 fresh runs (BASE 60000), skilled unless stated:
+
+      favour fires        35%   refuse 239 · talk ok 93 / fail 76 · back 0
+      ultimatum fires     39%   stall 423 · defused by mediation 284 · bluff 114
+      storm fires         28%   came back closer 55% of 274 coves
+      careless            exiles 0.19 per run — the first exiles any stand-in has made
+      survival            skilled 67% (68% without the arcs) · careless 28% (28%)
+      lowest camp         4, both policies
+      camaraderie         skilled 35 · kind 23 · careless 18 · harsh 5
+      arc cards           2% of the skilled mix
+      depth gap           89 by grievance (100 before; guard is 25)
+
+No option is a best answer (each forced on the first card of its kind,
+paired by seed; "wins" = beats every other option on camaraderie and does
+not lose on survival):
+
+      favour       back 20% · refuse 27% · talk 26%
+      ultimatum    exile 13% · walk out 56% · stall 18%
+      storm        both 19% · one 28% · none 26%
+      confession   tell 28% · deny 52%
+
+Three things the measurement changed:
+
+- **Away has to say whether it eats.** Survival first fell 73% to 66%. By
+  ablation the storm was the largest share: the cove pair were away and not
+  working but still eating, three days of two mouths and no hands. They now
+  fend for themselves like a walk-out (`notEating`). The rest of the drop
+  was seed noise; on fresh seeds it is 67% against 68%.
+- **A population gate counts who leaves, not who stays.** After an exile
+  took a camp to five, the storm sent two away and left three. The storm
+  now needs six in camp; vanishing will not fire during a cove.
+- **Walking out was the best answer to an ultimatum at 69%.** It removes the
+  island's most aggrieved person for four days, which is calmer by
+  arithmetic. The leaver's friends now blame the one who stayed, the closest
+  of them with a memory — concentrated, per D20. 56% after.
+
+The favour fires below its 35-50% target. It is trigger-bound — a live debt
+AND a creditor feuding with the debtor's friend at the same moment — and
+raising its weight from 7 to 14 moved it four points. Left there.
+
+Reverses if: real players take the walk-out on most ultimatums — then the
+walk-out costs the leaver's own standing, not just the target's affinity.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

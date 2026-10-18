@@ -6,7 +6,7 @@ const chat = JSON.parse(readFileSync('src/content/chat.json', 'utf8'));
 const templates = JSON.parse(readFileSync('src/content/templates.json', 'utf8'));
 const keys = Object.keys(chat).filter(k => !k.startsWith('_'));
 
-const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem','finder','holder','witness','target','parentA','parentB','taker','child']);
+const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem','finder','holder','witness','target','parentA','parentB','taker','child','debtor','creditor','friend','third','partner']);
 const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD','KEEN','WHY','STRANGER','YES','OF','WEIGHT','SINCE','CHILD']);
 const GENDERED = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
 
@@ -33,7 +33,12 @@ const ROLES_BY_KIND = {
   procreate: ['parentA', 'parentB', 'other'],
   orphan:    ['taker', 'other', 'child'],
   child:     ['taker', 'other'],
-  sickness:  ['sick', 'goer', 'refuser', 'other']
+  sickness:  ['sick', 'goer', 'refuser', 'other'],
+  favour:    ['debtor', 'creditor', 'friend', 'other'],
+  ultimatum: ['holder', 'target', 'witness', 'other'],
+  storm:     ['goer', 'third', 'partner', 'other'],
+  confession:['goer', 'partner', 'third', 'other'],
+  foundout:  ['goer', 'partner', 'third', 'other']
 };
 const MEMORY_SLOTS = ['MEM', 'DAY', 'DAYS'];
 // Slots a card sets itself, beyond its roles and the memory ones. Declared
@@ -48,7 +53,9 @@ const EXTRA_SLOTS_BY_KIND = {
   knife: ['TARGET'],
   reckoning: ['WEIGHT'],
   procreate: ['SINCE', 'DAYS'],
-  orphan: ['CHILD']
+  orphan: ['CHILD'],
+  favour: ['ODDS'],
+  ultimatum: ['WEIGHT']
 };
 
 test('each thread only uses roles its card actually casts', () => {
@@ -64,7 +71,7 @@ test('each thread only uses roles its card actually casts', () => {
 // Cards that hand the report a remembered thing. `exposure` joined `grudge`
 // here: it is built FROM a ripe memory and sets MEM and DAY on the card, so
 // its threads can quote the Burn Book the same way.
-const MEMORY_CARDS = ['grudge.', 'exposure.', 'missing.', 'procreate.'];
+const MEMORY_CARDS = ['grudge.', 'exposure.', 'missing.', 'procreate.', 'favour.'];
 
 test('only memory cards reference a remembered thing', () => {
   for (const k of keys) {

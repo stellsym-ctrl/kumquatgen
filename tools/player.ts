@@ -55,6 +55,20 @@ export function skilled(card: Card, rations = 90, day = 1): Option {
     const [yes, no] = card.options as [Option, Option];
     return rations > 65 && day <= 14 ? yes : no;
   }
+  // The D51 arcs are values decisions too, and each needs an explicit read
+  // or the stand-in falls back to rations and every one is a coin toss.
+  // Favour: try to make peace when the odds are decent, otherwise keep
+  // the friend — a debt is cheaper to lose than a friendship.
+  if (card.kind === 'favour') {
+    const talk = card.options.find(o => o.id === 'talk')!;
+    return Number((card.slots?.ODDS ?? '0%').replace('%', '')) >= 55 ? talk : card.options.find(o => o.id === 'refuse')!;
+  }
+  // Ultimatum: buy the three days and spend them mediating. When they are
+  // up, keep the island whole if it can be kept whole.
+  if (card.kind === 'ultimatum')
+    return card.options.find(o => o.id === 'stall') ?? card.options.find(o => o.id === 'bluff') ?? card.options[0]!;
+  // Tell the truth. The lie is a bet a good player does not take.
+  if (card.kind === 'confession') return card.options.find(o => o.id === 'tell')!;
   // Get between them, always. Watching is what a careless island does.
   if (card.kind === 'reckoning') return card.options[0]!;
   if (card.kind === 'spectacle')

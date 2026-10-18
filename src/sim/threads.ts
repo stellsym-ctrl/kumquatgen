@@ -19,10 +19,10 @@
 
 import type { VillagerId } from './villager.ts';
 
-export type ThreadKind = 'knife' | 'missing' | 'seclusion';
+export type ThreadKind = 'knife' | 'missing' | 'seclusion' | 'ultimatum' | 'cove' | 'secret';
 
 /** Kinds that take a villager out of the camp entirely. */
-const ABSENT: ThreadKind[] = ['missing', 'seclusion'];
+const ABSENT: ThreadKind[] = ['missing', 'seclusion', 'cove'];
 
 export interface Thread {
   id: string;

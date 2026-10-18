@@ -13,7 +13,10 @@
 
 import type { VillagerId } from './villager.ts';
 
-export type StructureKind = 'cabana' | 'arrival' | 'knife';
+/** `favour`, `ultimatum` and `storm` are not things anybody built: they are
+ *  the record that an arc has already been played, so it is not played
+ *  twice. The world remembers facts, and "this was already asked" is one. */
+export type StructureKind = 'cabana' | 'arrival' | 'knife' | 'favour' | 'ultimatum' | 'storm';
 export type ConditionKind = 'cleanse' | 'refused';
 
 export interface Structure { kind: StructureKind; owner: VillagerId; day: number }

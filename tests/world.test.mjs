@@ -21,7 +21,9 @@ function play(seed, days) {
       const c = d.nextCard();
       // Always take the option that changes the world, to stress it.
       const opt = c.options.find(o => o.world?.length) ?? c.options[0];
-      if (opt.world) for (const w of opt.world)
+      // Only cabanas and cleanses: the arcs also record that they have
+      // been played (`favour`, `ultimatum`, `storm`), and those are not builds.
+      if (opt.world) for (const w of opt.world.filter(w => w.op !== 'build' || w.kind === 'cabana'))
         (w.op === 'build' ? builds : cleanses).push(`${w.op === 'build' ? w.owner : w.who}@d${d.state.day}`);
       d.choose(c, opt.id);
     }

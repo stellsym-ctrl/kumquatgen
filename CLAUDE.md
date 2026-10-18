@@ -271,3 +271,9 @@ pass. Most real bugs here are visual and will not show up in a test.
   crowned the kind stand-in, who starves 94% of islands. Score the presence
   of the good thing (friendships), sum it over the run so that ending early
   costs by itself, and count the bad thing at a discount (D50).
+- **Away has to say whether it eats.** A new arc that takes villagers out of
+  camp is also an economy change: the cove pair were off work and still
+  eating, and survival fell six points before anybody looked at food (D51).
+- **A population gate counts who LEAVES.** "Six or more" means nothing to a
+  card that removes two. Gate on what is left after the card plays.
+

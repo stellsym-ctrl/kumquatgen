@@ -12,7 +12,8 @@ import { packForTheVoid, encodeTraveller, type CarriedGrievance } from './voidpo
 import { joinIsland, pendingNewcomer, TRAITS, type Pending } from './setup.ts';
 import { inherit, snapToTraits } from './traits.ts';
 import { CANONICAL } from './names.ts';
-import { MAX_POPULATION, CHILDHOOD } from './cards.ts';
+import { MAX_POPULATION, CHILDHOOD, FLIP_GAIN } from './cards.ts';
+import { tempo } from './traits.ts';
 import { Chronicle, observe } from './chronicle.ts';
 import { standing as standingOf } from './standing.ts';
 import { makeVillager } from './villager.ts';
@@ -32,6 +33,11 @@ export const CARDS_PER_DAY = 3;
 /** How long an island runs (D33). The recap comes at the end of this day,
  *  or sooner if the island ends itself. */
 export const ISLAND_DAYS = 20;
+/** Affinity a night stranded together adds, times the pair's tempo. Fast
+ *  pairs come back changed; slow ones come back wet (D51). */
+export const COVE_PULL = 8;
+/** Chance per evening that a denied secret comes out anyway. */
+export const EXPOSE_CHANCE = 0.22;
 
 /** What being raised by nobody in particular does to a child's own
  *  contradiction. Circumstance on top of inheritance. */
@@ -125,6 +131,9 @@ export interface DaySummary {
   sick: string | null;
   /** Children who grew up tonight. */
   matured: string[];
+  /** Things the island noticed tonight that no card decided: who came back
+   *  from the cove, a secret that got out, an ultimatum that lapsed. */
+  beats: string[];
   /** Unfinished stories, and the ones whose clock just ran out. */
   threads: Thread[];
   /** A concealed knife and how far the grudge behind it has got. The dread
@@ -285,7 +294,7 @@ export class Director {
     return produce(this.cast, this.rel, {
       offWork: this.offWork, sick: this.state.sickId, away: this.away,
       children: this.children, minders: this.minders,
-      notEating: this.threads.active('seclusion').map(t => t.subject),
+      notEating: this.notEating,
       assignment: this.assignment, world: this.world
     });
   }
@@ -321,6 +330,12 @@ export class Director {
       else if (this.offWork.has(v.id)) out.push({ villager: v, why: 'not working' });
     }
     return out;
+  }
+
+  /** Away and fending for themselves: walked out, or sitting out a storm at
+   *  the cove. A missing villager still eats — nobody has noticed. */
+  private get notEating(): VillagerId[] {
+    return [...this.threads.active('seclusion'), ...this.threads.active('cove')].map(t => t.subject);
   }
 
   private by = (id: VillagerId): Villager => {
@@ -393,6 +408,8 @@ export class Director {
     const opt = card.options.find(o => o.id === optionId) ?? card.options[0]!;
     this.apply(opt);
     if (opt.kills) this.killer = card.roles.holder ?? null;
+    if (opt.exiles && this.exiled.includes(opt.exiles) && card.kind === 'ultimatum' && card.roles.holder)
+      this.demandedBy.set(opt.exiles, card.roles.holder);
     if (card.kind === 'knife' && card.roles.finder && card.roles.target)
       this.knife = { day: this.state.day, finder: card.roles.finder, target: card.roles.target,
         hidden: opt.id !== 'tell', cameOut: null };
@@ -477,6 +494,8 @@ export class Director {
     if (o.kills) this.killed = o.kills;
     if (o.born) this.beget(o.born[0], o.born[1]);
     if (o.adopts) this.adoptChild(o.adopts.child, o.adopts.by);
+    if (o.flips) this.flip(o.flips);
+    if (o.exiles && this.canExile(o.exiles).ok) this.exile(o.exiles, 'Kumquat');
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
     for (const m of [o.memory, o.alsoMemory]) {
@@ -536,7 +555,7 @@ export class Director {
     const production = produce(this.cast, this.rel, {
       offWork: this.offWork, sick: s.sickId, away: this.away,
       children: this.children, minders: this.minders,
-      notEating: this.threads.active('seclusion').map(t => t.subject),
+      notEating: this.notEating,
       assignment: this.assignment, world: this.world
     });
     s.rations = Math.max(0, Math.round(s.rations + production.net));
@@ -600,7 +619,11 @@ export class Director {
     // A clock running out is a beat, so the director decides what it costs.
     // Nobody found them in time: being stuck at the bottom of an embankment
     // stops being an inconvenience.
+    const beats: string[] = [];
+    this.coveNight();
     const expired = this.threads.tick(s.day);
+    for (const t of expired) if (t.kind === 'cove' && !t.state.mirror) beats.push(this.coveReturn(t, s.day));
+    beats.push(...this.tidyArcs(s.day));
     for (const t of expired) {
       if (t.kind !== 'missing' || t.state.hurt) continue;
       this.threads.apply([{ op: 'set', kind: 'missing', subject: t.subject, key: 'hurt', value: true }], s.day);
@@ -664,6 +687,7 @@ export class Director {
       production,
       sick: s.sickId ? this.by(s.sickId).name : null,
       matured,
+      beats,
       knifeWatch: this.knifeWatch(),
       threads: this.threads.active(),
       expiredThreads: expired,
@@ -852,6 +876,73 @@ export class Director {
   /** Somebody was killed on this island. The run is over, and it ended
    *  because of a choice rather than through neglect — which is the only
    *  ending in the game that does. */
+  /** A debt changes hands (the favour). `paid` settles it; `grievance`
+   *  turns the debtor's gratitude into the creditor's grudge about the very
+   *  same event — "after everything" — so the Burn Book quotes the walk or
+   *  the shift as a wrong now, not a kindness. */
+  private flip(f: NonNullable<Option['flips']>): void {
+    const i = this.memories.findIndex(m => m.holder === f.holder && m.about === f.about && m.kind === f.kind && m.weight > 0);
+    if (i < 0) return;
+    const [m] = this.memories.splice(i, 1);
+    if (f.to === 'paid') return;
+    remember(this.memories, {
+      day: this.state.day, holder: f.about, about: f.holder, kind: m!.kind,
+      weight: -Math.abs(m!.weight) * FLIP_GAIN, decay: decayRate(this.by(f.about).axes)
+    }, ledgerSize(this.cast.length));
+  }
+
+  /** A night at the cove. Two people with nobody else to talk to close the
+   *  distance at their own tempo: warmth matched and volume opposed come
+   *  back changed, two quiet ones come back wet. */
+  private coveNight(): void {
+    for (const t of this.threads.active('cove')) {
+      if (t.state.mirror) continue;
+      const a = this.by(t.subject), c = this.by(t.state.with as VillagerId);
+      const pull = Math.round(COVE_PULL * tempo(a.core, c.core));
+      this.rel.nudge(a.id, c.id, pull, 2);
+      this.rel.nudge(c.id, a.id, pull, 2);
+    }
+  }
+
+  /** Back from the cove. If they came back closer than a couple's partner
+   *  would like, it becomes a secret — and the confession card follows. */
+  private coveReturn(t: Thread, day: number): string {
+    const a = this.by(t.subject), c = this.by(t.state.with as VillagerId);
+    const partner = t.state.partner as VillagerId;
+    this.threads.apply([
+      { op: 'close', kind: 'cove', subject: a.id },
+      { op: 'close', kind: 'cove', subject: c.id }
+    ], day);
+    const closer = this.rel.worst(a.id, c.id) >= BONDED;
+    if (closer && !this.exiled.includes(partner) && this.killed !== partner) {
+      this.threads.apply([{ op: 'open', kind: 'secret', subject: a.id,
+        state: { with: c.id, partner, asked: false, denied: false, exposed: false } }], day);
+      return `${a.name} and ${c.name} are back from the cove. Neither of them is talking about it.`;
+    }
+    return `${a.name} and ${c.name} are back from the cove, soaked and bored.`;
+  }
+
+  /** Arcs whose people are gone, and lies with a clock on them. */
+  private tidyArcs(day: number): string[] {
+    const out: string[] = [];
+    const here = new Set(this.present.map(v => v.id));
+    const onIsland = (id: unknown) => typeof id === 'string' && !this.exiled.includes(id) && this.killed !== id;
+    for (const t of this.threads.active('ultimatum'))
+      if (!onIsland(t.subject) || !onIsland(t.state.target)) this.threads.apply([{ op: 'close', kind: 'ultimatum', subject: t.subject }], day);
+    for (const t of this.threads.active('secret')) {
+      if (!onIsland(t.subject) || !onIsland(t.state.partner)) {
+        this.threads.apply([{ op: 'close', kind: 'secret', subject: t.subject }], day);
+        continue;
+      }
+      // A lie told on a small island does not stay told for long.
+      if (t.state.denied && !t.state.exposed && here.has(t.subject) && this.rng() < EXPOSE_CHANCE) {
+        this.threads.apply([{ op: 'set', kind: 'secret', subject: t.subject, key: 'exposed', value: true }], day);
+        out.push(`Somebody has started a joke about the cove that ${this.by(t.subject).name} is not laughing at.`);
+      }
+    }
+    return out;
+  }
+
   killed: VillagerId | null = null;
   /** Who was holding the knife. */
   killer: VillagerId | null = null;
@@ -861,6 +952,9 @@ export class Director {
   /** The knife, if one turned up: who found it, whether they kept it, and
    *  the day it came out. For the recap; the arc itself lives in threads. */
   knife: { day: number; finder: VillagerId; target: VillagerId; hidden: boolean; cameOut: number | null } | null = null;
+
+  /** Exiles somebody else asked for: exiled villager -> who demanded it. */
+  readonly demandedBy = new Map<VillagerId, VillagerId>();
 
   /** Every evening of the run, for the recap. */
   readonly chronicle = new Chronicle();

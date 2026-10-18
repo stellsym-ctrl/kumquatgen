@@ -3847,5 +3847,925 @@
     "they have been listening the whole time"
    ]
   ]
+ ],
+ "favour.back": [
+  [
+   [
+    "creditor",
+    "thank you for saying it"
+   ],
+   [
+    "debtor",
+    "do not thank me"
+   ],
+   [
+    "friend",
+    "yes. do not thank them."
+   ]
+  ],
+  [
+   [
+    "friend",
+    "{DEBTOR} said it to the whole fire"
+   ],
+   [
+    "other",
+    "i know. i was at the fire."
+   ],
+   [
+    "friend",
+    "i keep hoping i misheard"
+   ]
+  ],
+  [
+   [
+    "debtor",
+    "i owed it"
+   ],
+   [
+    "friend",
+    "you owed it to the wrong person"
+   ],
+   [
+    "debtor",
+    "there was not a right person"
+   ]
+  ],
+  [
+   [
+    "creditor",
+    "we are square now"
+   ],
+   [
+    "debtor",
+    "we are"
+   ],
+   [
+    "friend",
+    "funny. so are we. square. finished."
+   ]
+  ],
+  [
+   [
+    "friend",
+    "i would have walked across the island for you"
+   ],
+   [
+    "debtor",
+    "i know"
+   ],
+   [
+    "friend",
+    "{CREDITOR} did. so."
+   ]
+  ]
+ ],
+ "favour.refuse": [
+  [
+   [
+    "creditor",
+    "after everything"
+   ],
+   [
+    "debtor",
+    "i know what you did"
+   ],
+   [
+    "creditor",
+    "do you. because tonight it did not look like it"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "you did not have to do that for me"
+   ],
+   [
+    "debtor",
+    "i did, actually"
+   ],
+   [
+    "creditor",
+    "noted. all of it noted."
+   ]
+  ],
+  [
+   [
+    "creditor",
+    "i carried you"
+   ],
+   [
+    "debtor",
+    "and i am grateful"
+   ],
+   [
+    "creditor",
+    "grateful is a word. tonight was a choice."
+   ]
+  ],
+  [
+   [
+    "other",
+    "is {CREDITOR} ok"
+   ],
+   [
+    "friend",
+    "{DEBTOR} said no to {CREDITOR}. for me."
+   ],
+   [
+    "other",
+    "so no then"
+   ]
+  ],
+  [
+   [
+    "creditor",
+    "remember {MEM}"
+   ],
+   [
+    "debtor",
+    "every day"
+   ],
+   [
+    "creditor",
+    "funny how it stopped counting"
+   ]
+  ]
+ ],
+ "favour.talk.ok": [
+  [
+   [
+    "debtor",
+    "can we just not do this"
+   ],
+   [
+    "creditor",
+    "fine. fine."
+   ],
+   [
+    "friend",
+    "...thank you, actually"
+   ]
+  ],
+  [
+   [
+    "creditor",
+    "{DEBTOR} talked me out of it"
+   ],
+   [
+    "friend",
+    "out of what"
+   ],
+   [
+    "creditor",
+    "do not make me regret it"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{CREDITOR} passed {FRIEND} the salt tonight"
+   ],
+   [
+    "debtor",
+    "i saw"
+   ],
+   [
+    "other",
+    "voluntarily"
+   ]
+  ],
+  [
+   [
+    "debtor",
+    "debt settled?"
+   ],
+   [
+    "creditor",
+    "settled. somehow you made it cost me instead"
+   ],
+   [
+    "debtor",
+    "that is the trick"
+   ]
+  ]
+ ],
+ "favour.talk.fail": [
+  [
+   [
+    "debtor",
+    "i was trying to help"
+   ],
+   [
+    "creditor",
+    "help me then"
+   ],
+   [
+    "friend",
+    "or me. pick one."
+   ]
+  ],
+  [
+   [
+    "friend",
+    "you could have just said no"
+   ],
+   [
+    "debtor",
+    "i said something better than no"
+   ],
+   [
+    "friend",
+    "it was worse than no"
+   ]
+  ],
+  [
+   [
+    "creditor",
+    "now you want to be the peacemaker"
+   ],
+   [
+    "debtor",
+    "somebody has to be"
+   ],
+   [
+    "creditor",
+    "not you. not tonight."
+   ]
+  ],
+  [
+   [
+    "other",
+    "{DEBTOR} talked for an hour"
+   ],
+   [
+    "friend",
+    "and both of us are angrier"
+   ],
+   [
+    "other",
+    "an achievement, honestly"
+   ]
+  ]
+ ],
+ "ultimatum.exile": [
+  [
+   [
+    "witness",
+    "they did not even get to pack properly"
+   ],
+   [
+    "holder",
+    "they had time"
+   ],
+   [
+    "witness",
+    "they had an hour"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "it is quieter"
+   ],
+   [
+    "witness",
+    "do not"
+   ],
+   [
+    "other",
+    "it is quieter, though"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "i am going to remember who asked for this"
+   ],
+   [
+    "holder",
+    "i asked out loud. at least i did that."
+   ]
+  ],
+  [
+   [
+    "other",
+    "{TARGET} left their good cup"
+   ],
+   [
+    "witness",
+    "leave it where it is"
+   ],
+   [
+    "holder",
+    "it is just a cup"
+   ],
+   [
+    "witness",
+    "leave it."
+   ]
+  ],
+  [
+   [
+    "holder",
+    "the island is better for it"
+   ],
+   [
+    "witness",
+    "you are better for it"
+   ],
+   [
+    "holder",
+    "same thing"
+   ],
+   [
+    "witness",
+    "it really is not"
+   ]
+  ]
+ ],
+ "ultimatum.leave": [
+  [
+   [
+    "target",
+    "they went"
+   ],
+   [
+    "witness",
+    "they said they would"
+   ],
+   [
+    "other",
+    "and somehow it is {TARGET} everybody is looking at"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{HOLDER} took the good blanket up the ridge"
+   ],
+   [
+    "target",
+    "of course"
+   ],
+   [
+    "witness",
+    "let them have the blanket"
+   ]
+  ],
+  [
+   [
+    "target",
+    "i did not make them go"
+   ],
+   [
+    "other",
+    "nobody said you did"
+   ],
+   [
+    "target",
+    "everybody is saying it with their faces"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "are you ok"
+   ],
+   [
+    "target",
+    "i won. this is what winning is."
+   ],
+   [
+    "witness",
+    "it looks like losing"
+   ]
+  ]
+ ],
+ "ultimatum.stall": [
+  [
+   [
+    "holder",
+    "three days"
+   ],
+   [
+    "target",
+    "three days for what"
+   ],
+   [
+    "holder",
+    "for somebody to fix you"
+   ]
+  ],
+  [
+   [
+    "witness",
+    "we have three days"
+   ],
+   [
+    "target",
+    "to do what"
+   ],
+   [
+    "witness",
+    "anything. something."
+   ]
+  ],
+  [
+   [
+    "other",
+    "{HOLDER} has a bag packed by the fire"
+   ],
+   [
+    "target",
+    "i saw the bag"
+   ],
+   [
+    "other",
+    "everybody saw the bag"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i am counting"
+   ],
+   [
+    "target",
+    "count quieter"
+   ],
+   [
+    "holder",
+    "two and a half"
+   ]
+  ]
+ ],
+ "ultimatum.bluff": [
+  [
+   [
+    "holder",
+    "i could still go"
+   ],
+   [
+    "target",
+    "you could"
+   ],
+   [
+    "holder",
+    "i am just choosing not to"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the bag is unpacked"
+   ],
+   [
+    "witness",
+    "i noticed"
+   ],
+   [
+    "holder",
+    "i can hear you both"
+   ]
+  ],
+  [
+   [
+    "target",
+    "so you are staying"
+   ],
+   [
+    "holder",
+    "for now"
+   ],
+   [
+    "target",
+    "great. that is great. for now."
+   ]
+  ],
+  [
+   [
+    "holder",
+    "nobody even asked me to stay"
+   ],
+   [
+    "witness",
+    "you did not give anyone the chance"
+   ],
+   [
+    "holder",
+    "i gave them three days"
+   ]
+  ]
+ ],
+ "storm.both": [
+  [
+   [
+    "partner",
+    "they will be fine"
+   ],
+   [
+    "other",
+    "the cove is fine in a storm"
+   ],
+   [
+    "partner",
+    "i said they will be fine"
+   ]
+  ],
+  [
+   [
+    "other",
+    "just the two of them down there"
+   ],
+   [
+    "partner",
+    "keeping the shed up"
+   ],
+   [
+    "other",
+    "keeping the shed up, yes"
+   ]
+  ],
+  [
+   [
+    "partner",
+    "{GOER} took the lamp"
+   ],
+   [
+    "other",
+    "it is dark down there"
+   ],
+   [
+    "partner",
+    "i know where the lamp is for. i was asking why both lamps."
+   ]
+  ],
+  [
+   [
+    "other",
+    "two nights"
+   ],
+   [
+    "partner",
+    "two nights is nothing"
+   ],
+   [
+    "other",
+    "you have said that three times"
+   ]
+  ]
+ ],
+ "storm.one": [
+  [
+   [
+    "third",
+    "on my own. in that."
+   ],
+   [
+    "goer",
+    "i would have come"
+   ],
+   [
+    "third",
+    "you were not asked. i noticed you were not asked."
+   ]
+  ],
+  [
+   [
+    "third",
+    "half the shed is still standing"
+   ],
+   [
+    "partner",
+    "half is good"
+   ],
+   [
+    "third",
+    "half is me, alone, in the dark"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "you did great"
+   ],
+   [
+    "third",
+    "i did it by myself"
+   ],
+   [
+    "goer",
+    "that is what i said"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{THIRD} has not stopped shivering"
+   ],
+   [
+    "partner",
+    "it was a big storm"
+   ],
+   [
+    "third",
+    "it was a long night."
+   ]
+  ]
+ ],
+ "storm.none": [
+  [
+   [
+    "other",
+    "the shed is in the sea"
+   ],
+   [
+    "partner",
+    "better the shed than us"
+   ],
+   [
+    "other",
+    "the food was in the shed"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "nobody went"
+   ],
+   [
+    "third",
+    "nobody was told to"
+   ],
+   [
+    "other",
+    "i am counting what floated back"
+   ]
+  ],
+  [
+   [
+    "partner",
+    "we are all here, at least"
+   ],
+   [
+    "other",
+    "and hungry"
+   ],
+   [
+    "partner",
+    "here and hungry"
+   ]
+  ],
+  [
+   [
+    "third",
+    "i would have gone"
+   ],
+   [
+    "goer",
+    "so would i"
+   ],
+   [
+    "other",
+    "and yet. the sea."
+   ]
+  ]
+ ],
+ "confession.tell": [
+  [
+   [
+    "goer",
+    "it was the storm"
+   ],
+   [
+    "partner",
+    "do not blame the weather"
+   ],
+   [
+    "goer",
+    "i am not. i am telling you."
+   ]
+  ],
+  [
+   [
+    "partner",
+    "thank you for telling me"
+   ],
+   [
+    "goer",
+    "you are angry"
+   ],
+   [
+    "partner",
+    "i can be both"
+   ]
+  ],
+  [
+   [
+    "third",
+    "{GOER} told {PARTNER}"
+   ],
+   [
+    "other",
+    "all of it?"
+   ],
+   [
+    "third",
+    "there was not much. it was enough."
+   ]
+  ],
+  [
+   [
+    "partner",
+    "how long were you going to wait"
+   ],
+   [
+    "goer",
+    "i did not wait"
+   ],
+   [
+    "partner",
+    "you waited two whole days"
+   ]
+  ]
+ ],
+ "confession.deny": [
+  [
+   [
+    "partner",
+    "so nothing happened"
+   ],
+   [
+    "goer",
+    "we held a shed up in the rain"
+   ],
+   [
+    "third",
+    "..."
+   ]
+  ],
+  [
+   [
+    "other",
+    "how was the cove"
+   ],
+   [
+    "goer",
+    "wet"
+   ],
+   [
+    "third",
+    "very wet"
+   ],
+   [
+    "partner",
+    "you said that already"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "i keep the lamp by the door now"
+   ],
+   [
+    "partner",
+    "why"
+   ],
+   [
+    "goer",
+    "no reason"
+   ]
+  ],
+  [
+   [
+    "third",
+    "nothing happened at the cove, by the way"
+   ],
+   [
+    "other",
+    "i did not ask"
+   ],
+   [
+    "third",
+    "just in case"
+   ]
+  ]
+ ],
+ "foundout.public": [
+  [
+   [
+    "partner",
+    "nothing happened, you said"
+   ],
+   [
+    "goer",
+    "please not here"
+   ],
+   [
+    "partner",
+    "here is perfect actually"
+   ]
+  ],
+  [
+   [
+    "other",
+    "everybody heard that"
+   ],
+   [
+    "third",
+    "i know"
+   ],
+   [
+    "other",
+    "the dock heard that"
+   ]
+  ],
+  [
+   [
+    "partner",
+    "you looked right at me"
+   ],
+   [
+    "goer",
+    "i know"
+   ],
+   [
+    "partner",
+    "you looked right at me and lied"
+   ]
+  ],
+  [
+   [
+    "third",
+    "i am going to go and stand somewhere else"
+   ],
+   [
+    "partner",
+    "you are standing exactly where you belong"
+   ]
+  ]
+ ],
+ "foundout.private": [
+  [
+   [
+    "goer",
+    "are we going to talk about it"
+   ],
+   [
+    "partner",
+    "no"
+   ],
+   [
+    "goer",
+    "ever?"
+   ],
+   [
+    "partner",
+    "no"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{PARTNER} has moved their bed"
+   ],
+   [
+    "third",
+    "where to"
+   ],
+   [
+    "other",
+    "away from everything"
+   ]
+  ],
+  [
+   [
+    "goer",
+    "say something"
+   ],
+   [
+    "partner",
+    "pass the water"
+   ],
+   [
+    "goer",
+    "something else"
+   ]
+  ],
+  [
+   [
+    "third",
+    "{PARTNER} has not said a word to me"
+   ],
+   [
+    "other",
+    "or to {GOER}"
+   ],
+   [
+    "third",
+    "somehow that is worse"
+   ]
+  ]
  ]
 }

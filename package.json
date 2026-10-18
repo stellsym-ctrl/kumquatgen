@@ -18,6 +18,7 @@
     "bonds": "node --experimental-strip-types tools/bonds.ts",
     "children": "node --experimental-strip-types tools/children.ts",
     "recap": "node --experimental-strip-types tools/recap.ts",
+    "arcs": "node --experimental-strip-types tools/arcs.ts",
     "standing": "node --experimental-strip-types tools/standing.ts",
     "flow": "node --experimental-strip-types tools/flow.ts",
     "variety": "node --experimental-strip-types tools/variety.ts"

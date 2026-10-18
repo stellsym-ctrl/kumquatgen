@@ -6,6 +6,8 @@ import { latest } from './memory.ts';
 import { pick } from '../core/rng.ts';
 import { plural } from './template.ts';
 import { HOSTILE } from './relations.ts';
+import { FRIEND } from './chronicle.ts';
+import { spark } from './traits.ts';
 import type { World, WorldOp } from './world.ts';
 import type { Threads, ThreadOp } from './threads.ts';
 import { DISGRACED, WELL_LIKED } from './standing.ts';
@@ -18,7 +20,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout';
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -73,6 +75,14 @@ export interface Option {
    *  director works out who saw it the same way. `severity` is how much it
    *  cost them, not how impressive it looked. */
   acclaims?: { subject: VillagerId; severity: number } | null;
+  /** Sent to The Void. Goes through `canExile`, so a card can never take the
+   *  island below its working minimum; if the gate has closed since the
+   *  card was dealt, nothing happens. */
+  exiles?: VillagerId | null;
+  /** A remembered debt changes hands. `grievance` turns the debtor's
+   *  gratitude into the creditor's grudge — same event, same day it is
+   *  quoted from, opposite sign. `paid` simply settles it. */
+  flips?: { holder: VillagerId; about: VillagerId; kind: string; to: 'grievance' | 'paid' } | null;
   /** Overrides the default `<kind>.<option id>` chat key when the same
    *  choice can succeed or fail. */
   threadKey?: string;
@@ -333,7 +343,7 @@ export const MEMORY_PHRASE: Record<string, string> = {
   refusal: 'who did not go',
   sidelined: 'what happened with the two of them',
   overlooked: 'being forgotten about',
-  humiliation: 'day they would rather not discuss',
+  humiliation: 'the day they would rather not discuss',
   owed: 'the whole business',
   exposed: 'what got said out loud',
   spared: 'what did not get said',
@@ -349,7 +359,13 @@ export const MEMORY_PHRASE: Record<string, string> = {
   sentaway: 'being sent away',
   theknife: 'the knife',
   refused: 'what they were told they could not have',
-  tookmein: 'who took them in'
+  tookmein: 'who took them in',
+  ultimatum: 'the ultimatum',
+  turnedon: 'what got said at dinner',
+  stoodby: 'being stood up for',
+  storm: 'the night of the storm',
+  thecove: 'the cove',
+  lied: 'the lie about the cove'
 };
 
 const nameOf = (c: Ctx, id: VillagerId) => c.by(id).name;
@@ -517,11 +533,24 @@ const cleanse: Generator = {
   }
 };
 
+/** Pure: the pair an open ultimatum is about, if both are in camp. */
+function ultimatumPair(c: Ctx): { a: Villager; b: Villager; holder: VillagerId } | null {
+  const t = c.threads.active('ultimatum')[0];
+  if (!t) return null;
+  const a = c.cast.find(v => v.id === t.subject), b = c.cast.find(v => v.id === t.state.target);
+  return a && b ? { a, b, holder: a.id } : null;
+}
+
 const mediation: Generator = {
   kind: 'mediation',
-  weight(c) { return worstScore(c) <= HOSTILE ? 18 : 0; },
+  // An open ultimatum is a race, and this card is the only way to win it:
+  // it comes up more often, and it is about THAT pair.
+  weight(c) { return ultimatumPair(c) ? 30 : worstScore(c) <= HOSTILE ? 18 : 0; },
   build(c) {
-    const { a, b, score } = worstPair(c);
+    const pinned = ultimatumPair(c);
+    const { a, b, score } = pinned
+      ? { ...pinned, score: c.rel.worst(pinned.a.id, pinned.b.id) }
+      : worstPair(c);
     const mediator = highest(c, v => v.axes.loyalty - v.axes.volatility, [a.id, b.id]);
     const odds = Math.round(Math.max(8, Math.min(88, 52 + mediator.axes.loyalty * 26 + score * 0.4)));
     const works = c.rng() * 100 < odds;
@@ -537,6 +566,8 @@ const mediation: Generator = {
           id: 'send',
           label: `Send ${mediator.name} in`,
           threadKey: works ? 'mediation.send.ok' : 'mediation.send.fail',
+          // Made peace inside the window: the bag gets unpacked.
+          thread: works && pinned ? [{ op: 'close', kind: 'ultimatum', subject: pinned.holder }] : [],
           // Sitting all day between two people who are not speaking. Credit
           // only when it holds — the island is generous about effort, not
           // infinitely so.
@@ -911,7 +942,9 @@ const SEARCH_WINDOW = 2;
 const vanishing: Generator = {
   kind: 'vanishing',
   weight(c) {
-    if (c.sickId || c.threads.has('missing')) return 0;
+    // Two people already stranded at the cove is a crisis of its own, and
+    // a third gone would leave three in camp.
+    if (c.sickId || c.threads.has('missing') || c.threads.has('cove')) return 0;
     if (c.cast.length < 4) return 0;
     // Not in the first few days. Somebody walking off into the forest only
     // means something once the island has relationships to walk away from,
@@ -1646,10 +1679,457 @@ const orphan: Generator = {
   }
 };
 
+/* ------------------------------------------------------------------ *
+ * Arcs that test the limits of a relationship (D51).
+ *
+ * Every arc before these started from a grudge or an accident. These go
+ * after what the player has built: a debt of gratitude, a friendship, a
+ * settled couple. The camaraderie headline scores friendships, so the
+ * threats are aimed at friendships — the player should have something to
+ * lose, and should usually be the one who decides to lose it.
+ * ------------------------------------------------------------------ */
+
+/** Gratitude heavy enough that someone would think to call it in. */
+export const FAVOUR_DEBT = 26;
+/** What a refused favour turns into, relative to the debt it was. Larger
+ *  than one: "after everything I did" is worse than never having helped. */
+export const FLIP_GAIN = 1.3;
+
+/** Pure: a debtor whose creditor is feuding with the debtor's own friend.
+ *  The dilemma only exists when all three edges are real. */
+function favourDue(c: Ctx): { d: Villager; cr: Villager; e: Villager; m: Memory } | null {
+  let best: { d: Villager; cr: Villager; e: Villager; m: Memory } | null = null;
+  for (const m of c.memories) {
+    if (m.weight < FAVOUR_DEBT || m.day >= c.day) continue;
+    const d = c.cast.find(v => v.id === m.holder), cr = c.cast.find(v => v.id === m.about);
+    if (!d || !cr || c.world.has('favour', `${d.id}>${cr.id}`)) continue;
+    for (const e of c.cast) {
+      if (e === d || e === cr) continue;
+      if (c.rel.worst(cr.id, e.id) > HOSTILE || c.rel.worst(d.id, e.id) < FRIEND) continue;
+      if (!best || m.weight > best.m.weight) best = { d, cr, e, m };
+    }
+  }
+  return best;
+}
+
+const favour: Generator = {
+  kind: 'favour',
+  weight: c => (favourDue(c) ? 14 : 0),
+  build(c) {
+    const { d, cr, e, m } = favourDue(c)!;
+    const what = MEMORY_PHRASE[m.kind] ?? 'what they did';
+    // Talking a creditor out of their own feud: loyalty does the talking,
+    // and it is easier with someone who is fond of you.
+    const odds = Math.round(Math.max(10, Math.min(80,
+      30 + d.axes.loyalty * 30 + c.rel.get(cr.id, d.id).affinity / 4)));
+    const works = c.rng() * 100 < odds;
+    const done: WorldOp[] = [{ op: 'build', kind: 'favour', owner: `${d.id}>${cr.id}` }];
+    return {
+      kind: 'favour',
+      kicker: `Burn book · owed since day ${m.day}`,
+      title: `${cr.name} is calling it in`,
+      prompt: `${d.name} has owed ${cr.name} for ${what} since day ${m.day}. Tonight ${cr.name} wants it paid back: ${d.name} is to say, in front of everyone, that ${e.name} is the problem on this island. ${d.name} and ${e.name} are friends.`,
+      cast: [d.id, cr.id, e.id],
+      roles: { debtor: d.id, creditor: cr.id, friend: e.id, other: e.id },
+      slots: { MEM: what, DAY: String(m.day), ODDS: `${odds}%` },
+      options: [
+        {
+          id: 'back',
+          label: `${d.name} backs ${cr.name}`,
+          world: done,
+          flips: { holder: d.id, about: cr.id, kind: m.kind, to: 'paid' },
+          humiliates: { subject: e.id, severity: 0.45 },
+          effects: [
+            { from: e.id, to: d.id, affinity: -34, respect: -12 },
+            { from: d.id, to: e.id, affinity: -10, respect: 0 },
+            { from: cr.id, to: d.id, affinity: 22, respect: 10 },
+            { from: d.id, to: cr.id, affinity: 10, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[d.id, 16], [e.id, 18]],
+          memory: { day: c.day, holder: e.id, about: d.id, kind: 'turnedon', weight: -38 },
+          outcome: `${d.name} said it. ${e.name} heard every word.`
+        },
+        {
+          id: 'refuse',
+          label: `${d.name} refuses`,
+          world: done,
+          // The debt does not vanish, it turns. Same event, same day, now a
+          // grievance the creditor holds — "after everything".
+          flips: { holder: d.id, about: cr.id, kind: m.kind, to: 'grievance' },
+          effects: [
+            { from: cr.id, to: d.id, affinity: -28, respect: -10 },
+            { from: e.id, to: d.id, affinity: 14, respect: 8 },
+            { from: d.id, to: e.id, affinity: 6, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[d.id, 12], [cr.id, 16]],
+          memory: null,
+          alsoMemory: { day: c.day, holder: e.id, about: d.id, kind: 'stoodby', weight: 22 },
+          outcome: `${d.name} would not say it. ${cr.name} has stopped counting the debt as a debt.`
+        },
+        {
+          id: 'talk',
+          label: `${d.name} tries to talk ${cr.name} down`,
+          threadKey: works ? 'favour.talk.ok' : 'favour.talk.fail',
+          world: done,
+          flips: works ? { holder: d.id, about: cr.id, kind: m.kind, to: 'paid' } : null,
+          acclaims: works ? { subject: d.id, severity: 0.5 } : null,
+          effects: works
+            ? [
+                { from: cr.id, to: e.id, affinity: 24, respect: 6 },
+                { from: e.id, to: cr.id, affinity: 18, respect: 4 },
+                { from: cr.id, to: d.id, affinity: 6, respect: 8 }
+              ]
+            : [
+                { from: cr.id, to: d.id, affinity: -16, respect: -6 },
+                { from: e.id, to: d.id, affinity: -12, respect: -4 }
+              ],
+          rations: 0,
+          offWork: [d.id],
+          stress: [[d.id, 20]],
+          memory: null,
+          outcome: works
+            ? `${d.name} talked ${cr.name} out of it, and maybe out of the feud.`
+            : `${d.name} tried to make peace and annoyed both of them.`
+        }
+      ]
+    };
+  }
+};
+
+/** Grievance at which one side of a feud stops asking and starts demanding. */
+export const ULTIMATUM_GRIEVANCE = 100;
+const ULTIMATUM_EARLIEST = 5;
+/** Days the player can buy. Mediation in that window is the way out. */
+export const ULTIMATUM_WINDOW = 3;
+
+/** Grievance one villager holds about another, one direction only. */
+const heldBy = (c: Ctx, a: Villager, b: Villager): number =>
+  c.memories.filter(m => m.holder === a.id && m.about === b.id && m.weight < 0)
+    .reduce((n, m) => n - m.weight, 0);
+
+interface Demand { holder: Villager; target: Villager; witness: Villager; g: number }
+
+/** Pure: who would demand whose exile, and whose friend has to watch. */
+function demand(c: Ctx): Demand | null {
+  if (c.day < ULTIMATUM_EARLIEST || c.cast.length <= 5) return null;
+  if (c.threads.has('ultimatum') || c.threads.has('seclusion') || c.threads.has('missing')) return null;
+  let best: Demand | null = null;
+  for (const a of c.cast) for (const b of c.cast) {
+    if (a.id >= b.id || c.rel.worst(a.id, b.id) > HOSTILE) continue;
+    const g = grievanceBetween(c, a, b);
+    if (g < ULTIMATUM_GRIEVANCE) continue;
+    const [holder, target] = heldBy(c, a, b) >= heldBy(c, b, a) ? [a, b] : [b, a];
+    if (c.world.has('ultimatum', holder.id)) continue;
+    const witness = c.cast
+      .filter(v => v !== holder && v !== target && c.rel.worst(v.id, target.id) >= FRIEND)
+      .sort((x, y) => c.rel.worst(y.id, target.id) - c.rel.worst(x.id, target.id))[0];
+    if (!witness) continue;
+    if (!best || g > best.g) best = { holder, target, witness, g };
+  }
+  return best;
+}
+
+/** Pure: an ultimatum whose three days are up, with everybody still here. */
+function dueDemand(c: Ctx): Demand | null {
+  const t = c.threads.active('ultimatum')[0];
+  if (!t || c.threads.age(t, c.day) < ULTIMATUM_WINDOW) return null;
+  const holder = c.cast.find(v => v.id === t.subject);
+  const target = c.cast.find(v => v.id === t.state.target);
+  if (!holder || !target) return null;
+  const witness = c.roster.find(v => v.id === t.state.witness) ?? c.cast.find(v => v !== holder && v !== target)!;
+  return { holder, target, witness, g: grievanceBetween(c, holder, target) };
+}
+
+const ultimatum: Generator = {
+  kind: 'ultimatum',
+  weight: c => (dueDemand(c) ? 45 : demand(c) ? 16 : 0),
+  build(c) {
+    const due = dueDemand(c);
+    const { holder, target, witness, g } = due ?? demand(c)!;
+    const close: ThreadOp[] = [{ op: 'close', kind: 'ultimatum', subject: holder.id }];
+    const canExile = c.cast.length > 5;
+    const sinceWitness = c.memories.find(m => m.holder === holder.id && m.about === target.id && m.weight < 0);
+    const exile: Option = {
+      id: 'exile',
+      label: `Send ${target.name} to The Void`,
+      exiles: target.id,
+      thread: due ? close : [],
+      world: [{ op: 'build', kind: 'ultimatum', owner: holder.id }],
+      effects: [
+        { from: witness.id, to: holder.id, affinity: -32, respect: -14 },
+        { from: holder.id, to: witness.id, affinity: -6, respect: 0 }
+      ],
+      rations: 0,
+      stress: [[holder.id, -20], [witness.id, 28]],
+      memory: { day: c.day, holder: witness.id, about: holder.id, kind: 'ultimatum', weight: -42 },
+      outcome: `${target.name} was put on the boat. ${witness.name} watched it go.`
+    };
+    const leave: Option = {
+      id: 'leave',
+      label: `${holder.name} can go, then`,
+      thread: [...(due ? close : []),
+        { op: 'open', kind: 'seclusion', subject: holder.id, days: 4, state: { proud: false } }],
+      world: [{ op: 'build', kind: 'ultimatum', owner: holder.id }],
+      // The island sides by how it felt about the one leaving, and the
+      // person left behind takes the blame from that side.
+      // Walking out is not free just because nobody was sent away. The
+      // leaver's friends blame the one who stayed, and the closest of them
+      // keeps blaming them: concentrated, or it washes out (D20).
+      effects: c.cast.filter(v => v !== holder && v !== target && c.rel.get(v.id, holder.id).affinity > 20)
+        .map(v => ({ from: v.id, to: target.id, affinity: -24, respect: -6 })),
+      rations: 0,
+      stress: [[holder.id, 20], [target.id, 16]],
+      memory: { day: c.day, holder: holder.id, about: target.id, kind: 'ultimatum', weight: -30 },
+      alsoMemory: (() => {
+        const friend = c.cast.filter(v => v !== holder && v !== target)
+          .sort((x, y) => c.rel.get(y.id, holder.id).affinity - c.rel.get(x.id, holder.id).affinity)[0];
+        return friend && c.rel.get(friend.id, holder.id).affinity > 20
+          ? { day: c.day, holder: friend.id, about: target.id, kind: 'ultimatum', weight: -30 } : null;
+      })(),
+      outcome: `${holder.name} took a blanket and walked up the ridge.`
+    };
+    const stall: Option = {
+      id: 'stall',
+      label: 'Give it three days',
+      thread: [{ op: 'open', kind: 'ultimatum', subject: holder.id, days: ULTIMATUM_WINDOW,
+                 state: { target: target.id, witness: witness.id } }],
+      // Once is a crisis. The same demand again after a peace is made is
+      // a loop, and a peace the game immediately revokes means nothing.
+      world: [{ op: 'build', kind: 'ultimatum', owner: holder.id }],
+      effects: [{ from: holder.id, to: target.id, affinity: -8, respect: 0 }],
+      rations: 0,
+      stress: [[holder.id, 16], [target.id, 10]],
+      memory: null,
+      outcome: `${holder.name} agreed to three days. Nobody thinks that is long enough.`
+    };
+    const bluff: Option = {
+      id: 'bluff',
+      label: `Call the bluff`,
+      thread: close,
+      world: [{ op: 'build', kind: 'ultimatum', owner: holder.id }],
+      humiliates: { subject: holder.id, severity: 0.6 },
+      effects: [{ from: holder.id, to: target.id, affinity: -20, respect: -6 }],
+      rations: 0,
+      stress: [[holder.id, 30]],
+      memory: { day: c.day, holder: holder.id, about: target.id, kind: 'ultimatum', weight: -34 },
+      outcome: `Nobody went anywhere. ${holder.name} has to sit at the same fire as ${target.name} and everybody knows it.`
+    };
+    const options = due
+      ? [...(canExile ? [exile] : []), leave, bluff]
+      : [...(canExile ? [exile] : [bluff]), leave, stall];
+    return {
+      kind: 'ultimatum',
+      kicker: due ? 'The camp · three days are up' : `Burn book · ${Math.round(g)} and counting`,
+      title: due ? `${holder.name} has not changed their mind` : `It is ${target.name} or ${holder.name}`,
+      prompt: (due
+        ? `Three days, and ${holder.name} is still standing by the fire with a bag packed. `
+        : `${holder.name} has not let go of ${sinceWitness ? MEMORY_PHRASE[sinceWitness.kind] ?? 'it' : 'it'} and said it in front of everyone tonight: ${target.name} goes, or ${holder.name} does. `)
+        + `${witness.name}, who would follow ${target.name} anywhere, has not said a word.`,
+      cast: [holder.id, target.id, witness.id],
+      roles: { holder: holder.id, target: target.id, witness: witness.id, other: witness.id },
+      slots: { WEIGHT: String(Math.round(g)) },
+      options
+    };
+  }
+};
+
+/** Last day a storm can strand anyone and still leave time for whatever
+ *  they come back with. The island is twenty days (D33). */
+const STORM_LATEST = 16;
+const STORM_EARLIEST = 6;
+/** Nights at the cove. */
+export const COVE_DAYS = 2;
+
+/** Pure: a settled couple, one of them, and the person they might come
+ *  back closer to. The partner who goes is whichever has more spark with
+ *  someone else — the risk is real, and the card can say why. */
+function stormFor(c: Ctx): { a: Villager; b: Villager; third: Villager } | null {
+  if (c.day < STORM_EARLIEST || c.day > STORM_LATEST || c.world.has('storm', 'island')) return null;
+  if (c.threads.has('missing') || c.threads.has('seclusion') || c.threads.has('cove')) return null;
+  // Two go to the cove, so the camp needs six to keep four. Measured: after
+  // an exile, the storm took a five-person camp down to three.
+  if (c.cast.length < 6) return null;
+  let best: { a: Villager; b: Villager; third: Villager; s: number } | null = null;
+  for (const couple of c.settled()) {
+    const x = c.cast.find(v => v.id === couple.a), y = c.cast.find(v => v.id === couple.b);
+    if (!x || !y) continue;
+    for (const [a, b] of [[x, y], [y, x]] as const)
+      for (const t of c.cast) {
+        if (t === a || t === b) continue;
+        if (c.rel.worst(t.id, a.id) <= -20 || c.rel.worst(t.id, b.id) <= HOSTILE) continue;
+        const s = spark(a.core, t.core) + c.rel.worst(t.id, a.id) / 200;
+        if (!best || s > best.s) best = { a, b, third: t, s };
+      }
+  }
+  return best;
+}
+
+const storm: Generator = {
+  kind: 'storm',
+  weight: c => (stormFor(c) ? 10 : 0),
+  build(c) {
+    const { a, b, third } = stormFor(c)!;
+    const done: WorldOp[] = [{ op: 'build', kind: 'storm', owner: 'island' }];
+    return {
+      kind: 'storm',
+      kicker: `The cove · ${a.name} and ${b.name}, together since day ${c.settled().find(s => [s.a, s.b].includes(a.id))?.since ?? c.day}`,
+      title: 'A storm is coming in',
+      prompt: `Somebody has to sit out the night at the cove and keep the boat shed standing, and it will take two. ${a.name} knows the boats. ${third.name} knows the cove. Nobody has said anything about ${b.name}.`,
+      cast: [a.id, third.id, b.id],
+      roles: { goer: a.id, third: third.id, partner: b.id, other: b.id },
+      options: [
+        {
+          id: 'both',
+          label: `Send ${a.name} and ${third.name}`,
+          world: done,
+          thread: [
+            { op: 'open', kind: 'cove', subject: a.id, days: COVE_DAYS, state: { with: third.id, partner: b.id } },
+            { op: 'open', kind: 'cove', subject: third.id, days: COVE_DAYS, state: { with: a.id, partner: b.id, mirror: true } }
+          ],
+          effects: [{ from: b.id, to: third.id, affinity: -4, respect: 0 }],
+          rations: 0,
+          stress: [[a.id, 10], [third.id, 10], [b.id, 8]],
+          memory: null,
+          outcome: `${a.name} and ${third.name} went down to the cove as the rain started.`
+        },
+        {
+          id: 'one',
+          label: `Send ${third.name} alone`,
+          world: done,
+          effects: [
+            { from: third.id, to: a.id, affinity: -10, respect: -4 },
+            { from: third.id, to: b.id, affinity: -8, respect: 0 }
+          ],
+          rations: -Math.round(c.cast.length * 0.8),
+          stress: [[third.id, 22]],
+          memory: { day: c.day, holder: third.id, about: a.id, kind: 'storm', weight: -16 },
+          outcome: `${third.name} held half the shed together alone and came back soaked and furious.`
+        },
+        {
+          id: 'none',
+          label: 'Let the storm have it',
+          world: done,
+          effects: [],
+          rations: -(2 * c.cast.length + 2),
+          stress: [],
+          memory: null,
+          outcome: 'The boat shed went into the sea, and the stores in it.'
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: a secret from the cove, in one of its two states. */
+const secretFor = (c: Ctx, state: 'unasked' | 'exposed') => c.threads.active('secret').find(t => {
+  const a = c.cast.some(v => v.id === t.subject), b = c.cast.some(v => v.id === t.state.partner);
+  if (!a || !b) return false;
+  return state === 'unasked' ? !t.state.asked : !!t.state.exposed;
+});
+
+const confession: Generator = {
+  kind: 'confession',
+  weight: c => (secretFor(c, 'unasked') ? 45 : 0),
+  build(c) {
+    const t = secretFor(c, 'unasked')!;
+    const a = c.by(t.subject), b = c.by(t.state.partner as VillagerId), third = c.by(t.state.with as VillagerId);
+    return {
+      kind: 'confession',
+      kicker: `The camp · after the cove`,
+      title: `${b.name} asks what happened at the cove`,
+      prompt: `${a.name} and ${third.name} have barely looked at each other since they came back, which is its own kind of looking. ${b.name} has asked once, quietly, and is waiting.`,
+      cast: [a.id, b.id, third.id],
+      roles: { goer: a.id, partner: b.id, third: third.id, other: third.id },
+      options: [
+        {
+          id: 'tell',
+          label: `${a.name} tells the truth`,
+          thread: [{ op: 'close', kind: 'secret', subject: a.id }],
+          effects: [
+            { from: b.id, to: a.id, affinity: -30, respect: -8 },
+            { from: b.id, to: third.id, affinity: -36, respect: -10 },
+            { from: a.id, to: b.id, affinity: -6, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[b.id, 26], [a.id, 14]],
+          memory: { day: c.day, holder: b.id, about: third.id, kind: 'thecove', weight: -34 },
+          alsoMemory: { day: c.day, holder: b.id, about: a.id, kind: 'thecove', weight: -22 },
+          outcome: `${a.name} told ${b.name} everything. It was not much, and it was enough.`
+        },
+        {
+          id: 'deny',
+          label: `${a.name} says nothing happened`,
+          thread: [
+            { op: 'set', kind: 'secret', subject: a.id, key: 'asked', value: true },
+            { op: 'set', kind: 'secret', subject: a.id, key: 'denied', value: true }
+          ],
+          effects: [{ from: a.id, to: b.id, affinity: -4, respect: 0 }],
+          rations: 0,
+          stress: [[a.id, 18], [third.id, 10]],
+          memory: null,
+          outcome: `"Nothing happened," ${a.name} said. ${third.name} heard it from across the fire.`
+        }
+      ]
+    };
+  }
+};
+
+const foundout: Generator = {
+  kind: 'foundout',
+  weight: c => (secretFor(c, 'exposed') ? 50 : 0),
+  build(c) {
+    const t = secretFor(c, 'exposed')!;
+    const a = c.by(t.subject), b = c.by(t.state.partner as VillagerId), third = c.by(t.state.with as VillagerId);
+    const close: ThreadOp[] = [{ op: 'close', kind: 'secret', subject: a.id }];
+    return {
+      kind: 'foundout',
+      kicker: 'The camp · it comes out',
+      title: `${b.name} knows about the cove`,
+      prompt: `It came out the way these things do, in a joke somebody did not realise was a joke. ${b.name} knows, and knows ${a.name} looked straight at them and lied.`,
+      cast: [a.id, b.id, third.id],
+      roles: { goer: a.id, partner: b.id, third: third.id, other: third.id },
+      options: [
+        {
+          id: 'public',
+          label: `${b.name} has it out in front of everyone`,
+          thread: close,
+          humiliates: { subject: a.id, severity: 0.65 },
+          effects: [
+            { from: b.id, to: a.id, affinity: -46, respect: -20 },
+            { from: b.id, to: third.id, affinity: -44, respect: -12 },
+            { from: third.id, to: b.id, affinity: -12, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[a.id, 30], [b.id, 24], [third.id, 20]],
+          memory: { day: c.day, holder: b.id, about: a.id, kind: 'lied', weight: -50 },
+          alsoMemory: { day: c.day, holder: b.id, about: third.id, kind: 'thecove', weight: -36 },
+          outcome: `${b.name} said it all, loudly, and the whole camp heard what ${a.name} did.`
+        },
+        {
+          id: 'private',
+          label: `${b.name} says nothing, to anyone`,
+          thread: close,
+          effects: [
+            { from: b.id, to: a.id, affinity: -60, respect: -16 },
+            { from: b.id, to: third.id, affinity: -30, respect: -6 },
+            { from: a.id, to: b.id, affinity: -10, respect: 0 }
+          ],
+          rations: 0,
+          stress: [[b.id, 40], [a.id, 16]],
+          memory: { day: c.day, holder: b.id, about: a.id, kind: 'lied', weight: -58 },
+          outcome: `${b.name} did not raise it. ${b.name} has not looked at ${a.name} since.`
+        }
+      ]
+    };
+  }
+};
+
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
   vanishing, missing, seclusion, newcomer, returning, knife, reckoning,
-  procreate, orphan
+  procreate, orphan, favour, ultimatum, storm, confession, foundout
 ];
 
 export interface ForecastEntry {

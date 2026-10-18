@@ -117,6 +117,7 @@ function render({ summary, cast, memories, seed, away = [], carried }: ReportInp
     });
   }
 
+  for (const beat of summary.beats ?? []) out.push({ from: null, text: beat, kind: 'system' });
   out.push({ from: null, text: `${summary.rations} rations in the stockpile`, kind: 'system' });
   if (summary.sick) out.push({ from: null, text: `${summary.sick} is sick`, kind: 'system' });
   // The defining feud first and loudest, because that is the one the island

@@ -26,10 +26,15 @@ export const hueFor = (cast: Villager[], name: string): number => {
   return ((i < 0 ? cast.length : i) * GOLDEN_ANGLE + 28) % 360;
 };
 
+/** What else the evening offers. The two ad offers (D58) are absent
+ *  unless an ad can actually be shown. */
+export interface Extras { onClip?: () => void; onPeek?: () => void; onRewind?: () => void }
+
 export function evening(
   into: HTMLElement, s: DaySummary, chat: Message[], cast: Villager[],
-  onNext: () => void, onClip?: () => void
+  onNext: () => void, extra: Extras = {}
 ): void {
+  const { onClip, onPeek, onRewind } = extra;
   const p = s.production;
 
   mount(into,
@@ -59,6 +64,10 @@ export function evening(
 
     s.matured.length ? el('div', { class: 'warn bonded' },
       `${s.matured.join(' and ')} ${s.matured.length > 1 ? 'are' : 'is'} grown now.`) : null,
+
+    onPeek || onRewind ? el('div', { class: 'extras' },
+      onPeek ? el('button', { class: 'peek', click: onPeek }, 'Read the Burn Book') : null,
+      onRewind ? el('button', { class: 'rewind', click: onRewind }, 'Redo today') : null) : null,
 
     el('div', { class: 'actions' },
       el('button', { class: 'go', click: onNext },

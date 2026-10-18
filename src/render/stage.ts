@@ -137,6 +137,10 @@ export class Stage {
   }
   stop(): void { cancelAnimationFrame(this.raf); }
 
+  /** Swap in a rebuilt island (a redone day). Everyone keeps where they
+   *  are standing and walks to wherever the new state puts them. */
+  setDirector(d: Director): void { this.d = d; }
+
   /** The canvas, for a recorder to read. */
   get canvas(): HTMLCanvasElement { return this.cv; }
 

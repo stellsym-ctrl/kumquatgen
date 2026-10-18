@@ -183,3 +183,20 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .clip .actions { width:min(100%, 420px); }
 .recap-head .rank { color:#FF8A42; font-weight:700; font-size:15px; margin-top:6px; min-height:0 }
 .recap-head .rank:empty { display:none }
+
+/* The Burn Book (D58). */
+.burnbook { position:fixed; inset:0; z-index:20; background:rgba(5,8,6,.86); display:flex; align-items:flex-end; justify-content:center }
+.bb-sheet { width:min(100%, 520px); max-height:86vh; overflow:auto; background:var(--raised, #1A221D); border-radius:20px 20px 0 0;
+  padding:22px 18px calc(18px + env(safe-area-inset-bottom)) }
+.bb-title { font-size:22px; font-weight:800; margin-bottom:6px }
+.bb-kicker { margin:16px 0 6px; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#8A9A8E }
+.bb-row { position:relative; padding:9px 0 12px; border-bottom:1px solid rgba(228,235,227,.08) }
+.bb-who { font-weight:700 }
+.bb-what { color:#A8B8AC; font-size:14px }
+.bb-bar { position:absolute; left:0; bottom:4px; height:3px; width:var(--w); border-radius:2px; background:#F0968C }
+.bb-row.debt .bb-bar { background:#5FBF8A }
+.bb-empty { color:#A8B8AC; padding:8px 0 }
+.extras { display:flex; gap:10px; margin:4px 0 0 }
+.extras button { flex:1; padding:12px 10px; border-radius:14px; border:1px solid rgba(228,235,227,.14); background:transparent; color:inherit; font:inherit; font-size:14px }
+.extras button::before { content:'▶ '; color:#FF8A42 }
+.devad { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:#000; color:#fff; font-weight:700 }

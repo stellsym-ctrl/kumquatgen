@@ -88,3 +88,17 @@ test('a body too big, or not JSON, is refused cleanly', async () => {
   assert.equal((await handle(new Request('https://x/api/run', { method: 'POST', body: '{' }), store, NOW, 'i')).status, 400);
   assert.equal((await handle(new Request('https://x/nothing'), store, NOW, 'i')).status, 404);
 });
+
+test('a redone day starts from exactly the morning it left (D58)', async () => {
+  const { replayDays } = await import('../src/sim/replay.ts');
+  const { d } = dailyIsland(seedOf(DAY)), log = new Recorder();
+  let snap = null;
+  for (let day = 1; day <= 6; day++) {
+    if (day === 6) snap = JSON.stringify({ s: d.state, b: d.burnBook, a: d.assignment });
+    d.autoAssign('smart'); log.morning(d.assignment);
+    while (!d.dayComplete) { const c = d.nextCard(), o = skilled(c, d.state.rations, d.state.day); d.choose(c, o.id); log.chose(o.id); }
+    if (d.endDay().final) return;
+  }
+  const back = replayDays(seedOf(DAY), log.log.days.slice(0, 5)).d;
+  assert.equal(JSON.stringify({ s: back.state, b: back.burnBook, a: back.assignment }), snap);
+});

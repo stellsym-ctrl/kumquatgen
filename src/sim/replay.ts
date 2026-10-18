@@ -48,6 +48,19 @@ export class Recorder {
   chose(optionId: string): void { this.log.days[this.log.days.length - 1]?.c.push(optionId); }
 }
 
+/** The island at the START of day `days.length + 1`: every logged day
+ *  played through. For redoing a day on the client, where the log came
+ *  from this same session and is trusted. */
+export function replayDays(seed: number, days: readonly DayLog[]): { d: Director; cast: Villager[]; rel: Relations } {
+  const island = dailyIsland(seed), d = island.d;
+  for (const day of days) {
+    d.assignment = { ...day.a } as Assignment;
+    for (const choice of day.c) d.choose(d.nextCard(), choice);
+    d.endDay();
+  }
+  return island;
+}
+
 export type Replayed =
   | { ok: true; score: number; label: string; days: number; ended: string; sent: string[] }
   | { ok: false; reason: string };

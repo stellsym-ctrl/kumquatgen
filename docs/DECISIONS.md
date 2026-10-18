@@ -1488,5 +1488,39 @@ publish that verdict to everybody.
 A segment's lengths and widths scale by the build, so every pose, the
 ground contact and the shadow adjust without new keys. Presentation only.
 
+## D58 — Two rewarded ads: the whole Burn Book, and one redo of the trek
+CLAUDE.md #5 allows ads to sell information and retries, never the drama.
+Both offers sit on the evening screen, under the chat, and only appear if
+an ad can actually be shown (`src/net/ads.ts`).
+
+- **Read the Burn Book.** The evening report quotes one entry a night for
+  free. The ad opens all of it: every live grievance worst first, then
+  what is owed, each with who holds it, about whom, what it is about and
+  when, and a bar for its weight. One humiliation held against five
+  witnesses is one row ("everyone who saw"), not five. Nothing on it
+  changes anything.
+- **Redo today.** Offered only on an evening the medicine trek went wrong
+  (kept everyone working, or sent a party too small), and once per island.
+  It puts the island back to that morning: the client rebuilds it from the
+  run log without the day (`replayDays`) — exact, because the simulation
+  is deterministic — and drops the day from the log, so the server replays
+  the version that was actually played. A test checks the rebuilt morning
+  is byte-identical to the one that was left.
+
+The redo can lift a leaderboard score, so watching an ad is worth a little
+on the board. It is bounded to one day, once, on the one crisis that kills
+people, and the alternative — a retry that the board cannot see — would
+make the board false, which is worse.
+
+Ads come from Google's H5 Games Ad Placement API (`adBreak`, type
+`reward`). `VITE_ADS` unset hides both offers and loads nothing; `dev`
+shows a two-second stand-in; a `ca-pub-…` id loads the SDK on the first
+evening that offers one, never at startup. A browser with no fill, a cap
+or a blocker just gets nothing, and the evening carries on.
+
+Checked end to end in a browser: a full island played with a peek and a
+redo on night 9, posted, and replayed by the server to the score the recap
+showed.
+
 ## Open
 - None. D53 closed the last two.

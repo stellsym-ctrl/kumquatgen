@@ -276,4 +276,7 @@ pass. Most real bugs here are visual and will not show up in a test.
   eating, and survival fell six points before anybody looked at food (D51).
 - **A population gate counts who LEAVES.** "Six or more" means nothing to a
   card that removes two. Gate on what is left after the card plays.
-
+- **Every input to the simulation is a logged decision.** The leaderboard
+  replays each run on the server (D56), so an action that changes sim state
+  and does not go through the `Recorder` makes every run that uses it fail
+  replay. The redo (D58) works by editing the log, not the Director.

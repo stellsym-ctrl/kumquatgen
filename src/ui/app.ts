@@ -14,7 +14,9 @@ import { dailySeed, seedLabel } from '../core/rng.ts';
 import { CARDS_PER_DAY } from '../sim/director.ts';
 import type { DaySummary } from '../sim/director.ts';
 import { Reporter } from '../sim/report.ts';
-import { dailyIsland, Recorder } from '../sim/replay.ts';
+import { dailyIsland, replayDays, Recorder } from '../sim/replay.ts';
+import { adsAvailable, showRewarded, warmAds } from '../net/ads.ts';
+import { openBurnBook } from './burnbook.ts';
 import { postRun } from '../net/api.ts';
 import type { Card } from '../sim/cards.ts';
 import { morning } from './morning.ts';
@@ -28,7 +30,7 @@ import { planClip, showClip } from './clip.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
-  const { d, cast, rel } = dailyIsland(seed);
+  let { d, cast, rel } = dailyIsland(seed);
   // Every decision, so the server can replay the island and trust the score.
   const log = new Recorder();
   const reporter = new Reporter(seed);
@@ -40,6 +42,8 @@ export function start(root: HTMLElement): void {
   const stage = new Stage(stageHost, d);
 
   let card: Card | null = null;
+  /** The one redo an island gets (D58). */
+  let rewound = false;
   let played = 0;
 
   /** The morning screen, then the cards, then the night. */
@@ -71,9 +75,29 @@ export function start(root: HTMLElement): void {
       away: d.away, carried: d.carried
     });
     const clip = planClip(summary, chat, cast, seedLabel());
+    // The redo is for the medicine trek going wrong, and only that: a
+    // retry, never a way to buy back the drama (CLAUDE.md #5).
+    const trekWentWrong = summary.events.some(e => e.kind === 'sickness' && e.threadKey !== 'sickness.send.ok');
+    const ads = adsAvailable();
+    if (ads) void warmAds();
+    const dd = d;
     evening(into, summary, chat, cast,
-      () => summary.final ? over(summary) : toMorning(),
-      clip ? () => showClip(d, clip) : undefined);
+      () => summary.final ? over(summary) : toMorning(), {
+        ...(clip ? { onClip: () => showClip(dd, clip) } : {}),
+        ...(ads ? { onPeek: () => void showRewarded('burnbook').then(ok => ok && openBurnBook(dd.burnBook, dd.everyone, summary.day)) } : {}),
+        ...(ads && trekWentWrong && !rewound ? { onRewind: () => void showRewarded('rewind').then(ok => ok && redo()) } : {})
+      });
+  };
+
+  /** Back to this morning: the island rebuilt from the log without today,
+   *  which the deterministic simulation makes exact. The log loses the day
+   *  too, so the server replays the version that was actually played. */
+  const redo = () => {
+    rewound = true;
+    log.log.days.pop();
+    ({ d, cast, rel } = replayDays(seed, log.log.days));
+    stage.setDirector(d);
+    toMorning();
   };
 
   /** The run is over, by lasting or by falling apart: the recap. */

@@ -17,6 +17,7 @@ test('every chat thread uses known roles', () => {
 
 const ROLES_BY_KIND = {
   labour:    ['slacker', 'worker', 'other'],
+  payback:   ['slacker', 'worker', 'other'],
   vanity:    ['diva', 'other'],
   cleanse:   ['diva', 'quiet', 'other'],
   mediation: ['a', 'b', 'mediator', 'other'],

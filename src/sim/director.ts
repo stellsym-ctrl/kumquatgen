@@ -4,7 +4,7 @@ import type { Memory } from './memory.ts';
 import { Relations, HOSTILE, BONDED } from './relations.ts';
 import { ageMemories, remember, refresh, ledgerSize } from './memory.ts';
 import { decayRate } from './traits.ts';
-import { GENERATORS, type Card, type Ctx, type Option, type CardKind } from './cards.ts';
+import { GENERATORS, type Card, type Ctx, type Option, type CardKind, type FollowUp } from './cards.ts';
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { Threads, type Thread } from './threads.ts';
@@ -30,6 +30,13 @@ import { islandMean, RECENTRE, RECENTRE_DEADBAND, ranked, humiliate, acclaim, sh
  * ------------------------------------------------------------------ */
 
 export const CARDS_PER_DAY = 3;
+/** Card repetition across days (D62), measured with tools/repeats.ts. */
+export const REPEAT_YESTERDAY = 0.12;
+export const REPEAT_TWO_DAYS = 0.7;
+/** A generator weight this high means the card is due, not optional. */
+export const DUE = 30;
+/** Days a scheduled follow-up waits past its due day before it lapses. */
+export const FOLLOW_UP_LAPSE = 3;
 /** How long an island runs (D33). The recap comes at the end of this day,
  *  or sooner if the island ends itself. */
 export const ISLAND_DAYS = 20;
@@ -169,6 +176,12 @@ export class Director {
   };
   private memories: Memory[] = [];
   private recent: CardKind[] = [];
+  /** The day each kind last played, and who it was about (D62). Yesterday's
+   *  kind is damped hard today, and a kind's next card prefers other people. */
+  private lastDay = new Map<CardKind, number>();
+  private lastCastOf = new Map<CardKind, VillagerId[]>();
+  /** Cards earlier choices have scheduled (D62). */
+  private followUps: FollowUp[] = [];
   private recentCast: VillagerId[] = [];
   /** Consecutive solid days, per villager. The redemption streak. */
   private goodDays = new Map<VillagerId, number>();
@@ -357,6 +370,9 @@ export class Director {
       world: this.world,
       assignment: this.assignment,
       recentCast: this.recentCast,
+      avoid: [],
+      due: kind => this.followUps.find(f => f.kind === kind && f.due <= this.state.day
+        && Object.values(f.roles).every(id => this.present.some(v => v.id === id))),
       threads: this.threads,
       away: this.away,
       pending: () => this.pending(),
@@ -389,6 +405,14 @@ export class Director {
         if (gen.kind === 'sickness' && gen.kind !== this.recent[0]) w = gen.weight(c);
         // ...and not even a crisis gets to be today's headline twice.
         if (excludeToday && today.includes(gen.kind)) w = 0;
+        // Across days (D62): yesterday's kinds step back so the player does
+        // not read the same question on consecutive evenings. A card that is
+        // DUE (weight 30+: a crisis, or the next beat of a running arc) is
+        // exempt — a thread must be able to continue the day after.
+        const ago = c.day - (this.lastDay.get(gen.kind) ?? -99);
+        if (gen.weight(c) < DUE && gen.kind !== 'sickness') w *= ago === 1 ? REPEAT_YESTERDAY : ago === 2 ? REPEAT_TWO_DAYS : 1;
+        if (gen.from !== undefined && c.day < gen.from) w = 0;
+        if (gen.until !== undefined && c.day > gen.until) w = 0;
         return { gen, w };
       })
       .filter(x => x.w > 0);
@@ -401,12 +425,22 @@ export class Director {
     let roll = this.rng() * total;
     const chosen = pool.find(x => (roll -= x.w) <= 0) ?? pool[0]!;
     this.recent = [chosen.gen.kind, ...this.recent].slice(0, 2);
-    return chosen.gen.build(c);
+    c.avoid = this.lastCastOf.get(chosen.gen.kind) ?? [];
+    const card = chosen.gen.build(c);
+    // A follow-up is spent the moment it is dealt.
+    const spent = c.due(card.kind);
+    if (spent) this.followUps.splice(this.followUps.indexOf(spent), 1);
+    this.lastDay.set(card.kind, c.day);
+    this.lastCastOf.set(card.kind, card.cast.slice(0, 2));
+    return card;
   }
 
   choose(card: Card, optionId: string): DayEvent {
     const opt = card.options.find(o => o.id === optionId) ?? card.options[0]!;
     this.apply(opt);
+    if (opt.followUp) this.followUps.push({ kind: opt.followUp.kind, roles: opt.followUp.roles,
+      ...(opt.followUp.slots ? { slots: opt.followUp.slots } : {}),
+      due: this.state.day + opt.followUp.inDays, from: { kind: card.kind, option: opt.id, day: this.state.day } });
     if (opt.kills) this.killer = card.roles.holder ?? null;
     if (opt.exiles && this.exiled.includes(opt.exiles) && card.kind === 'ultimatum' && card.roles.holder)
       this.demandedBy.set(opt.exiles, card.roles.holder);
@@ -495,6 +529,7 @@ export class Director {
     if (o.born) this.beget(o.born[0], o.born[1]);
     if (o.adopts) this.adoptChild(o.adopts.child, o.adopts.by);
     if (o.flips) this.flip(o.flips);
+
     if (o.exiles && this.canExile(o.exiles).ok) this.exile(o.exiles, 'Kumquat');
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
@@ -647,6 +682,8 @@ export class Director {
     // the island could first see it.
     this.bonds.tick(s.day, this.cast, this.rel);
     this.world.tick(s.day);
+    // A follow-up nobody could deal (someone away, or the day full) lapses.
+    this.followUps = this.followUps.filter(f => s.day <= f.due + FOLLOW_UP_LAPSE);
     this.memories = ageMemories(this.memories);
     this.drift();
     this.standingDrift();

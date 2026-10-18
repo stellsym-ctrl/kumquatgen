@@ -67,6 +67,8 @@ export function skilled(card: Card, rations = 90, day = 1): Option {
   // up, keep the island whole if it can be kept whole.
   if (card.kind === 'ultimatum')
     return card.options.find(o => o.id === 'stall') ?? card.options.find(o => o.id === 'bluff') ?? card.options[0]!;
+  // Return the favour while the stores can carry the slower worker (D62).
+  if (card.kind === 'payback') return card.options.find(o => o.id === (rations >= 45 ? 'repay' : 'dodge'))!;
   // Tell the truth. The lie is a bet a good player does not take.
   if (card.kind === 'confession') return card.options.find(o => o.id === 'tell')!;
   // Get between them, always. Watching is what a careless island does.

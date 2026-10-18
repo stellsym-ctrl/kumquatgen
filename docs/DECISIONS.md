@@ -1590,5 +1590,45 @@ overall reputation".
 The card's plain list of names is gone when the monitor is shown, since
 the faces say it.
 
+## D62 — What storylines need from the engine: cooldowns, stages, follow-ups, history
+Review: "they should not get the same options back to back", "specific
+narratives should continue over days", "the ultimatums all say the same
+thing". Measured first with a new harness, `tools/repeats.ts`.
+
+**Before** (400 runs, skilled): 70% of days repeated a card kind from the
+day before, and 31% of cards cast the same two people as the last card of
+their kind.
+
+- **Cooldown across days.** A kind played yesterday is weighted ×0.12
+  today, two days ago ×0.7. A card that is due (weight 30+: a crisis or the
+  next beat of a running arc) is exempt, so a thread still continues the
+  next day. Now 23% of days repeat a kind from yesterday, not counting the
+  sickness crisis, which recurs by design.
+- **Other people next time.** Casting damps whoever the last card of the
+  same kind was about (×0.1). Same-two recasts fell from 31% to 19%; the
+  rest are cards that name their pair directly (a grudge, a pinned
+  mediation), which is continuity rather than repetition.
+- **Story stages.** A generator may set `from` and `until` (days). Nothing
+  uses them yet; they are for the new storylines' early setups and late
+  reckonings.
+- **Follow-ups.** An option may schedule a later card with the same people
+  (`followUp: { kind, inDays, roles }`). The generator reads it with
+  `c.due(kind)`; it lapses three days after it is due. The first one is
+  **Your turn** (payback): two days after a quick-tempered worker covered a
+  shift, they call it in. *Return the favour* costs 4 rations and leaves the
+  one who repays a little resentful; *other plans* turns the debt into the
+  worker's grudge. Paired over 400 seeds, repay wins 52% and dodge 38%, and
+  repay costs survival (64% vs 66%): a real trade-off. The stand-in repays
+  while rations are 45 or more.
+- **History in prompts.** `pairHistory` tells the Burn Book story between
+  two people in order ("It started with the cabana, 9 days ago. Since then:
+  the kumquats."). The ultimatum and the hostile mediation use it.
+
+**Balance** (800 fresh islands, daily cast, BASE 70000): skilled
+camaraderie 35 → 39 and survival 70% → 69%; careless 18 → 19 and 28% →
+27%. Skilled hostile pairs 4.2 with or without the payback card (an early
+version that settled the debt outright cut them to 3.5 and starved the
+favour arc from 33% to 24% of runs, so it does not).
+
 ## Open
 - None. D53 closed the last two.

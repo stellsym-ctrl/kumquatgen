@@ -80,7 +80,7 @@ test('card weights never draw from the random stream', async () => {
       slot: { name: 'Sol', traits: ['kind', 'patient'], look: cast[0].look, home: 'fields' } }),
     settled: () => [],
     orphans: () => [],
-    rations: 100, sickId: cast[0].id, world: new World(), recentCast: [],
+    rations: 100, sickId: cast[0].id, world: new World(), recentCast: [], avoid: [], due: () => undefined,
     by: id => cast.find(v => v.id === id)
   };
   for (const g of GENERATORS) g.weight(ctx);

@@ -4767,5 +4767,157 @@
     "somehow that is worse"
    ]
   ]
+ ],
+ "payback.repay": [
+  [
+   [
+    "worker",
+    "i am not getting up"
+   ],
+   [
+    "slacker",
+    "you do not have to. i have the baskets"
+   ],
+   [
+    "other",
+    "who are you and what have you done with {SLACKER}"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "both fields. done. we are even"
+   ],
+   [
+    "worker",
+    "we are more than even"
+   ],
+   [
+    "slacker",
+    "this was a one-time offer"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{SLACKER} is working??"
+   ],
+   [
+    "slacker",
+    "i owed it"
+   ],
+   [
+    "worker",
+    "they did. and they paid it. noted"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "woke up at noon. best day on this island"
+   ],
+   [
+    "slacker",
+    "my back is in pieces"
+   ],
+   [
+    "worker",
+    "now you know"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "fine. your turn to lie in the shade"
+   ],
+   [
+    "worker",
+    "that is all i wanted"
+   ],
+   [
+    "other",
+    "this is the nicest thing that has happened all week"
+   ]
+  ]
+ ],
+ "payback.dodge": [
+  [
+   [
+    "worker",
+    "so that is how it works"
+   ],
+   [
+    "slacker",
+    "i genuinely had plans"
+   ],
+   [
+    "worker",
+    "on an island"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{WORKER} did both fields again?"
+   ],
+   [
+    "worker",
+    "again."
+   ],
+   [
+    "slacker",
+    "i said i would make it up to them later"
+   ],
+   [
+    "worker",
+    "later is doing a lot of work in that sentence"
+   ]
+  ],
+  [
+   [
+    "slacker",
+    "sorry about today"
+   ],
+   [
+    "worker",
+    "no you are not"
+   ],
+   [
+    "slacker",
+    "a bit sorry"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "i am keeping count now. out loud"
+   ],
+   [
+    "other",
+    "oh no"
+   ],
+   [
+    "slacker",
+    "it was one day"
+   ],
+   [
+    "worker",
+    "it was two"
+   ]
+  ],
+  [
+   [
+    "other",
+    "why is {WORKER} glaring at the basket"
+   ],
+   [
+    "worker",
+    "the basket knows what it did"
+   ],
+   [
+    "slacker",
+    "pretty sure this is about me"
+   ]
+  ]
  ]
 }

@@ -21,7 +21,20 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout' | 'payback';
+
+/** A card scheduled by an earlier choice (D62): the storyline continues
+ *  on a later day with the same people. Generators that answer one read
+ *  it with `c.due(kind)` and build from its roles instead of casting. */
+export interface FollowUp {
+  kind: CardKind;
+  /** The first day it may be dealt. It lapses three days after. */
+  due: number;
+  roles: Record<string, VillagerId>;
+  slots?: Record<string, string>;
+  /** Where it came from, for the prompt: "two days ago, when…". */
+  from: { kind: CardKind; option: string; day: number };
+}
 
 export interface Effect {
   from: VillagerId;      // who changes their mind
@@ -91,6 +104,8 @@ export interface Option {
   slots?: Record<string, string>;
   /** One line for the day log and the evening report. */
   outcome: string;
+  /** A later card this choice sets up (D62). */
+  followUp?: { kind: CardKind; inDays: number; roles: Record<string, VillagerId>; slots?: Record<string, string> } | null;
 }
 
 export interface Card {
@@ -137,6 +152,12 @@ export interface Ctx {
   /** Villagers featured in the last few cards — damped so the same two
    *  people are not the subject of every situation on the island. */
   recentCast: VillagerId[];
+  /** Who the last card of THIS kind was about. Casting prefers someone
+   *  else, so the same two people do not get the same question (D62). */
+  avoid: VillagerId[];
+  /** A follow-up of this kind that is due today and whose people are all
+   *  in camp, if there is one. Pure: safe inside weight(). */
+  due(kind: CardKind): FollowUp | undefined;
   /** Unfinished stories: who has gone missing, hidden a knife, walked out. */
   threads: Threads;
   /** The stranger about to arrive, if one is. Pure and seed-derived. */
@@ -153,6 +174,10 @@ export interface Ctx {
 
 export interface Generator {
   kind: CardKind;
+  /** First and last day this card may be dealt (D62). Story stages: an
+   *  early-game setup sets `until`, a late-game reckoning sets `from`. */
+  from?: number;
+  until?: number;
   /** 0 means not applicable today. Higher competes harder. */
   weight(c: Ctx): number;
   build(c: Ctx): Card;
@@ -197,6 +222,8 @@ const RECENCY_DAMP = 0.6;   // mild fatigue; 0.3 made the engine flee whoever it
 const FIT_WEIGHT = 2.0;     // trait fit is a nudge for counterparts
 const HISTORY_WEIGHT = 4.5; // history is the stronger pull
 const PROXIMITY_WEIGHT = 1.6; // sharing a sector today
+/** Somebody this kind of card was last about (D62). */
+const AVOID_DAMP = 0.1;
 
 /** Weighted pick over the cast. The best-fitting villager is the most likely
  *  one, not the certain one — argmax selectors make a systemic game feel tiny.
@@ -210,7 +237,7 @@ function roulette(c: Ctx, score: (v: Villager) => number, not: VillagerId[] = []
     .filter(v => !not.includes(v.id))
     .map(v => {
       const seen = c.recentCast.filter(id => id === v.id).length;
-      return { v, w: Math.exp(SHARPNESS * score(v)) * Math.pow(RECENCY_DAMP, seen) };
+      return { v, w: Math.exp(SHARPNESS * score(v)) * Math.pow(RECENCY_DAMP, seen) * (c.avoid.includes(v.id) ? AVOID_DAMP : 1) };
     });
   const total = pool.reduce((n, x) => n + x.w, 0);
   if (!(total > 0)) return pool[0]?.v ?? c.cast[0]!;
@@ -274,7 +301,7 @@ function counterpart(
   if (!pool.length) return c.cast.find(v => v.id !== anchor.id) ?? anchor;
   const weights = pool.map(v => {
     const together = c.assignment[v.id] === c.assignment[anchor.id] ? 1 : 0;
-    return Math.exp(
+    return (c.avoid.includes(v.id) ? AVOID_DAMP : 1) * Math.exp(
       FIT_WEIGHT * score(v) +
       HISTORY_WEIGHT * entanglement(c, anchor, v) +
       PROXIMITY_WEIGHT * together);
@@ -364,6 +391,7 @@ export const MEMORY_PHRASE: Record<string, string> = {
   ultimatum: 'the ultimatum',
   turnedon: 'what got said at dinner',
   stoodby: 'being stood up for',
+  repaid: 'the favour returned',
   storm: 'the night of the storm',
   thecove: 'the cove',
   lied: 'the lie about the cove'
@@ -380,6 +408,82 @@ const standingOf = (c: Ctx, id: VillagerId): number => {
 };
 
 /* --------------------------- generators --------------------------- */
+
+/** The favour comes due (D62): a follow-up to "Cover my shift". Two days
+ *  after somebody worked a double so somebody else could rest, it is the
+ *  other way round. The first card in the game that is a consequence of a
+ *  specific earlier choice rather than a reading of the general state,
+ *  and the pattern every payback storyline follows. */
+/** The story between two people, from the Burn Book, in the order it
+ *  happened (D62): "It started with the cabana, 9 days ago. Since then: the
+ *  kumquats, and what got said at dinner." Lets a prompt be about THIS
+ *  pair instead of any pair. Text only, no rng; empty when they have no
+ *  history worth telling. */
+export function pairHistory(c: Ctx, a: Villager, b: Villager, said?: string): string {
+  const shared = c.memories
+    .filter(m => ((m.holder === a.id && m.about === b.id) || (m.holder === b.id && m.about === a.id)) && Math.abs(m.weight) > 6)
+    .sort((x, y) => (x.since ?? x.day) - (y.since ?? y.day));
+  const phrases: string[] = [];
+  for (const m of shared) { const p = MEMORY_PHRASE[m.kind] ?? 'something'; if (!phrases.includes(p)) phrases.push(p); }
+  if (!phrases.length) return '';
+  const first = shared[0]!, rest = phrases.slice(1).filter(p => p !== said).slice(0, 2);
+  return `It started with ${phrases[0]}, ${ago(first.since ?? first.day, c.day)}.`
+    + (rest.length ? ` Since then: ${rest.join(', and ')}.` : '');
+}
+
+/** How quick-tempered a worker must be to call a covered shift in. */
+export const PAYBACK_TEMPER = 0;
+const payback: Generator = {
+  kind: 'payback',
+  weight: c => (c.due('payback') ? 14 : 0),
+  build(c) {
+    const f = c.due('payback')!;
+    const owes = c.by(f.roles.slacker!), owed = c.by(f.roles.worker!);
+    return {
+      kind: 'payback',
+      kicker: `Favour · from ${ago(f.from.day, c.day)}`,
+      title: 'Your turn',
+      prompt: `${ago(f.from.day, c.day).replace(/^./, x => x.toUpperCase())}, ${owed.name} worked a double so ${owes.name} could rest. Today ${owed.name} is the one who cannot lift a basket, and is looking straight at ${owes.name}.`,
+      cast: [owes.id, owed.id],
+      roles: { slacker: owes.id, worker: owed.id },
+      options: [
+        {
+          id: 'repay',
+          label: `${owes.name} returns the favour`,
+          effects: [
+            { from: owed.id, to: owes.id, affinity: 6, respect: 10 },
+            // Paying a debt is not the same as being glad to.
+            { from: owes.id, to: owed.id, affinity: -8, respect: 2 }
+          ],
+          // The one who rested is the worse worker, and it shows in the baskets.
+          rations: -4,
+          offWork: [owed.id],
+          stress: [[owes.id, 22], [owed.id, -28]],
+          acclaims: { subject: owes.id, severity: 0.3 },
+          // Not a flip to 'paid': a returned shift squares today, not the
+          // whole account. The original debt can still be called in later,
+          // which is what keeps the favour arc alive (measured: settling it
+          // here cut the arc from 35% of skilled runs to 24%).
+          memory: { day: c.day, holder: owed.id, about: owes.id, kind: 'repaid', weight: 12 },
+          alsoMemory: { day: c.day, holder: owes.id, about: owed.id, kind: 'shift', weight: -8 },
+          outcome: `${owes.name} took both shifts. ${owed.name} slept until noon.`
+        },
+        {
+          id: 'dodge',
+          label: `${owes.name} has other plans`,
+          effects: [
+            { from: owed.id, to: owes.id, affinity: -20, respect: -14 }
+          ],
+          rations: 0,
+          stress: [[owed.id, 16]],
+          flips: { holder: owes.id, about: owed.id, kind: 'covered', to: 'grievance' },
+          memory: null,
+          outcome: `${owes.name} had other plans. ${owed.name} worked anyway, and has started keeping count.`
+        }
+      ]
+    };
+  }
+};
 
 const labour: Generator = {
   kind: 'labour',
@@ -408,6 +512,11 @@ const labour: Generator = {
           stress: [[slacker.id, -30], [worker.id, 26]],
           memory: { day: c.day, holder: worker.id, about: slacker.id, kind: 'shift', weight: -15 },
           alsoMemory: { day: c.day, holder: slacker.id, about: worker.id, kind: 'covered', weight: 14 },
+          // The favour will be called in (D62) — by somebody who would. A
+          // patient worker lets it ride, and the debt waits for the bigger
+          // reckoning of the favour arc instead.
+          followUp: worker.axes.volatility >= PAYBACK_TEMPER
+            ? { kind: 'payback', inDays: 2, roles: { slacker: slacker.id, worker: worker.id } } : null,
           outcome: `${worker.name} worked both shifts.`
         },
         {
@@ -561,7 +670,7 @@ const mediation: Generator = {
       title: 'Send a mediator',
       prompt: (pinned
         ? `There is an ultimatum hanging over ${a.name} and ${b.name}, and talking it through is the only way out that does not end with somebody leaving. `
-        : score <= HOSTILE ? `${a.name} and ${b.name} cannot stand each other and will not share a sector. `
+        : score <= HOSTILE ? `${a.name} and ${b.name} cannot stand each other and will not share a sector. ${pairHistory(c, a, b)} `.replace('  ', ' ')
         : score < -15 ? `${a.name} and ${b.name} are at odds and have stopped speaking. `
         : `${a.name} and ${b.name} have started avoiding each other. `)
         + `${mediator.name} could spend a full day on it instead of working, with about a ${odds}% chance of getting through to them.`,
@@ -1950,6 +2059,7 @@ const ultimatum: Generator = {
       prompt: (due
         ? `Three days, and ${holder.name} is still standing by the fire with a bag packed. `
         : `${holder.name} has not let go of ${sinceWitness ? MEMORY_PHRASE[sinceWitness.kind] ?? 'it' : 'it'} and said it in front of everyone tonight: ${target.name} goes, or ${holder.name} does. `)
+        + `${pairHistory(c, holder, target, sinceWitness ? MEMORY_PHRASE[sinceWitness.kind] : undefined)} `.replace(/^ $/, '')
         + `${witness.name}, who would follow ${target.name} anywhere, has not said a word.`,
       cast: [holder.id, target.id, witness.id],
       roles: { holder: holder.id, target: target.id, witness: witness.id, other: witness.id },
@@ -2153,7 +2263,7 @@ const foundout: Generator = {
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
   vanishing, missing, seclusion, newcomer, returning, knife, reckoning,
-  procreate, orphan, favour, ultimatum, storm, confession, foundout
+  procreate, orphan, favour, ultimatum, storm, confession, foundout, payback
 ];
 
 export interface ForecastEntry {

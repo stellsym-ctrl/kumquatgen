@@ -167,6 +167,8 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .award.duo .atitle, .award.knife .atitle { color:#F0968C }
 
 /* ------------------------------ stage ------------------------------ */
+.stage3d { position:relative }
+.stage-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block }
 
 /* The island above every screen. The app column scrolls under it; the
    stage stays, because it is what the screens are about. */

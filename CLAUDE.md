@@ -17,9 +17,13 @@ into and adopt from.
    other players' islands as that payload and nothing else — any pipeline
    producing a sprite sheet or a mesh per character breaks The Void.
 
-3. **No engine.** Plain TypeScript to a 2D canvas. Vite compiles and bundles;
-   that is the whole build. If something seems to need Godot or Unity, it is
-   almost certainly a hand-rolled 200 lines instead.
+3. **No engine. three.js draws, and that is all it does.** The simulation is
+   plain TypeScript and knows nothing about rendering. `src/render3d` uses
+   three.js (pinned, tree-shaken, ~130 KB gz) for the island and the bodies;
+   `src/render` stays as the 2D fallback. Vite compiles and bundles; that is
+   the whole build. If something seems to need Godot or Unity, it is almost
+   certainly a hand-rolled 200 lines instead. Nothing in `src/sim` or
+   `src/core` may import three or `src/render3d`, and `npm test` checks.
 
 4. **Payload budget is 2 MB gzipped.** `npm run size` fails the build over it.
    Rendered environment sprites are the line that grows without anyone
@@ -259,7 +263,30 @@ Two consequences to respect:
   a villager's core a component they could never be without — a costume
   rather than a personality.
 
-`npm install` is only needed for `tsc` and `vite`. Install on the machine you
+## The 3D renderer
+
+- **A body is sculpted from the payload, never loaded.** `sculpt()` turns a
+  `Figure` (look + build, both derived from what a villager already carries)
+  into one skinned mesh: a signed distance field of anatomy blended with a
+  smooth minimum, meshed with surface nets. Accessories and iris colour come
+  from a hash of the payload, so they cost nothing in The Void.
+- **Sculpting runs off the main thread and is cached by payload.** About
+  0.4 s a body; an arriving newcomer must never hitch the island. The
+  sculptor and its worker never import three.js (`bind.ts` carries the
+  skeleton as plain numbers), which keeps the worker at ~14 KB.
+- **Two levels of detail, chosen by the camera.** `stage` (~31k triangles
+  a body) for the island, `close` (~2.5x) for cutscenes and model sheets.
+  Triangles are the phone's real budget, not bytes.
+- **The renderer is deterministic too.** No `Math.random` anywhere under
+  `src/render*`: placement draws from `streamFor(seed, label)`, blinks from
+  the villager id, time from the frame the caller passes in. The trailer
+  pipeline renders the same seed to the same frames.
+- **The 2D stage is the fallback, not a museum.** No WebGL, `?r=2d`, or a
+  device that cannot hold 30 fps falls back to it. Both stages implement
+  `StageLike`, and both read the same blocking (`src/render/blocking.ts`):
+  where people stand is a decision about the story, made once.
+
+`npm install` is only needed for `tsc`, `vite` and `three`. Install on the machine you
 are running on — `node_modules` holds platform-native binaries and cannot be
 shared between a Mac and a Linux container.
 

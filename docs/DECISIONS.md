@@ -1842,5 +1842,42 @@ only: the score does not change.
 Also: emotes sit just above a head rather than floating high above it,
 unless the person's name tag is showing.
 
+## D71 — The island in 3D: sculpted bodies, same story, 2D as the fallback
+Decided (with the owner): three.js is allowed for drawing and nothing else
+(CLAUDE.md #3 amended). The simulation is untouched and cannot import it.
+
+- **Bodies are sculpted from the payload.** `src/render3d/sculpt.ts` turns
+  a `Figure` — the look plus the build the 2D renderer already derives from
+  traits — into one continuous skinned mesh: a signed distance field of
+  ~45 anatomy primitives on 17 bones, blended with a smooth minimum,
+  meshed with surface nets, relaxed, coloured by garment, weighted to the
+  skeleton. Clothes are the field pushed out at the garment, so hems are
+  real edges. The face is the front of the sculpted head, painted on a
+  canvas, so expressions are redraws. Iris colour, accessory (headband,
+  goggles, earrings, bandana, wristband) and accent colour come from a
+  hash of the look: no change to The Void.
+- **Off the main thread, cached by payload.** The worker is 14 KB because
+  the sculptor never imports three.js; `bind.ts` carries the bind pose as
+  plain matrices. Two detail levels: `stage` (~31k triangles a body, 0.4 s)
+  and `close` (~2.5x) for cutscenes and model sheets.
+- **One blocking for both stages.** Where everybody stands moved out of
+  the 2D stage into `src/render/blocking.ts` (`block`, `ambientPick`), and
+  emotes and name tags into `marks.ts`. The 3D stage maps island units onto
+  a path across a 75 m island (`along`), cheats bodies toward the camera
+  when they face each other, and cuts the camera on a new scene as the 2D
+  stage does.
+- **The 2D stage is the fallback.** `LiveStage` picks 3D when WebGL works
+  and swaps to 2D, keeping the scene, if the 3D stage fails to start or
+  cannot hold 30 fps after dropping density and shadows; the choice is
+  remembered. `?r=2d` and `?r=3d` force either. Share clips still record
+  from the 2D stage for now.
+- **Deterministic.** No `Math.random` under `src/render*` (tested); grass,
+  trees and rocks draw from `streamFor(seed, 'island-…')`; blinks from the
+  villager id. Same figure, same bytes (tested).
+
+Payload: 86.9 KB gz before, 225.7 KB gz after (three.js ~125 KB of it),
+of a 2 MB budget. Measured in headless Chromium with software GL only;
+it has not yet been opened on a real phone.
+
 ## Open
 - None. D53 closed the last two.

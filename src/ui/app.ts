@@ -27,7 +27,7 @@ import { bandOf } from '../sim/standing.ts';
 import { evening } from './evening.ts';
 import { recapFrom } from '../sim/recap.ts';
 import { recapScreen } from './recap.ts';
-import { Stage } from '../render/stage.ts';
+import { LiveStage } from '../render3d/choose.ts';
 import { el } from './el.ts';
 import { planClip, showClip } from './clip.ts';
 import { titleScreen } from './title.ts';
@@ -46,7 +46,7 @@ export function start(root: HTMLElement): void {
   // villagers walk from one scene to the next rather than jumping (D53).
   const stageHost = el('div', { class: 'stage' }), into = el('div', { class: 'screen' });
   root.replaceChildren(stageHost, into);
-  const stage = new Stage(stageHost, d);
+  const stage = new LiveStage(stageHost, d);
 
   let card: Card | null = null;
   /** Everyone's standing band when the day's cards began, so the evening

@@ -19,6 +19,7 @@ import type { Card, CardKind } from '../sim/cards.ts';
 import type { Villager, VillagerId } from '../sim/villager.ts';
 import type { Assignment } from '../sim/sectors.ts';
 import { People, poseFor, type Pose, type RigState, type Mood } from './people.ts';
+import type { Reaction } from '../ui/consequence.ts';
 import { Meadow, VIEW_W, VIEW_H, VIEW_TOP, type Hour } from './meadow.ts';
 import { groundY, LOCATIONS, WORLD_W, midOf } from './terrain.ts';
 
@@ -94,6 +95,12 @@ export class Stage {
   private density = Math.min(1.5, window.devicePixelRatio || 1);
   private slow = 0;
 
+  /** What a choice just did, acted out (D60): an emote over each head that
+   *  felt something, and a body that turns toward or away. Cleared by the
+   *  next scene. */
+  private reactions: (Reaction & { at: number })[] = [];
+  private reactingTo: Map<VillagerId, Reaction> = new Map();
+
   /** Fixed size and no clock of its own: the clip recorder drives it. */
   private fixed: { w: number; h: number } | null = null;
 
@@ -128,6 +135,7 @@ export class Stage {
    *  units long and nobody wants to watch Otto cross it. */
   set(scene: Scene): void {
     this.scene = scene;
+    this.reactions = []; this.reactingTo.clear();
     for (const [id, p] of this.plan()) {
       const a = this.actors.get(id); if (!a) continue;
       const gap = p.x - a.x;
@@ -140,6 +148,12 @@ export class Stage {
   /** Swap in a rebuilt island (a redone day). Everyone keeps where they
    *  are standing and walks to wherever the new state puts them. */
   setDirector(d: Director): void { this.d = d; }
+
+  /** Act out a choice's consequences in the current scene. */
+  react(rs: readonly Reaction[]): void {
+    this.reactions = rs.map((r, i) => ({ ...r, at: this.t + i * 0.18 }));
+    this.reactingTo = new Map(rs.map(r => [r.id, r]));
+  }
 
   /** The canvas, for a recorder to read. */
   get canvas(): HTMLCanvasElement { return this.cv; }
@@ -189,6 +203,17 @@ export class Stage {
         out.set(id, { x, rest: stance === 'away' ? 'crossed' : stance, faceTo: meet, seat: 0, stance });
       });
       this.camTarget = meet;
+      // After a choice, bodies say what changed: warmth turns toward and
+      // reaches out, a grudge turns its back, a fall in standing sits down.
+      for (const [id, r] of this.reactingTo) {
+        const p = out.get(id); if (!p) continue;
+        const other = r.toward ? out.get(r.toward) : undefined;
+        const at = other ? other.x : meet;
+        const stance: Stance = r.kind === 'warm' ? (r.size > 0.35 ? 'comfort' : 'idle')
+          : r.kind === 'cold' ? (r.size > 0.35 ? 'away' : 'crossed')
+          : r.kind === 'up' ? 'air' : 'sulk';
+        out.set(id, { ...p, faceTo: at, rest: stance === 'away' ? 'crossed' : stance, stance });
+      }
     } else if (sc.mode === 'evening' || sc.mode === 'recap') {
       // Round the fire: two on the logs, the rest standing in the light.
       here.forEach((v, i) => {
@@ -243,6 +268,8 @@ export class Stage {
       // On twos, like hand-drawn keys: the pose updates 12 times a second.
       const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
       this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11, this.mood(v, a));
+      const emote = this.reactions.find(r => r.id === id);
+      if (emote) this.emote(emote, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2 - 44);
       if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * (a.rest === 'sulk' || a.rest === 'sit' ? 0.7 : 1) * K * 2);
     }
     this.meadow.drawFront(this.cam, this.t);
@@ -263,6 +290,31 @@ export class Stage {
     if (a.stance && HURT.has(a.stance)) { m.brow = 0.8; m.mouth = -0.6; m.down += 8; }
     if (a.stance === 'hug' || a.stance === 'comfort') { m.brow = 0.3; m.mouth = 0.7; }
     return m;
+  }
+
+  /** A heart for warmth, a storm cloud for a grudge, a rising or sinking
+   *  chevron for standing. Pops in, floats up, fades after about three
+   *  seconds; bigger for a bigger move. */
+  private emote(r: Reaction & { at: number }, x: number, y: number): void {
+    const age = this.t - r.at; if (age < 0 || age > 3.4) return;
+    const g = this.g, pop = Math.min(1, age / 0.22), fade = age > 2.6 ? 1 - (age - 2.6) / 0.8 : 1;
+    const s = (0.75 + r.size * 0.6) * (0.6 + 0.4 * pop) * (age < 0.22 ? 1 + 0.25 * Math.sin(pop * Math.PI) : 1);
+    g.save(); g.globalAlpha = Math.max(0, fade); g.translate(x, y - Math.min(age, 2) * 9); g.scale(s, s);
+    g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(27,20,38,.8)';
+    if (r.kind === 'warm') {
+      g.fillStyle = '#F2667A'; g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(-14, -2, -8, -14, 0, -6); g.bezierCurveTo(8, -14, 14, -2, 0, 8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-4.5, -5, 2.4, 1.6, -0.6, 0, Math.PI * 2); g.fill();
+    } else if (r.kind === 'cold') {
+      g.fillStyle = '#6E7686'; g.beginPath(); g.arc(-7, 0, 6, Math.PI * 0.5, Math.PI * 1.5); g.arc(-1, -6, 7, Math.PI, Math.PI * 1.9); g.arc(8, -1, 6, Math.PI * 1.4, Math.PI * 0.5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#FFD24A'; g.beginPath(); g.moveTo(1, 5); g.lineTo(-3, 12); g.lineTo(1, 12); g.lineTo(-2, 19); g.lineTo(5, 9); g.lineTo(1, 9); g.lineTo(4, 5); g.closePath(); g.fill(); g.lineWidth = 1.2; g.stroke();
+    } else {
+      const up = r.kind === 'up';
+      g.fillStyle = up ? '#F5C243' : '#6B9BD8'; g.beginPath();
+      if (up) { g.moveTo(0, -11); g.lineTo(10, 1); g.lineTo(4, 1); g.lineTo(4, 9); g.lineTo(-4, 9); g.lineTo(-4, 1); g.lineTo(-10, 1); }
+      else { g.moveTo(0, 11); g.lineTo(10, -1); g.lineTo(4, -1); g.lineTo(4, -9); g.lineTo(-4, -9); g.lineTo(-4, -1); g.lineTo(-10, -1); }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
   }
 
   private label(name: string, x: number, y: number): void {

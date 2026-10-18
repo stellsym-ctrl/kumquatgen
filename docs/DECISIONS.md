@@ -1544,5 +1544,29 @@ From the first full playthrough review. Text only; no balance number moves.
   state of things between them, or the sick villager's standing.
 - **"Send … away"**, not "to The Void". The pool keeps its name in code.
 
+## D60 — Every choice plays out before the next card
+The review's sharpest point: "you pick an option and nothing, it just goes
+onto the next." Every option always moved affinity, respect, food and the
+Burn Book, and wrote an outcome sentence, but none of it was visible until
+the evening chat, if at all.
+
+Now a choice is followed by its result, on the stage and in a panel:
+- **The panel** (`resultview`) shows what was chosen, the outcome sentence,
+  and up to five consequences in words, best first: a pair crossing a step
+  on the relationship scale ("Bea and Marcus are friends now"), someone's
+  standing changing band, a new Burn Book entry ("Faye will not forget the
+  kumquats", "Priya is grateful to Bea for the attempt"), food, then the
+  biggest one-way moves ("Priya has gone cold on Bea") and smaller standing
+  shifts. "Next" moves on; the third card's says "To the evening".
+- **The stage** draws one emote per head, for the strongest thing each
+  villager felt: a heart, a storm cloud, a rising or sinking chevron, sized
+  by how far it moved. Bodies follow: big warmth reaches out toward its
+  person, a big grudge turns its back, a rise in standing cheers, a fall
+  sits down.
+
+`consequence.ts` snapshots the island before the choice and diffs it after,
+through the Director's public surface only. Small affinity moves (under 5)
+and standing moves (under 3) are weather and stay off screen.
+
 ## Open
 - None. D53 closed the last two.

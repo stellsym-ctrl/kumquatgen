@@ -11,6 +11,8 @@
 
 import type { Card } from '../sim/cards.ts';
 import type { Villager, VillagerId } from '../sim/villager.ts';
+import type { DayEvent } from '../sim/director.ts';
+import type { Consequences } from './consequence.ts';
 import { el, mount } from './el.ts';
 
 export function cardview(
@@ -35,5 +37,29 @@ export function cardview(
       card.options.map(o =>
         el('button', { class: 'option', click: () => onChoose(o.id) }, o.label))
     )
+  );
+}
+
+/** The other half of a card (D60): what the choice did, before anything
+ *  else happens. The outcome sentence the engine always wrote and nobody
+ *  saw until the evening, and what moved between whom. The stage is
+ *  acting it out above while this is on screen. */
+export function resultview(
+  into: HTMLElement, card: Card, ev: DayEvent, cons: Consequences,
+  index: number, total: number, onNext: () => void
+): void {
+  mount(into,
+    el('div', { class: 'bar' },
+      el('span', { class: 'day' }, card.kicker),
+      el('span', { class: 'rations' }, `${index + 1} of ${total}`)
+    ),
+    el('div', { class: 'card result' },
+      el('div', { class: 'chose' }, ev.choice),
+      el('p', { class: 'outcome' }, ev.outcome.charAt(0).toUpperCase() + ev.outcome.slice(1)),
+      el('ul', { class: 'fallout' },
+        cons.lines.map(l => el('li', { class: l.tone }, l.text)))
+    ),
+    el('div', { class: 'actions' },
+      el('button', { class: 'go', click: onNext }, index + 1 >= total ? 'To the evening' : 'Next'))
   );
 }

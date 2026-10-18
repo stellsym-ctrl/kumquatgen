@@ -20,7 +20,8 @@ import { openBurnBook } from './burnbook.ts';
 import { postRun } from '../net/api.ts';
 import type { Card } from '../sim/cards.ts';
 import { morning } from './morning.ts';
-import { cardview } from './cardview.ts';
+import { cardview, resultview } from './cardview.ts';
+import { snapshot, consequences } from './consequence.ts';
 import { evening } from './evening.ts';
 import { recapFrom } from '../sim/recap.ts';
 import { recapScreen } from './recap.ts';
@@ -60,10 +61,13 @@ export function start(root: HTMLElement): void {
     card = d.nextCard();
     stage.set({ mode: 'card', card });
     cardview(into, card, cast, played, CARDS_PER_DAY, id => {
-      d.choose(card!, id);
+      const before = snapshot(d, rel);
+      const ev = d.choose(card!, id);
       log.chose(id);
-      played++;
-      nextCard();
+      // The choice plays out before anything else happens (D60).
+      const cons = consequences(d, rel, before);
+      stage.react(cons.reactions);
+      resultview(into, card!, ev, cons, played, CARDS_PER_DAY, () => { played++; nextCard(); });
     });
   };
 

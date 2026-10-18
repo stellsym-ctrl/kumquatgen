@@ -902,7 +902,7 @@ const exposure: Generator = {
       v !== subject && c.assignment[v.id] === c.assignment[subject.id]);
     return {
       kind: 'exposure',
-      kicker: `Standing · day ${m.day}`,
+      kicker: `Standing · from ${ago(m.since ?? m.day, c.day)}`,
       title: 'It gets said out loud',
       prompt: `${teller.name} is about to tell everyone what ${subject.name} did.`,
       cast: [teller.id, subject.id],

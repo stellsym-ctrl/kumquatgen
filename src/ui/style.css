@@ -200,3 +200,16 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .extras button { flex:1; padding:12px 10px; border-radius:14px; border:1px solid rgba(228,235,227,.14); background:transparent; color:inherit; font:inherit; font-size:14px }
 .extras button::before { content:'▶ '; color:#FF8A42 }
 .devad { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:#000; color:#fff; font-weight:700 }
+
+/* The result of a choice (D60). */
+.card.result .chose { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--dim) }
+.card.result .outcome { margin:6px 0 10px; font-size:17px; line-height:1.4; font-weight:600 }
+.fallout { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px }
+.fallout li { position:relative; padding-left:18px; font-size:14px; line-height:1.4; color:#C6D2C8 }
+.fallout li::before { content:''; position:absolute; left:2px; top:.45em; width:8px; height:8px; border-radius:50% }
+.fallout li.good::before { background:#5FBF8A }
+.fallout li.bad::before { background:#F0968C }
+.fallout li.neutral::before { background:var(--dim) }
+.card.result { animation: rise .25s ease-out }
+@keyframes rise { from { transform: translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
+@media (prefers-reduced-motion: reduce) { .card.result { animation:none } }

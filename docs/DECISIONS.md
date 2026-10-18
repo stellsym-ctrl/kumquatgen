@@ -1296,6 +1296,39 @@ raising its weight from 7 to 14 moved it four points. Left there.
 Reverses if: real players take the walk-out on most ultimatums — then the
 walk-out costs the leaver's own standing, not just the target's affinity.
 
+## D52 — Villagers are drawn from life-drawing anatomy and keyed motion
+The nine-shape rig is retired for `src/render/people.ts`. The look was found
+by mockup, in this order: a painterly cel-shaded meadow (kept), modular
+"BOTW" figures (too blocky), a bold-ink big-hands style (rejected outright),
+then figures built from three references the user supplied: gesture
+drawings, leg anatomy studies, and walk and run key-frame sheets.
+
+What the rig does, and why each part:
+- **Limbs are a front and a back contour along the bone**, not a tapered
+  tube: the quad swells high at the front of the thigh, the calf high at
+  the back of the shin, knee and ankle pinch. That asymmetry is most of what
+  makes a leg read as a leg.
+- **Cycles are keyed, not sine waves.** Walk and run follow contact, down,
+  passing, up, interpolated with a looping Catmull-Rom; the body is placed so
+  the lowest foot touches the ground, which produces the bob without
+  authoring it. Hoeing and arguing are keyed holds with eased moves; the
+  strike accelerates instead of easing.
+- **Shoulders counter-rotate against the hips**, so a swinging arm brings its
+  shoulder with it.
+- **Flat colour, one shadow tone, laid by an offset copy of each shape**, so
+  the shadow edge follows the form; far limbs take the shadow tone, as the
+  gesture sheet does.
+- **Hands and heads are shared libraries** chosen by the pose and by the
+  villager's hair style. A villager is still a hair style and three colours
+  (CLAUDE.md #2), so adopted villagers from The Void draw with no new data.
+
+`drawVillager(g, v, state, x, y, scale)` keeps the old signature, so the
+walkabout changed one import. No Math.random, nothing from the sim rng.
+
+Not done: the walkabout's own scenery is still the sandbox's flat hills, not
+the meadow from the mockup; and the mockup's ponytail chain physics and dust
+were left out of the port.
+
 ## Open
 - Is the player an unseen force or an avatar walking the island? Side-scrolling
   navigation makes them a seventh person, which cuts against the experiment framing.

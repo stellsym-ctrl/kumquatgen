@@ -13,7 +13,7 @@ import type { Villager } from '../sim/villager.ts';
 import { Relations } from '../sim/relations.ts';
 import { TRAIT_TABLE, defaultSlots, buildCast } from '../sim/setup.ts';
 import { PALETTES, blend } from './palette.ts';
-import { drawVillager, type RigState } from './rig.ts';
+import { drawVillager, type RigState } from './people.ts';
 import { drawSky, drawSea, drawHills, drawGround, groundY, WORLD_W, locationAt, VW } from './scene.ts';
 
 const cv = document.getElementById('stage') as HTMLCanvasElement;

@@ -30,6 +30,7 @@ import { recapScreen } from './recap.ts';
 import { Stage } from '../render/stage.ts';
 import { el } from './el.ts';
 import { planClip, showClip } from './clip.ts';
+import { titleScreen } from './title.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
@@ -146,5 +147,7 @@ export function start(root: HTMLElement): void {
     return;
   }
 
-  toMorning();
+  // The title over the island at dawn (D63).
+  stage.set({ mode: 'morning' });
+  titleScreen(into, seedLabel(), toMorning);
 }

@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box }
 html, body { height:100%; margin:0; background:var(--bg); color:var(--fg);
-  font-family: ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust:100% }
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust:100% }
 body { overflow-y:auto; overscroll-behavior-y:contain }
 #app { max-width:520px; margin:0 auto; padding:12px 12px 28px;
   display:flex; flex-direction:column; gap:10px }
@@ -171,7 +171,7 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 /* The island above every screen. The app column scrolls under it; the
    stage stays, because it is what the screens are about. */
 .stage { position:sticky; top:0; z-index:2; margin:-12px -12px 0; background:#0D1310 }
-.stage-canvas { display:block; width:100%; aspect-ratio:16 / 10; border:0; border-radius:0;
+.stage-canvas { display:block; width:100%; height:clamp(260px, 46vh, 520px); border:0; border-radius:0;
   border-bottom:1px solid var(--line); background:#9FC6DC; touch-action:manipulation }
 .screen { display:flex; flex-direction:column; gap:10px }
 
@@ -242,3 +242,37 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .mon-detail .mon-who { font-weight:700 } .mon-detail .bad { color:#F0968C } .mon-detail .good { color:#5FBF8A }
 @media (prefers-reduced-motion: reduce) { .mon-pair.changed { animation:none } .mon-mark { transition:none } }
 .mon-mark.hi { transform:translate(-50%,-50%) translate(-6px,-5px) } .mon-mark.lo { transform:translate(-50%,-50%) translate(6px,5px) }
+
+/* ------------------------- layout pass (D63) ------------------------- *
+ * The island is the game: it takes nearly half the screen and stays put
+ * while the panel below scrolls. Screens slide in rather than cut.
+ * ------------------------------------------------------------------- */
+.stage { box-shadow:0 10px 18px -12px rgba(0,0,0,.7) }
+.screen > * { animation: rise .28s ease-out both }
+.screen > *:nth-child(2) { animation-delay:.04s } .screen > *:nth-child(3) { animation-delay:.08s }
+.screen > *:nth-child(4) { animation-delay:.12s } .screen > *:nth-child(n+5) { animation-delay:.16s }
+@media (prefers-reduced-motion: reduce) { .screen > * { animation:none } }
+.card, .monitor, .ledger, .sector, .award, .chat { border-radius:14px }
+.option { border-radius:14px; transition:transform .08s ease }
+.option:active { transform:scale(.985) }
+.actions .go, .actions .ghost { border-radius:14px }
+
+/* The title (D63). */
+.title { padding:18px 6px 8px; text-align:center; display:flex; flex-direction:column; gap:10px; align-items:center }
+.title-kicker { font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--accent) }
+.title-name { margin:0; font-size:30px; line-height:1.1; font-weight:800; letter-spacing:.2px }
+.title-tag { margin:0; font-size:15px; line-height:1.45; color:#C6D2C8; max-width:30ch }
+.title-actions { display:flex; flex-direction:column; gap:10px; width:100%; max-width:340px; margin-top:8px }
+.title-actions .go, .title-actions .ghost { padding:15px; font-size:16px; font-weight:700; border-radius:14px; border:1px solid var(--line) }
+.title-actions .go { background:var(--accent); color:#120A04; border-color:var(--accent) }
+.title-actions .ghost { background:var(--raised) }
+.title-note { margin:6px 0 0; font-size:12px; color:var(--dim) }
+
+.howto { position:fixed; inset:0; z-index:30; background:rgba(5,8,6,.8); display:flex; align-items:flex-end; justify-content:center }
+.howto-sheet { width:min(100%, 520px); max-height:90vh; overflow:auto; background:var(--raised); border-radius:20px 20px 0 0;
+  padding:22px 18px calc(18px + env(safe-area-inset-bottom)); animation: rise .25s ease-out }
+.howto-title { font-size:22px; font-weight:800; margin-bottom:10px }
+.howto-steps { margin:0 0 14px; padding-left:22px; display:flex; flex-direction:column; gap:12px }
+.howto-steps li::marker { color:var(--accent); font-weight:800 }
+.howto-h { font-weight:700; font-size:15px }
+.howto-b { font-size:14px; line-height:1.45; color:#C6D2C8; margin-top:2px }

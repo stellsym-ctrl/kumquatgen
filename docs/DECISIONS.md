@@ -1630,5 +1630,29 @@ camaraderie 35 → 39 and survival 70% → 69%; careless 18 → 19 and 28% →
 version that settled the debt outright cut them to 3.5 and starved the
 favour arc from 33% to 24% of runs, so it does not).
 
+## D63 — A loading screen, a title, how to play, and a bigger island
+Review: "no loading screen, no menu", "the game screen is mainly the
+options panel and less of the actual game", "needs to be more neat and
+pretty to look at".
+
+- **Loading screen** inline in `index.html`: the name and three bouncing
+  dots over a dawn gradient, painted before any script or stylesheet
+  arrives, replaced when the game starts.
+- **Title** over the island at dawn: today's island date, the name, one
+  line of premise, *Play today's island* and *How to play*.
+- **How to play**: five short steps in a bottom sheet. Opens by itself the
+  first time (remembered in the browser, a convenience only).
+- **The island takes 46% of the screen** (260-520px) instead of a 16:10
+  strip, so villagers draw about 60% larger. It stays put while the panel
+  below scrolls.
+- **Visual pass**: a rounded system typeface, rounder cards and buttons, a
+  press state on options, and each screen's parts slide in rather than
+  cutting (off under reduced motion).
+
+**Not done, and why:** dragging villagers onto the island itself for the
+morning. The island is 5,000 units wide and the view shows about 400, so a
+drag from the fields to the dock would have to pan the camera mid-gesture.
+The chips stay until there is a zoomed-out morning map to drag on.
+
 ## Open
 - None. D53 closed the last two.

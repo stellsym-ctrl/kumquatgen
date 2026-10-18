@@ -21,8 +21,10 @@ import { cardview } from './cardview.ts';
 import { evening } from './evening.ts';
 import { recapFrom } from '../sim/recap.ts';
 import { recapScreen } from './recap.ts';
+import { Stage } from '../render/stage.ts';
+import { el } from './el.ts';
 
-export function start(into: HTMLElement): void {
+export function start(root: HTMLElement): void {
   const seed = dailySeed();
   const rng = makeRng(seed);
   const cast = buildCast(defaultSlots('daily'), 'daily');
@@ -30,11 +32,17 @@ export function start(into: HTMLElement): void {
   const d = new Director(cast, rel, rng, seed);
   const reporter = new Reporter(seed);
 
+  // The island sits above every screen and keeps running between them, so
+  // villagers walk from one scene to the next rather than jumping (D53).
+  const stageHost = el('div', { class: 'stage' }), into = el('div', { class: 'screen' });
+  root.replaceChildren(stageHost, into);
+  const stage = new Stage(stageHost, d);
+
   let card: Card | null = null;
   let played = 0;
 
   /** The morning screen, then the cards, then the night. */
-  const toMorning = () => morning(into, d, rel, toCards);
+  const toMorning = () => { stage.set({ mode: 'morning' }); morning(into, d, rel, toCards); };
 
   const toCards = () => {
     played = 0;
@@ -44,6 +52,7 @@ export function start(into: HTMLElement): void {
   const nextCard = () => {
     if (d.dayComplete) return toEvening();
     card = d.nextCard();
+    stage.set({ mode: 'card', card });
     cardview(into, card, cast, played, CARDS_PER_DAY, id => {
       d.choose(card!, id);
       played++;
@@ -53,6 +62,7 @@ export function start(into: HTMLElement): void {
 
   const toEvening = () => {
     const summary = d.endDay();
+    stage.set({ mode: 'evening' });
     const chat = reporter.build({
       summary, cast, memories: d.burnBook, seed,
       away: d.away, carried: d.carried
@@ -62,8 +72,10 @@ export function start(into: HTMLElement): void {
   };
 
   /** The run is over, by lasting or by falling apart: the recap. */
-  const over = (s: DaySummary) =>
+  const over = (s: DaySummary) => {
+    stage.set({ mode: 'recap' });
     recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload());
+  };
 
   // Dev only: ?autoplay plays the whole island with the stand-in skilled
   // player and lands on the recap, so the recap can be looked at without

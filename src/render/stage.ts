@@ -1,0 +1,210 @@
+/* ------------------------------------------------------------------ *
+ * The stage: the island at the top of every screen (D53).
+ *
+ * The cards are the decisions; this is what makes a screenshot worth
+ * sending. It reads the Director live every frame — who is in camp, where
+ * the morning put them, who is a child — so an assignment, an absence or
+ * a birth shows up the moment it happens, and the screens only say WHICH
+ * scene to show.
+ *
+ * The player is an unseen force, not a seventh villager walking about
+ * (closes the D-Open question): the camera frames the island, and tapping
+ * a villager names them.
+ *
+ * Presentation only: its own clock, no randomness, never the sim's rng.
+ * ------------------------------------------------------------------ */
+
+import type { Director } from '../sim/director.ts';
+import type { Card, CardKind } from '../sim/cards.ts';
+import type { Villager, VillagerId } from '../sim/villager.ts';
+import type { Assignment } from '../sim/sectors.ts';
+import { People, poseFor, type Pose, type RigState } from './people.ts';
+import { Meadow, VIEW_W, VIEW_H, VIEW_TOP, type Hour } from './meadow.ts';
+import { groundY, LOCATIONS, WORLD_W, midOf } from './terrain.ts';
+
+export type Scene =
+  | { mode: 'morning' }
+  | { mode: 'card'; card: Card }
+  | { mode: 'evening' }
+  | { mode: 'recap' };
+
+interface Actor { x: number; tx: number; face: 1 | -1; t: number; rest: Pose; faceTo: number | null; seat: number; seen: boolean }
+
+/** Cards about two people at odds are played as an argument between them. */
+const QUARREL: CardKind[] = ['labour', 'vanity', 'cleanse', 'mediation', 'grudge', 'exposure', 'favour', 'ultimatum', 'reckoning', 'foundout', 'confession'];
+const K = 0.62;             // villager scale in world units: about 118 tall
+const WALK_SPEED = 64;      // world units a second, matched to the walk cycle
+
+const sectorMid = (id: string | undefined): number => {
+  const l = LOCATIONS.find(q => q.id === id) ?? LOCATIONS.find(q => q.id === 'camp')!;
+  return midOf(l);
+};
+
+export class Stage {
+  private cv = document.createElement('canvas');
+  private g = this.cv.getContext('2d')!;
+  private meadow: Meadow;
+  private people: People;
+  private actors = new Map<VillagerId, Actor>();
+  private scene: Scene = { mode: 'morning' };
+  private cam = 0;
+  private camTarget = 0;
+  private t = 0;
+  private last = 0;
+  private raf = 0;
+  private tag: { id: VillagerId; until: number } | null = null;
+  private d: Director;
+  /** Pixel density, capped, and lowered for good if a device cannot keep up:
+   *  fill rate is the cost here, and a sharper island that stutters is worse
+   *  than a softer one that does not. */
+  private density = Math.min(1.5, window.devicePixelRatio || 1);
+  private slow = 0;
+
+  constructor(host: HTMLElement, d: Director) {
+    this.d = d;
+    this.cv.className = 'stage-canvas';
+    this.cv.setAttribute('role', 'img');
+    this.cv.setAttribute('aria-label', 'The island, with the villagers where they are working today. Tap a villager to see their name.');
+    host.replaceChildren(this.cv);
+    this.meadow = new Meadow(this.g);
+    this.people = new People(this.g);
+    this.cv.addEventListener('pointerdown', e => this.tap(e));
+    const frame = (now: number) => {
+      const dt = this.last ? Math.min(0.05, Math.max(0, (now - this.last) / 1000)) : 0;
+      this.last = now; this.t += dt;
+      if (dt > 1 / 40 && this.t > 2) this.slow++; else this.slow = Math.max(0, this.slow - 0.25);
+      if (this.slow > 45 && this.density > 1) { this.density = 1; this.slow = 0; }
+      this.step(dt); this.draw();
+      this.raf = requestAnimationFrame(frame);
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+
+  /** A new scene. Anybody far from where it needs them is cut to just
+   *  outside it and walks the last stretch in: the island is five thousand
+   *  units long and nobody wants to watch Otto cross it. */
+  set(scene: Scene): void {
+    this.scene = scene;
+    for (const [id, p] of this.plan()) {
+      const a = this.actors.get(id); if (!a) continue;
+      const gap = p.x - a.x;
+      if (Math.abs(gap) > 260) a.x = p.x - Math.sign(gap) * 180;
+    }
+    this.cam = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2));
+  }
+  stop(): void { cancelAnimationFrame(this.raf); }
+
+  private get hour(): Hour {
+    return this.scene.mode === 'morning' ? 'dawn' : this.scene.mode === 'card' ? 'day' : this.scene.mode === 'evening' ? 'dusk' : 'night';
+  }
+
+  /* --------------------------- where everyone goes --------------------------- */
+
+  /** Targets for this instant, from the scene and the Director's state. */
+  private plan(): Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number }> {
+    const d = this.d, out = new Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number }>();
+    // The dead are not at the fire.
+    const gone = new Set([d.killed, d.diedOfIllness].filter((x): x is VillagerId => !!x));
+    const here = d.inCamp.filter(v => !gone.has(v.id)), kids = new Set(d.children), A: Assignment = d.assignment;
+    const camp = sectorMid('camp');
+    // Everyone's default: their sector, spread so nobody stands in anybody.
+    const bySector = new Map<string, Villager[]>();
+    for (const v of here) {
+      const s = kids.has(v.id) ? 'camp' : (A[v.id] ?? 'camp');
+      (bySector.get(s) ?? bySector.set(s, []).get(s)!).push(v);
+    }
+    for (const [s, vs] of bySector) vs.forEach((v, i) => {
+      const x = sectorMid(s) + (i - (vs.length - 1) / 2) * 70 + (s === 'camp' ? 120 : 0);
+      out.set(v.id, { x, rest: s === 'fields' && !kids.has(v.id) ? 'work' : 'idle', faceTo: null, seat: 0 });
+    });
+
+    const sc = this.scene;
+    if (sc.mode === 'card') {
+      const cast = sc.card.cast.filter(id => here.some(v => v.id === id));
+      const meet = sectorMid(A[cast[0] ?? ''] ?? 'camp');
+      const quarrel = QUARREL.includes(sc.card.kind);
+      cast.forEach((id, i) => {
+        const side = i % 2 === 0 ? -1 : 1, ring = Math.floor(i / 2);
+        const x = meet + side * (sc.card.kind === 'procreate' ? 16 : 34 + ring * 64);
+        let rest: Pose = quarrel && i < 2 ? 'argue' : 'idle';
+        if (sc.card.kind === 'sickness' && id === sc.card.roles.sick) rest = 'sit';
+        if (sc.card.kind === 'storm' && i < 2) { out.set(id, { x: sectorMid('dock') + 120 + i * 40, rest: 'idle', faceTo: null, seat: 0 }); return; }
+        out.set(id, { x, rest, faceTo: meet, seat: 0 });
+      });
+      this.camTarget = meet;
+    } else if (sc.mode === 'evening' || sc.mode === 'recap') {
+      // Round the fire: two on the logs, the rest standing in the light.
+      here.forEach((v, i) => {
+        const seats = [-64, 56], seat = i < 2 ? seats[i]! : 0;
+        const x = i < 2 ? camp + seat : camp + (i % 2 ? 1 : -1) * (110 + Math.floor(i / 2) * 46);
+        out.set(v.id, { x, rest: i < 2 ? 'sit' : 'idle', faceTo: camp, seat: i < 2 ? 9 : 0 });
+      });
+      this.camTarget = camp;
+    } else {
+      // Morning: drift between the places people are working.
+      const used = [...bySector.keys()].map(sectorMid).sort((a, b) => a - b);
+      this.camTarget = used.length ? used[Math.floor(this.t / 4) % used.length]! : camp;
+    }
+    return out;
+  }
+
+  private step(dt: number): void {
+    const plan = this.plan(), present = new Set(plan.keys());
+    for (const [id, p] of plan) {
+      let a = this.actors.get(id);
+      if (!a) { a = { x: p.x, tx: p.x, face: 1, t: (id.charCodeAt(id.length - 1) % 7) * 0.37, rest: p.rest, faceTo: p.faceTo, seat: p.seat, seen: true }; this.actors.set(id, a); }
+      a.tx = p.x; a.rest = p.rest; a.faceTo = p.faceTo; a.seat = p.seat; a.seen = true;
+      a.t += dt;
+      const dx = a.tx - a.x;
+      if (Math.abs(dx) > 3) { a.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK_SPEED * dt); a.face = dx > 0 ? 1 : -1; }
+      else if (a.faceTo !== null && Math.abs(a.faceTo - a.x) > 2) a.face = a.faceTo > a.x ? 1 : -1;
+    }
+    for (const [id, a] of this.actors) if (!present.has(id)) a.seen = false;
+    const want = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2));
+    this.cam += (want - this.cam) * Math.min(1, dt * 1.6);
+  }
+
+  /* --------------------------- drawing --------------------------- */
+
+  private draw(): void {
+    const cv = this.cv, w = cv.clientWidth || VIEW_W, h = cv.clientHeight || VIEW_H, dpr = this.density;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = this.g, s = Math.max(w / VIEW_W, h / VIEW_H);
+    g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (w - VIEW_W * s) / 2, dpr * (h - VIEW_H * s));
+    this.meadow.setHour(this.hour);
+    this.meadow.drawBack(this.cam, this.t);
+    const kids = new Set(this.d.children);
+    const everyone = this.d.everyone;
+    const live = [...this.actors.entries()].filter(([, a]) => a.seen).sort((p, q) => p[1].x - q[1].x);
+    const casting = this.scene.mode === 'card' ? new Set(this.scene.card.cast) : new Set<VillagerId>();
+    for (const [id, a] of live) {
+      const v = everyone.find(q => q.id === id); if (!v) continue;
+      const x = a.x - this.cam; if (x < -80 || x > VIEW_W + 80) continue;
+      const moving = Math.abs(a.tx - a.x) > 3;
+      const state: RigState = { t: a.t, face: a.face, pose: moving ? 'walk' : a.rest, blink: (a.t % 3.9) };
+      const y = groundY(a.x) - VIEW_TOP - a.seat;
+      // On twos, like hand-drawn keys: the pose updates 12 times a second.
+      const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
+      this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11);
+      if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2);
+    }
+    this.meadow.drawFront(this.cam, this.t);
+  }
+
+  private label(name: string, x: number, y: number): void {
+    const g = this.g;
+    g.font = '700 12px Figtree, system-ui, sans-serif';
+    const w = g.measureText(name).width + 14;
+    g.fillStyle = 'rgba(27,20,38,.68)'; g.beginPath(); g.roundRect(x - w / 2, y - 10, w, 20, 10); g.fill();
+    g.fillStyle = '#FFF8E6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x, y + 0.5);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  }
+
+  private tap(e: PointerEvent): void {
+    const r = this.cv.getBoundingClientRect(), s = Math.max(r.width / VIEW_W, r.height / VIEW_H);
+    const wx = (e.clientX - r.left - (r.width - VIEW_W * s) / 2) / s + this.cam;
+    let best: VillagerId | null = null, bd = 40;
+    for (const [id, a] of this.actors) if (a.seen && Math.abs(a.x - wx) < bd) { bd = Math.abs(a.x - wx); best = id; }
+    if (best) this.tag = { id: best, until: this.t + 2.6 };
+  }
+}

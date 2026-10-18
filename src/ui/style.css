@@ -165,3 +165,12 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .award.closest { border-color:#24473A }
 .award.closest .atitle { color:var(--good) }
 .award.duo .atitle, .award.knife .atitle { color:#F0968C }
+
+/* ------------------------------ stage ------------------------------ */
+
+/* The island above every screen. The app column scrolls under it; the
+   stage stays, because it is what the screens are about. */
+.stage { position:sticky; top:0; z-index:2; margin:-12px -12px 0; background:#0D1310 }
+.stage-canvas { display:block; width:100%; aspect-ratio:16 / 10; border:0; border-radius:0;
+  border-bottom:1px solid var(--line); background:#9FC6DC; touch-action:manipulation }
+.screen { display:flex; flex-direction:column; gap:10px }

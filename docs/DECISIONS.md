@@ -1329,8 +1329,39 @@ Not done: the walkabout's own scenery is still the sandbox's flat hills, not
 the meadow from the mockup; and the mockup's ponytail chain physics and dust
 were left out of the port.
 
+## D53 — The island is the stage, and the player is not on it
+Every screen now has the island above it: the meadow from the mockup,
+ported to `src/render/meadow.ts`, laid out as the five sectors of
+`terrain.ts` with a landmark each (lean-tos and a firepit at the camp, crop
+rows in the fields, a jetty at the dock, a boat on the beach, a cairn on the
+ridge). `src/render/stage.ts` reads the Director live, so the morning
+assignment is villagers standing where they were sent, an absence is a gap,
+a child stands small at the camp.
+
+The screens only name the scene:
+- **morning** at dawn: everyone at their sector, hoeing in the fields; the
+  camera drifts between the places people are working.
+- **card**: the people on the card meet where the first of them works, face
+  each other, and argue if the card is a quarrel; the sick sit; the storm
+  sends two toward the dock. Their names float over them.
+- **evening** at dusk and **recap** at night: round the fire, two on the
+  logs. The dead are not there.
+
+A villager far from where a scene needs them is cut to just outside it and
+walks the last stretch, so a change of scene reads as people arriving.
+
+**Closes both Open questions.** The player is an unseen force, not a
+seventh villager walking the island: the camera frames, and a tap names. And
+there is one landmark per sector, five in all — the twenty structures in the
+old plan were the only hand-authored art in the game, and the meadow does not
+need them.
+
+Performance, measured in software-rendered headless Chromium at a phone's
+2x density (the worst case available): 33-50 fps at first. The water was
+recomputed per pixel every frame; it now animates on twos like the
+villagers. Grass blades looked up their terrain every frame; that is now
+precomputed. The stage caps its density at 1.5x and drops to 1x for good if
+a device cannot hold 40 fps. 51-55 fps after, 60 at 1x.
+
 ## Open
-- Is the player an unseen force or an avatar walking the island? Side-scrolling
-  navigation makes them a seventh person, which cuts against the experiment framing.
-- How many sector structures? Twenty is the current count and the only
-  hand-authored art in the game.
+- None. D53 closed the last two.

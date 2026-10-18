@@ -68,13 +68,32 @@ export function heatOf(card: Staged): number {
   }
   return h;
 }
-const K = 0.62;             // villager scale in world units: about 118 tall
+const K = 0.62;
+/** Seconds between ambient reactions (D64). */
+const AMBIENT_EVERY = 4.5;             // villager scale in world units: about 118 tall
 const WALK_SPEED = 64;      // world units a second, matched to the walk cycle
 
 const sectorMid = (id: string | undefined): number => {
   const l = LOCATIONS.find(q => q.id === id) ?? LOCATIONS.find(q => q.id === 'camp')!;
   return midOf(l);
 };
+
+/** Order a group so neighbours like each other: start with whoever is most
+ *  liked by the group, then repeatedly add the person the last one placed
+ *  likes most. Deterministic: ties keep the original order. */
+function chain(vs: Villager[], score: (a: Villager, b: Villager) => number): Villager[] {
+  if (vs.length < 3) return vs;
+  const left = [...vs], out: Villager[] = [];
+  let cur = left.sort((a, b) => vs.reduce((n, o) => n + score(o, b), 0) - vs.reduce((n, o) => n + score(o, a), 0))[0]!;
+  left.splice(left.indexOf(cur), 1); out.push(cur);
+  while (left.length) {
+    const next = left.reduce((p, q) => (score(cur, q) > score(cur, p) ? q : p));
+    left.splice(left.indexOf(next), 1); out.push(next); cur = next;
+  }
+  return out;
+}
+/** Friends stand close, a feud stands well apart. */
+const spacing = (w: number): number => (w >= 60 ? 44 : w >= 30 ? 56 : w <= -45 ? 112 : w < -15 ? 86 : 70);
 
 export class Stage {
   private cv = document.createElement('canvas');
@@ -101,6 +120,10 @@ export class Stage {
    *  next scene. */
   private reactions: (Reaction & { at: number })[] = [];
   private reactingTo: Map<VillagerId, Reaction> = new Map();
+  /** Between choices, neighbours react to each other now and then (D64):
+   *  a small heart between friends, a small storm cloud across a feud. */
+  private ambient: (Reaction & { at: number }) | null = null;
+  private ambientBeat = -1;
 
   /** Fixed size and no clock of its own: the clip recorder drives it. */
   private fixed: { w: number; h: number } | null = null;
@@ -184,10 +207,25 @@ export class Stage {
       const s = kids.has(v.id) ? 'camp' : (A[v.id] ?? 'camp');
       (bySector.get(s) ?? bySector.set(s, []).get(s)!).push(v);
     }
-    for (const [s, vs] of bySector) vs.forEach((v, i) => {
-      const x = sectorMid(s) + (i - (vs.length - 1) / 2) * 70 + (s === 'camp' ? 120 : 0);
-      out.set(v.id, { x, rest: s === 'fields' && !kids.has(v.id) ? 'work' : 'idle', faceTo: null, seat: 0 });
-    });
+    // Within a place, people stand by who they get on with (D64): a chain
+    // that puts each person next to whoever they like most of those left,
+    // closer for friends and well apart for a feud, and turned toward a
+    // friend or away from an enemy. Read the island's mood from a distance.
+    for (const [s, vs] of bySector) {
+      const order = chain(vs, (a, b) => d.between(a.id, b.id));
+      const gaps = order.slice(1).map((v, i) => spacing(d.between(order[i]!.id, v.id)));
+      const span = gaps.reduce((n, g) => n + g, 0);
+      const xs: number[] = [];
+      order.forEach((_, i) => xs.push(i === 0 ? sectorMid(s) - span / 2 + (s === 'camp' ? 120 : 0) : xs[i - 1]! + gaps[i - 1]!));
+      order.forEach((v, i) => {
+        const work = s === 'fields' && !kids.has(v.id);
+        const others = order.map((o, k) => ({ k, w: d.between(v.id, o.id) })).filter(o => o.k !== i);
+        const fond = [...others].sort((p, q) => q.w - p.w)[0], sour = [...others].sort((p, q) => p.w - q.w)[0];
+        if (!work && fond && fond.w >= 30) out.set(v.id, { x: xs[i]!, rest: 'idle', faceTo: xs[fond.k]!, seat: 0 });
+        else if (!work && sour && sour.w <= -45) out.set(v.id, { x: xs[i]!, rest: 'crossed', faceTo: xs[sour.k]!, seat: 0, stance: 'away' });
+        else out.set(v.id, { x: xs[i]!, rest: work ? 'work' : 'idle', faceTo: null, seat: 0 });
+      });
+    }
 
     const sc = this.scene;
     if (sc.mode === 'card') {
@@ -216,12 +254,23 @@ export class Stage {
         out.set(id, { ...p, faceTo: at, rest: stance === 'away' ? 'crossed' : stance, stance });
       }
     } else if (sc.mode === 'evening' || sc.mode === 'recap') {
-      // Round the fire: two on the logs, the rest standing in the light.
-      here.forEach((v, i) => {
-        const seats = [-64, 56], seat = i < 2 ? seats[i]! : 0;
-        const x = i < 2 ? camp + seat : camp + (i % 2 ? 1 : -1) * (110 + Math.floor(i / 2) * 46);
-        out.set(v.id, { x, rest: i < 2 ? 'sit' : 'idle', faceTo: camp, seat: i < 2 ? 9 : 0 });
-      });
+      // Round the fire (D64): the closest pair on the island shares the
+      // log nearest it — a couple sits together — and everyone else stands
+      // on the side of the fire where they like the company more, so a
+      // feud ends up on opposite sides of the flames.
+      const adults = here.filter(v => !kids.has(v.id));
+      let best: [Villager, Villager] | null = null, bw = 40;
+      for (const a of adults) for (const b of adults) if (a.id < b.id && d.between(a.id, b.id) > bw) { bw = d.between(a.id, b.id); best = [a, b]; }
+      const seated: Villager[] = best ? [...best] : [];
+      seated.forEach((v, i) => out.set(v.id, { x: camp - 76 + i * 30, rest: 'sit', faceTo: camp, seat: 9 }));
+      const sides: [Villager[], Villager[]] = [[...seated], []];
+      for (const v of here.filter(v => !seated.includes(v))) {
+        const like = (g: Villager[]) => g.length ? g.reduce((n, o) => n + d.between(v.id, o.id), 0) / g.length : 0;
+        const side = sides[0].length - seated.length > sides[1].length ? 1 : like(sides[1]) > like(sides[0]) ? 1 : 0;
+        sides[side].push(v);
+        const k = sides[side].length - (side === 0 ? seated.length : 0);
+        out.set(v.id, { x: side === 0 ? camp - 110 - k * 46 : camp + 70 + k * 46, rest: 'idle', faceTo: camp, seat: 0 });
+      }
       this.camTarget = camp;
     } else {
       // Morning: drift between the places people are working.
@@ -238,11 +287,18 @@ export class Stage {
       if (!a) { a = { x: p.x, tx: p.x, face: 1, t: (id.charCodeAt(id.length - 1) % 7) * 0.37, rest: p.rest, faceTo: p.faceTo, seat: p.seat, seen: true, away: false, stance: null }; this.actors.set(id, a); }
       a.tx = p.x; a.rest = p.rest; a.faceTo = p.faceTo; a.seat = p.seat; a.seen = true; a.stance = p.stance ?? null; a.away = p.stance === 'away';
       a.t += dt;
+      // Anybody with a long walk ahead who is off camera is cut in just
+      // outside where they are going — targets change after a scene is set
+      // (the morning assignment), and nobody wants to watch Otto cross the
+      // island to get to the dock.
+      const offCam = a.x < this.cam - 60 || a.x > this.cam + VIEW_W + 60;
+      if (Math.abs(a.tx - a.x) > 260 && offCam) a.x = a.tx - Math.sign(a.tx - a.x) * 180;
       const dx = a.tx - a.x;
       if (Math.abs(dx) > 3) { a.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK_SPEED * dt); a.face = dx > 0 ? 1 : -1; }
       else if (a.faceTo !== null && Math.abs(a.faceTo - a.x) > 2) a.face = (a.faceTo > a.x ? 1 : -1) * (a.away ? -1 : 1) as 1 | -1;
     }
     for (const [id, a] of this.actors) if (!present.has(id)) a.seen = false;
+    this.mingle();
     const want = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2));
     this.cam += (want - this.cam) * Math.min(1, dt * 1.6);
   }
@@ -269,7 +325,7 @@ export class Stage {
       // On twos, like hand-drawn keys: the pose updates 12 times a second.
       const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
       this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11, this.mood(v, a));
-      const emote = this.reactions.find(r => r.id === id);
+      const emote = this.reactions.find(r => r.id === id && this.t - r.at < 3.4) ?? (this.ambient?.id === id ? this.ambient : undefined);
       if (emote) this.emote(emote, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2 - 44);
       if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * (a.rest === 'sulk' || a.rest === 'sit' ? 0.7 : 1) * K * 2);
     }
@@ -291,6 +347,27 @@ export class Stage {
     if (a.stance && HURT.has(a.stance)) { m.brow = 0.8; m.mouth = -0.6; m.down += 8; }
     if (a.stance === 'hug' || a.stance === 'comfort') { m.brow = 0.3; m.mouth = 0.7; }
     return m;
+  }
+
+  /** Every few seconds, the strongest feeling between two people standing
+   *  near each other gets a small emote, taking turns through the pairs in
+   *  view. Driven by the stage clock, so no randomness (CLAUDE.md #6). */
+  private mingle(): void {
+    const beat = Math.floor(this.t / AMBIENT_EVERY);
+    if (beat === this.ambientBeat) return;
+    this.ambientBeat = beat;
+    if (this.reactions.some(r => this.t - r.at < 3.4)) return;
+    const near = [...this.actors.entries()].filter(([, a]) => a.seen && Math.abs(a.tx - a.x) < 3 && a.x - this.cam > 20 && a.x - this.cam < VIEW_W - 20);
+    const pairs: { a: VillagerId; b: VillagerId; w: number }[] = [];
+    for (const [ia, a] of near) for (const [ib, b] of near)
+      if (ia < ib && Math.abs(a.x - b.x) < 140 && !this.d.children.includes(ia) && !this.d.children.includes(ib)) {
+        const w = this.d.between(ia, ib);
+        if (w >= 30 || w <= -45) pairs.push({ a: ia, b: ib, w });
+      }
+    if (!pairs.length) { this.ambient = null; return; }
+    pairs.sort((p, q) => Math.abs(q.w) - Math.abs(p.w) || (p.a < q.a ? -1 : 1));
+    const p = pairs[beat % pairs.length]!, who = beat % 2 ? p.a : p.b, other = who === p.a ? p.b : p.a;
+    this.ambient = { id: who, toward: other, kind: p.w > 0 ? 'warm' : 'cold', size: 0.15, at: this.t };
   }
 
   /** A heart for warmth, a storm cloud for a grudge, a rising or sinking

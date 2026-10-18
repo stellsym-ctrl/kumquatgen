@@ -1004,6 +1004,10 @@ export class Director {
 
   /** What the island thinks of one villager right now. Read-only, for the
    *  stage, which draws it on their face. */
+  /** How two people get on: the colder of the two directions. Read-only,
+   *  for the stage, which places and turns people by it (D64). */
+  between(a: VillagerId, b: VillagerId): number { return this.rel.worst(a, b); }
+
   standingOf(id: VillagerId): number { return standingOf(this.adults, this.rel, id); }
 
   /** Who has been sent away. They stay in `cast` so the Burn Book still

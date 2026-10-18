@@ -1654,5 +1654,31 @@ morning. The island is 5,000 units wide and the view shows about 400, so a
 drag from the fields to the dock would have to pan the camera mid-gesture.
 The chips stay until there is a zoomed-out morning map to drag on.
 
+## D64 — A living island
+Review: "I want to see the characters move and react based on their
+relation to the immediate person closest to them", and "there's no
+romance implied between any characters".
+
+- **Where people stand says how they get on.** In each place, villagers
+  are ordered so each stands next to the one they like most of those left;
+  friends stand 44-56 units apart, a feud 112. Off-shift, a villager turns
+  toward the friend they like most there, or turns their back on the person
+  they can't stand.
+- **The fire.** The closest pair on the island (above +40) shares the log
+  by the fire, so a couple sits together every night. Everyone else stands
+  on the side of the fire whose company they like better, which puts a
+  feud on opposite sides of the flames.
+- **Small reactions between neighbours.** Every 4.5 seconds, taking turns
+  through the pairs in view, one person shows a small heart toward a friend
+  (+30 and up) or a small storm cloud across a feud (-45 and below). Driven
+  by the stage clock, not randomness, and paused while a choice's
+  reactions are playing.
+- **No more empty mornings.** Targets change after a scene is set (the
+  morning assignment comes after the screen), so villagers walked the whole
+  island while the camera watched an empty field. Anyone far from their
+  spot and out of shot is now cut in just outside it.
+
+Presentation only: `Director.between(a, b)` is a new read-only getter.
+
 ## Open
 - None. D53 closed the last two.

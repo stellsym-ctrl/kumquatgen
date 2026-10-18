@@ -1,0 +1,9 @@
+# The Kumquat Generation server (D56). Deploy steps are in docs/DECISIONS.md, D56.
+name = "kumquat-api"
+main = "server/worker.ts"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kumquat"
+database_id = "REPLACE-WITH-THE-ID-wrangler-d1-create-PRINTS"

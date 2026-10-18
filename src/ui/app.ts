@@ -10,11 +10,12 @@
  * by reaching into the sim from the UI, the rule is in the wrong place.
  * ------------------------------------------------------------------ */
 
-import { makeRng, dailySeed, seedLabel } from '../core/rng.ts';
-import { Director, CARDS_PER_DAY } from '../sim/director.ts';
+import { dailySeed, seedLabel } from '../core/rng.ts';
+import { CARDS_PER_DAY } from '../sim/director.ts';
 import type { DaySummary } from '../sim/director.ts';
 import { Reporter } from '../sim/report.ts';
-import { defaultSlots, buildCast, initialRelations } from '../sim/setup.ts';
+import { dailyIsland, Recorder } from '../sim/replay.ts';
+import { postRun } from '../net/api.ts';
 import type { Card } from '../sim/cards.ts';
 import { morning } from './morning.ts';
 import { cardview } from './cardview.ts';
@@ -27,10 +28,9 @@ import { planClip, showClip } from './clip.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
-  const rng = makeRng(seed);
-  const cast = buildCast(defaultSlots('daily'), 'daily');
-  const rel = initialRelations(cast, rng);
-  const d = new Director(cast, rel, rng, seed);
+  const { d, cast, rel } = dailyIsland(seed);
+  // Every decision, so the server can replay the island and trust the score.
+  const log = new Recorder();
   const reporter = new Reporter(seed);
 
   // The island sits above every screen and keeps running between them, so
@@ -47,6 +47,7 @@ export function start(root: HTMLElement): void {
 
   const toCards = () => {
     played = 0;
+    log.morning(d.assignment);
     nextCard();
   };
 
@@ -56,6 +57,7 @@ export function start(root: HTMLElement): void {
     stage.set({ mode: 'card', card });
     cardview(into, card, cast, played, CARDS_PER_DAY, id => {
       d.choose(card!, id);
+      log.chose(id);
       played++;
       nextCard();
     });
@@ -77,7 +79,10 @@ export function start(root: HTMLElement): void {
   /** The run is over, by lasting or by falling apart: the recap. */
   const over = (s: DaySummary) => {
     stage.set({ mode: 'recap' });
-    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload());
+    // Posted once, when it is over. Offline, or with no server configured,
+    // this resolves to null and the recap simply has no percentile.
+    const standing = postRun(seedLabel(), log.log);
+    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload(), standing);
   };
 
   // Dev only: ?autoplay plays the whole island with the stand-in skilled

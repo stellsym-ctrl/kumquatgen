@@ -1414,5 +1414,58 @@ and the island's date, since everybody playing today has the same island.
 this, and its card scene now takes `Staged` (kind, cast, roles), which a
 `DayEvent` already is. Presentation only; every test passes unchanged.
 
+## D56 — The server replays the run; it never believes a score
+A leaderboard is only worth sharing if its percentiles are true, and one
+forged 999 makes all of them lies. The simulation is deterministic, so the
+client posts its decisions, not its score: each morning's assignment and
+each card's option id (`src/sim/replay.ts`, about 3 KB for a full island).
+The server rebuilds the daily island from the date and plays the log
+through the same `Director`; the score is whatever that produces. An option
+id that is not on the card fails the run, rather than falling back to the
+first option the way `choose` does for the UI. `replayDaily` is the second
+input from a stranger, after the Void code, and keeps the same rules: it
+never throws, and it has a junk test.
+
+Checked: 300 islands (150 seeds, skilled/smart and careless/random) replay
+to the identical score, and a full browser run posted through the real
+handler matched the recap's number. Replay costs 8.8 ms on average in Node.
+
+**Hosting: Cloudflare Workers + D1.** `server/app.ts` is the API against
+a `Store` interface (`MemoryStore` for tests, `D1Store` in production);
+`server/worker.ts` is the entry point; `server/schema.sql` the two tables.
+- `POST /api/run {day, log}` → `{score, percentile, players}`. Only today
+  and yesterday (UTC) are open. Ranked against everyone else BEFORE it is
+  stored, ties counted half. One run per player per day counts, the first:
+  the daily island is meant to be played blind. "Player" is a salted hash
+  of the address and the day — no accounts, nothing to walk back.
+- `GET /api/day/:day` → the score histogram.
+- `POST /api/void {code}` validates with `decodeTraveller` and stores it;
+  `GET /api/void?n=3` draws unadopted strangers; `POST /api/void/:id/adopt`
+  claims one, first come only. Anyone a posted run exiled is put into the
+  pool by the server from its own replay (`Director.sent`), so the daily
+  island's exiles reach the Void without a second, forgeable upload.
+
+The recap shows "Top 12% of today's 1,204 islands" (or "Better than 31%",
+or "The roughest of…") once the server answers, and the share text carries
+it. Without `VITE_API` set, offline, or after six seconds, every call is
+null and the game carries on without the line.
+
+Not wired yet: drawing and adopting from the Void in the UI. Personal
+islands, which are the only ones that may adopt (the daily cast is fixed),
+have no screens yet. The client functions exist (`src/net/api.ts`).
+
+**CPU.** The Workers free plan allows 10 ms of CPU a request and a replay
+averages 8.8 ms warm, more on a cold start, so posts would fail now and
+then. Workers Paid ($5 a month) allows 30 s.
+
+Deploying, once, from the project folder:
+1. `npx wrangler@3 login`
+2. `npx wrangler@3 d1 create kumquat`, then paste the id it prints into
+   `wrangler.toml`
+3. `npm run api:schema`
+4. `npx wrangler@3 secret put SALT` (any long random string)
+5. `npm run api:deploy`, then build the game with
+   `VITE_API=https://kumquat-api.<account>.workers.dev npm run build`
+
 ## Open
 - None. D53 closed the last two.

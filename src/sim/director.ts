@@ -870,7 +870,9 @@ export class Director {
     this.exiled.push(id);
     this.threads.apply([{ op: 'close', kind: 'seclusion', subject: id }], this.state.day);
     this.bonds.tick(this.state.day, this.present, this.rel);
-    return { code: encodeTraveller(traveller), left: v.name };
+    const code = encodeTraveller(traveller);
+    this.sent.push(code);
+    return { code, left: v.name };
   }
 
   /** Somebody was killed on this island. The run is over, and it ended
@@ -970,6 +972,9 @@ export class Director {
   /** Who has been sent away. They stay in `cast` so the Burn Book still
    *  resolves their name, but they are gone from everything else. */
   readonly exiled: VillagerId[] = [];
+  /** The Void codes of everyone exiled, in order: what the island sends
+   *  out into the shared pool when the run is posted. */
+  readonly sent: string[] = [];
 
   /** Children whose parents are not both in camp. Exile, seclusion, going
    *  missing and dying all do this, so there were four ways to orphan a

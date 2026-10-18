@@ -21,7 +21,10 @@
     "arcs": "node --experimental-strip-types tools/arcs.ts",
     "standing": "node --experimental-strip-types tools/standing.ts",
     "flow": "node --experimental-strip-types tools/flow.ts",
-    "variety": "node --experimental-strip-types tools/variety.ts"
+    "variety": "node --experimental-strip-types tools/variety.ts",
+    "api:dev": "npx -y wrangler@3 dev",
+    "api:schema": "npx -y wrangler@3 d1 execute kumquat --remote --file server/schema.sql",
+    "api:deploy": "npx -y wrangler@3 deploy"
   },
   "devDependencies": {
     "@rolldown/binding-linux-arm64-gnu": "^1.2.14",

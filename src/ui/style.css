@@ -181,3 +181,5 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .clip-canvas { height:min(72vh, calc((100vw - 32px) * 16 / 9)); aspect-ratio:9 / 16; border-radius:16px; background:#0D1310; }
 .clip-status { color:var(--muted, #8A9A8E); font-size:14px; min-height:18px; }
 .clip .actions { width:min(100%, 420px); }
+.recap-head .rank { color:#FF8A42; font-weight:700; font-size:15px; margin-top:6px; min-height:0 }
+.recap-head .rank:empty { display:none }

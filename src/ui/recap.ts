@@ -9,14 +9,28 @@
 import type { Recap } from '../sim/recap.ts';
 import { el, mount } from './el.ts';
 import { shareCardBlob } from './sharecard.ts';
+import type { Standing } from '../net/api.ts';
 
-export function recapScreen(into: HTMLElement, r: Recap, islandLabel: string, onAgain: () => void): void {
+export function recapScreen(
+  into: HTMLElement, r: Recap, islandLabel: string, onAgain: () => void,
+  standing: Promise<Standing | null> = Promise.resolve(null)
+): void {
+  // Where this island sits among today's, when the server answers. Until
+  // then, and if it never does, the line is simply absent.
+  const rank = el('div', { class: 'rank' });
+  let rankText = '';
+  void standing.then(s => {
+    if (!s || s.players < 2) return;
+    const p = Math.round(s.percentile), n = `today's ${s.players.toLocaleString()} islands`;
+    rankText = p >= 50 ? `Top ${Math.max(1, 100 - p)}% of ${n}.` : p > 0 ? `Better than ${p}% of ${n}.` : `The roughest of ${n}.`;
+    rank.textContent = rankText;
+  });
   const share = async (btn: HTMLButtonElement) => {
     btn.disabled = true;
     try {
       const blob = await shareCardBlob(r, islandLabel);
       const file = new File([blob], `kumquat-${islandLabel}.png`, { type: 'image/png' });
-      const text = `Camaraderie ${r.score} · ${r.label}. The Kumquat Generation, island ${islandLabel}.`;
+      const text = `Camaraderie ${r.score} · ${r.label}.${rankText ? ' ' + rankText : ''} The Kumquat Generation, island ${islandLabel}.`;
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text });
       } else {
@@ -40,6 +54,7 @@ export function recapScreen(into: HTMLElement, r: Recap, islandLabel: string, on
       el('div', { class: 'kicker' }, 'Camaraderie'),
       el('div', { class: 'score' }, String(r.score)),
       el('div', { class: 'label' }, r.label),
+      rank,
       el('div', { class: 'peace' }, r.peace),
       el('div', { class: 'facts' }, r.facts),
       el('div', { class: 'ending' }, r.ending)

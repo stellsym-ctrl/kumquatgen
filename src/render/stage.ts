@@ -54,6 +54,8 @@ const BY_CARD: Partial<Record<CardKind, Record<string, Stance>>> = {
   basket: { accuser: 'argue', giver: 'away', thanked: 'idle' },
   dinner: { giver: 'handover', thanked: 'comfort', accuser: 'crossed' },
   credit: { show: 'air', worker: 'crossed' },
+  campaign: { holder: 'argue', target: 'argue', neutral: 'crossed', swing: 'idle' },
+  blanket: { a: 'comfort', b: 'comfort', friend: 'away' },
   foundout: { goer: 'sulk', partner: 'argue', third: 'away' },
   reckoning: { holder: 'argue', target: 'away', witness: 'comfort' },
   ultimatum: { holder: 'argue', target: 'away', witness: 'crossed' }

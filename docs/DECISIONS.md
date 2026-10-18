@@ -1776,5 +1776,33 @@ policies and checks every epilogue names its own people, has no broken
 slots or gendered pronouns, gives at least three different titles, and
 only lets people who are still on the island speak.
 
+## D68 — The Vote Before the Vote, and The Wrong Blanket
+The review's priority 2, for two existing arcs: add the intermediate scene.
+
+- **Everyone says they're neutral** (campaign). While an ultimatum is in
+  its three days (at least one day in, time left), both sides are asking
+  people to pick one: the most even-tempered villager refuses, and the
+  target courts the most undecided by covering a shift. *No campaigning*
+  (both sides glare), *let them talk to people* (the undecided leans to the
+  target; the holder holds a grudge against the neutral one), or *have it
+  out in the open* (the one with lower standing comes off worse in public).
+  Fires on 21% of skilled islands, which is the share that stall an
+  ultimatum. No option wins more than 18% of paired seeds.
+- **The wrong blanket** (days 5-9). Two people drawing close (+45 to +89,
+  not yet a couple) and the friend of one of them who used to sit with
+  them every evening. *Drop it*, *let the island talk* (they get closer, the
+  friend holds being dropped against them), or *ask them* (if they are
+  close enough they admit it, otherwise it was a cold night and they stop
+  sitting together). Fade to black; social, not sexual. 58% of islands.
+
+Day shaping (D66) favours a missing story role, which pushed the
+once-per-island arcs from about half of islands to two thirds; their
+weights are lowered so each is back near half and islands differ.
+
+Balance (800 fresh islands): skilled camaraderie 40, survival 69%;
+careless 21 / 30%. The skilled ultimatum rate is 32%, just under its
+35-50% gate; it was 40% before day shaping, which now favours other
+continuations on the days it could fire.
+
 ## Open
 - None. D53 closed the last two.

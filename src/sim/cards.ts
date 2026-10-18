@@ -21,7 +21,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout' | 'payback' | 'yes' | 'promise' | 'basket' | 'dinner' | 'credit';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout' | 'payback' | 'yes' | 'promise' | 'basket' | 'dinner' | 'credit' | 'campaign' | 'blanket';
 
 /** A card scheduled by an earlier choice (D62): the storyline continues
  *  on a later day with the same people. Generators that answer one read
@@ -402,6 +402,9 @@ export const MEMORY_PHRASE: Record<string, string> = {
   basket: 'the basket behind the stove',
   dinner: 'the dinner',
   credit: 'the toast',
+  neutral: 'refusing to take a side',
+  abandoned: 'being dropped for someone else',
+  hearing: 'the hearing by the fire',
   storm: 'the night of the storm',
   thecove: 'the cove',
   lied: 'the lie about the cove'
@@ -634,7 +637,7 @@ export const VOW_STRESS = 60;
 const promise: Generator = {
   kind: 'promise',
   from: 3, until: 6,
-  weight: c => (promisePair(c) ? 2 : 0),
+  weight: c => (promisePair(c) ? 1 : 0),
   build(c) {
     const { a, p } = promisePair(c)!;
     const w = counterpart(c, a, v => v.axes.attention, [p.id]);
@@ -707,7 +710,7 @@ function basketFor(c: Ctx): { a: Villager; b: Villager; m: Memory; acc: Villager
 const basket: Generator = {
   kind: 'basket',
   from: 5, until: 11,
-  weight: c => (basketFor(c) ? 2 : 0),
+  weight: c => (basketFor(c) ? 1.2 : 0),
   build(c) {
     const { a, b, acc } = basketFor(c)!;
     const roles = { giver: a.id, thanked: b.id, accuser: acc.id };
@@ -843,7 +846,7 @@ const AT: Record<string, string> = { fields: 'in', dock: 'at', beach: 'on', camp
 const credit: Generator = {
   kind: 'credit',
   from: 5, until: 9,
-  weight: c => (creditPair(c) ? 2 : 0),
+  weight: c => (creditPair(c) ? 1.4 : 0),
   build(c) {
     const { w, s } = creditPair(c)!;
     const where = WHERE[c.assignment[w.id]!] ?? 'the fields';
@@ -893,6 +896,161 @@ const credit: Generator = {
           memory: null,
           world: once,
           outcome: `${s.name} thanked ${w.name} quietly, by the water. Nobody else ever heard about it, which is what ${w.name} will remember.`
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: an ultimatum given its three days, at least a day in, with time
+ *  left — the window for The Vote Before the Vote (D68). */
+function campaignFor(c: Ctx): { holder: Villager; target: Villager } | null {
+  for (const t of c.threads.active('ultimatum')) {
+    if (c.threads.age(t, c.day) < 1 || (t.deadline ?? Infinity) <= c.day || c.world.has('campaign', t.subject)) continue;
+    const holder = c.cast.find(v => v.id === t.subject), target = c.cast.find(v => v.id === t.state.target);
+    if (holder && target && c.cast.length >= 4) return { holder, target };
+  }
+  return null;
+}
+
+/** The Vote Before the Vote: the three days of an ultimatum, spent
+ *  campaigning. The decision at the end is made by the island these days
+ *  leave behind. */
+const campaign: Generator = {
+  kind: 'campaign',
+  weight: c => (campaignFor(c) ? 22 : 0),
+  build(c) {
+    const { holder, target } = campaignFor(c)!;
+    const neutral = highest(c, v => v.axes.loyalty - v.axes.volatility, [holder.id, target.id]);
+    const swing = lowest(c, v => Math.abs(c.rel.get(v.id, holder.id).affinity - c.rel.get(v.id, target.id).affinity), [holder.id, target.id, neutral.id]);
+    const once: WorldOp[] = [{ op: 'build', kind: 'campaign', owner: holder.id }];
+    const lower = standingOf(c, holder.id) <= standingOf(c, target.id) ? holder : target;
+    const higher = lower === holder ? target : holder;
+    return {
+      kind: 'campaign',
+      kicker: `The camp · ${holder.name} or ${target.name}`,
+      title: "Everyone says they're neutral",
+      prompt: `Since the ultimatum, ${holder.name} and ${target.name} have both been asking people to pick a side. ${neutral.name} refuses to, and ${holder.name} has taken that personally. ${target.name} has offered to cover a shift for ${swing.name} tomorrow, which nobody thinks is a coincidence.`,
+      cast: [holder.id, target.id, neutral.id, swing.id],
+      roles: { holder: holder.id, target: target.id, neutral: neutral.id, swing: swing.id },
+      options: [
+        {
+          id: 'forbid',
+          label: 'No campaigning',
+          effects: [
+            { from: holder.id, to: target.id, affinity: -6, respect: 0 },
+            { from: target.id, to: holder.id, affinity: -4, respect: 0 }
+          ],
+          rations: 0, stress: [[holder.id, 12], [target.id, 10]],
+          memory: null, world: once,
+          outcome: `Nobody campaigned, out loud. ${holder.name} and ${target.name} spent the day glaring instead.`
+        },
+        {
+          id: 'allow',
+          label: 'Let them talk to people',
+          effects: [
+            { from: swing.id, to: target.id, affinity: 12, respect: 4 },
+            { from: swing.id, to: holder.id, affinity: -6, respect: -2 },
+            { from: neutral.id, to: holder.id, affinity: -10, respect: -4 },
+            { from: holder.id, to: neutral.id, affinity: -10, respect: -4 }
+          ],
+          rations: 0, stress: [[neutral.id, 10]],
+          memory: { day: c.day, holder: holder.id, about: neutral.id, kind: 'neutral', weight: -12 },
+          alsoMemory: { day: c.day, holder: swing.id, about: target.id, kind: 'covered', weight: 12 },
+          world: once,
+          outcome: `${swing.name} is leaning toward ${target.name} now. ${holder.name} has stopped speaking to ${neutral.name}.`
+        },
+        {
+          id: 'hearing',
+          label: 'Have it out in the open',
+          effects: [
+            { from: holder.id, to: target.id, affinity: -8, respect: -4 },
+            { from: target.id, to: holder.id, affinity: -8, respect: -4 }
+          ],
+          rations: 0, stress: [[holder.id, 8], [target.id, 8]],
+          humiliates: { subject: lower.id, severity: 0.4 },
+          acclaims: { subject: higher.id, severity: 0.25 },
+          memory: { day: c.day, holder: lower.id, about: higher.id, kind: 'hearing', weight: -14 },
+          world: once,
+          outcome: `It all came out by the fire. ${higher.name} came off better, and ${lower.name} knows it.`
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: two people drawing close, and a friend of one of them left out. */
+function blanketFor(c: Ctx): { a: Villager; b: Villager; f: Villager } | null {
+  let best: { a: Villager; b: Villager; f: Villager; w: number } | null = null;
+  for (const a of c.cast) for (const b of c.cast) {
+    if (a.id >= b.id || c.world.has('blanket', a.id) || c.world.has('blanket', b.id)) continue;
+    const w = Math.min(c.rel.get(a.id, b.id).affinity, c.rel.get(b.id, a.id).affinity);
+    if (w < 45 || w >= 90 || (best && w <= best.w)) continue;
+    const f = c.cast.filter(v => v !== a && v !== b)
+      .map(v => ({ v, k: Math.max(c.rel.get(v.id, a.id).affinity, c.rel.get(v.id, b.id).affinity) }))
+      .filter(x => x.k >= 30).sort((x, y) => y.k - x.k || (x.v.id < y.v.id ? -1 : 1))[0];
+    if (f) best = { a, b, f: f.v, w };
+  }
+  return best;
+}
+
+/** The Wrong Blanket: the early, gossiped-about stage of an attraction,
+ *  before the island's couple mechanics apply, and the friend it costs. */
+const blanket: Generator = {
+  kind: 'blanket',
+  from: 5, until: 9,
+  weight: c => (blanketFor(c) ? 1.6 : 0),
+  build(c) {
+    const { a: x, b: y, f } = blanketFor(c)!;
+    // The friend's friend is the one they are losing.
+    const [a, b] = c.rel.get(f.id, x.id).affinity >= c.rel.get(f.id, y.id).affinity ? [x, y] : [y, x];
+    const mutual = Math.min(c.rel.get(a.id, b.id).affinity, c.rel.get(b.id, a.id).affinity);
+    const once: WorldOp[] = [{ op: 'build', kind: 'blanket', owner: a.id }, { op: 'build', kind: 'blanket', owner: b.id }];
+    return {
+      kind: 'blanket',
+      kicker: 'The camp · two nights running',
+      title: 'The wrong blanket',
+      prompt: `A blanket from the shelter ${a.name} sleeps in has turned up in the one ${b.name} sleeps in, two nights running. ${f.name}, who used to sit with ${a.name} every evening, has noticed. So has everyone else.`,
+      cast: [a.id, b.id, f.id],
+      roles: { a: a.id, b: b.id, friend: f.id },
+      options: [
+        {
+          id: 'hush',
+          label: 'Tell everyone to drop it',
+          effects: [
+            { from: a.id, to: b.id, affinity: 4, respect: 0 },
+            { from: b.id, to: a.id, affinity: 4, respect: 0 },
+            { from: f.id, to: a.id, affinity: -4, respect: 0 }
+          ],
+          rations: 0, stress: [[f.id, 8]],
+          memory: null, world: once,
+          outcome: `Nobody mentioned the blanket again, which made it the only thing anyone was thinking about.`
+        },
+        {
+          id: 'let',
+          label: 'Let the island talk',
+          effects: [
+            { from: a.id, to: b.id, affinity: 8, respect: 0 },
+            { from: b.id, to: a.id, affinity: 8, respect: 0 },
+            { from: f.id, to: a.id, affinity: -12, respect: -4 }
+          ],
+          rations: 0, stress: [[a.id, 6], [b.id, 6]],
+          memory: { day: c.day, holder: f.id, about: a.id, kind: 'abandoned', weight: -14 },
+          world: once,
+          outcome: `By dinner the island had decided ${a.name} and ${b.name} were a thing. By breakfast they were a bit more of one. ${f.name} ate alone.`
+        },
+        {
+          id: 'ask',
+          label: 'Ask them about it',
+          effects: mutual >= 60
+            ? [{ from: a.id, to: b.id, affinity: 10, respect: 2 }, { from: b.id, to: a.id, affinity: 10, respect: 2 }, { from: f.id, to: a.id, affinity: 4, respect: 4 }]
+            : [{ from: a.id, to: b.id, affinity: -6, respect: 0 }, { from: b.id, to: a.id, affinity: -6, respect: 0 }, { from: f.id, to: a.id, affinity: 2, respect: 2 }],
+          rations: 0, stress: [[a.id, 10], [b.id, 10]],
+          memory: null, world: once,
+          threadKey: mutual >= 60 ? 'blanket.ask.yes' : 'blanket.ask.no',
+          outcome: mutual >= 60
+            ? `${a.name} and ${b.name} admitted it, sort of. ${f.name} was the first to say good, which was kind.`
+            : `It was just a cold night, apparently. ${a.name} and ${b.name} have been very careful not to sit together since.`
         }
       ]
     };
@@ -2709,9 +2867,9 @@ export type StoryRole = 'continuation' | 'development' | 'conflict' | 'light';
 export const STORY_ROLE: Record<CardKind, StoryRole> = {
   payback: 'continuation', dinner: 'continuation', returning: 'continuation', confession: 'continuation',
   foundout: 'continuation', favour: 'continuation', newcomer: 'continuation', ultimatum: 'continuation',
-  missing: 'continuation', reckoning: 'continuation', orphan: 'continuation', sickness: 'continuation',
+  missing: 'continuation', reckoning: 'continuation', orphan: 'continuation', sickness: 'continuation', campaign: 'continuation',
   promise: 'development', procreate: 'development', storm: 'development', seclusion: 'development',
-  yes: 'development', credit: 'development', basket: 'development', mediation: 'development',
+  yes: 'development', credit: 'development', basket: 'development', mediation: 'development', blanket: 'development',
   grudge: 'conflict', exposure: 'conflict', labour: 'conflict', cleanse: 'conflict', knife: 'conflict', vanishing: 'conflict',
   spectacle: 'light', vanity: 'light'
 };
@@ -2720,7 +2878,7 @@ export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
   vanishing, missing, seclusion, newcomer, returning, knife, reckoning,
   procreate, orphan, favour, ultimatum, storm, confession, foundout, payback,
-  yes, promise, basket, dinner, credit
+  yes, promise, basket, dinner, credit, campaign, blanket
 ];
 
 export interface ForecastEntry {

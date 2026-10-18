@@ -78,6 +78,8 @@ export function skilled(card: Card, rations = 90, day = 1): Option {
   if (card.kind === 'basket') return card.options.find(o => o.id === 'private')!;
   if (card.kind === 'dinner') return card.options.find(o => o.id === (rations >= 50 ? 'invite' : 'return'))!;
   if (card.kind === 'credit') return card.options.find(o => o.id === 'expose')!;
+  if (card.kind === 'campaign') return card.options.find(o => o.id === 'hearing')!;
+  if (card.kind === 'blanket') return card.options.find(o => o.id === 'ask')!;
   // Tell the truth. The lie is a bet a good player does not take.
   if (card.kind === 'confession') return card.options.find(o => o.id === 'tell')!;
   // Get between them, always. Watching is what a careless island does.

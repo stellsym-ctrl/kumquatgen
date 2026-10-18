@@ -6,7 +6,7 @@ const chat = JSON.parse(readFileSync('src/content/chat.json', 'utf8'));
 const templates = JSON.parse(readFileSync('src/content/templates.json', 'utf8'));
 const keys = Object.keys(chat).filter(k => !k.startsWith('_'));
 
-const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem','finder','holder','witness','target','parentA','parentB','taker','child','debtor','creditor','friend','third','partner','helper','asker','taker','promiser','giver','thanked','accuser']);
+const ROLES = new Set(['slacker','worker','diva','other','quiet','a','b','mediator','holder','about','sick','goer','refuser','show','teller','subject','walker','lost','goer','refuser','leaver','closest','anchor','warm','back','against','forThem','finder','holder','witness','target','parentA','parentB','taker','child','debtor','creditor','friend','third','partner','helper','asker','taker','promiser','giver','thanked','accuser','neutral','swing']);
 const SLOTS = new Set([...[...ROLES].map(r => r.toUpperCase()), 'MEM','DAY','DAYS','N','PLACE','ODDS','CROWD','KEEN','WHY','STRANGER','YES','OF','WEIGHT','SINCE','CHILD']);
 const GENDERED = /\b(he|she|him|her|his|hers|himself|herself)\b/i;
 
@@ -23,6 +23,8 @@ const ROLES_BY_KIND = {
   basket:    ['giver', 'thanked', 'accuser', 'other'],
   dinner:    ['giver', 'thanked', 'accuser', 'other'],
   credit:    ['show', 'worker', 'other'],
+  campaign:  ['holder', 'target', 'neutral', 'swing', 'other'],
+  blanket:   ['a', 'b', 'friend', 'other'],
   vanity:    ['diva', 'other'],
   cleanse:   ['diva', 'quiet', 'other'],
   mediation: ['a', 'b', 'mediator', 'other'],

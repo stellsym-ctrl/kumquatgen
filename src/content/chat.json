@@ -6087,5 +6087,561 @@
     "no"
    ]
   ]
+ ],
+ "campaign.forbid": [
+  [
+   [
+    "holder",
+    "so we are just not allowed to talk now"
+   ],
+   [
+    "other",
+    "about that. yes"
+   ],
+   [
+    "holder",
+    "great. democracy"
+   ]
+  ],
+  [
+   [
+    "target",
+    "i was not campaigning, i was being friendly"
+   ],
+   [
+    "holder",
+    "you were friendly to everyone at once"
+   ],
+   [
+    "other",
+    "that is called campaigning"
+   ]
+  ],
+  [
+   [
+    "neutral",
+    "thank you. genuinely"
+   ],
+   [
+    "holder",
+    "this is not a win for you"
+   ],
+   [
+    "neutral",
+    "it feels a bit like one"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the quietest day we have had in a week"
+   ],
+   [
+    "target",
+    "the loudest silence i have ever heard"
+   ],
+   [
+    "holder",
+    "agreed, for once"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "fine. no campaigning"
+   ],
+   [
+    "target",
+    "fine"
+   ],
+   [
+    "holder",
+    "but everyone knows what i think"
+   ],
+   [
+    "other",
+    "everyone has known for days"
+   ]
+  ]
+ ],
+ "campaign.allow": [
+  [
+   [
+    "swing",
+    "{TARGET} has been very nice to me today"
+   ],
+   [
+    "holder",
+    "i wonder why"
+   ],
+   [
+    "swing",
+    "because i am delightful"
+   ],
+   [
+    "other",
+    "it is the shift"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "{NEUTRAL} will not even look at me"
+   ],
+   [
+    "neutral",
+    "i will look at you when you stop asking me to vote"
+   ],
+   [
+    "holder",
+    "so never"
+   ]
+  ],
+  [
+   [
+    "target",
+    "i am just asking people how they feel"
+   ],
+   [
+    "holder",
+    "you are asking people how they VOTE"
+   ],
+   [
+    "swing",
+    "both, honestly"
+   ]
+  ],
+  [
+   [
+    "neutral",
+    "i am not on a side"
+   ],
+   [
+    "holder",
+    "not being on a side is a side"
+   ],
+   [
+    "neutral",
+    "that is not how sides work"
+   ],
+   [
+    "other",
+    "it kind of is here"
+   ]
+  ],
+  [
+   [
+    "other",
+    "there are flyers now. hand drawn flyers"
+   ],
+   [
+    "target",
+    "not mine"
+   ],
+   [
+    "holder",
+    "not mine"
+   ],
+   [
+    "swing",
+    "mine. i was bored"
+   ]
+  ]
+ ],
+ "campaign.hearing": [
+  [
+   [
+    "holder",
+    "i said what i needed to say"
+   ],
+   [
+    "target",
+    "so did i"
+   ],
+   [
+    "other",
+    "so did everyone. for two hours"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was the longest dinner of my life"
+   ],
+   [
+    "neutral",
+    "and the least food"
+   ],
+   [
+    "swing",
+    "i learned a lot about both of them"
+   ]
+  ],
+  [
+   [
+    "target",
+    "i think it went well"
+   ],
+   [
+    "holder",
+    "it went well for you"
+   ],
+   [
+    "target",
+    "that is exactly what i just said"
+   ]
+  ],
+  [
+   [
+    "holder",
+    "i should not have brought up the bucket"
+   ],
+   [
+    "other",
+    "you really should not have brought up the bucket"
+   ],
+   [
+    "target",
+    "the bucket was low"
+   ]
+  ],
+  [
+   [
+    "swing",
+    "so who won"
+   ],
+   [
+    "neutral",
+    "nobody wins a hearing"
+   ],
+   [
+    "other",
+    "{TARGET} won the hearing"
+   ]
+  ]
+ ],
+ "blanket.hush": [
+  [
+   [
+    "other",
+    "we are not talking about the blanket"
+   ],
+   [
+    "a",
+    "thank you"
+   ],
+   [
+    "other",
+    "even though it is right there"
+   ],
+   [
+    "b",
+    "it is a normal blanket"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "nobody is saying anything so i will not either"
+   ],
+   [
+    "a",
+    "there is nothing to say"
+   ],
+   [
+    "friend",
+    "i said i would not"
+   ]
+  ],
+  [
+   [
+    "b",
+    "it was cold"
+   ],
+   [
+    "a",
+    "very cold"
+   ],
+   [
+    "other",
+    "nobody asked"
+   ],
+   [
+    "b",
+    "right"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i am respecting the no blanket talk rule"
+   ],
+   [
+    "friend",
+    "same"
+   ],
+   [
+    "other",
+    "with great difficulty"
+   ]
+  ],
+  [
+   [
+    "a",
+    "can we eat"
+   ],
+   [
+    "friend",
+    "we can eat. separately, apparently"
+   ],
+   [
+    "a",
+    "what does that mean"
+   ],
+   [
+    "friend",
+    "nothing"
+   ]
+  ]
+ ],
+ "blanket.let": [
+  [
+   [
+    "other",
+    "{A} and {B} sitting by the fire"
+   ],
+   [
+    "a",
+    "stop"
+   ],
+   [
+    "other",
+    "s-h-a-r-i-n-g a blanket"
+   ],
+   [
+    "b",
+    "that does not even rhyme"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "so i guess you are busy tonight"
+   ],
+   [
+    "a",
+    "i was going to come find you"
+   ],
+   [
+    "friend",
+    "sure"
+   ]
+  ],
+  [
+   [
+    "b",
+    "is everyone looking at us"
+   ],
+   [
+    "a",
+    "everyone is looking at us"
+   ],
+   [
+    "other",
+    "we are looking at you"
+   ]
+  ],
+  [
+   [
+    "other",
+    "i give it a week"
+   ],
+   [
+    "friend",
+    "i give it less"
+   ],
+   [
+    "a",
+    "we can hear you"
+   ],
+   [
+    "other",
+    "we know"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "we used to do the dishes together"
+   ],
+   [
+    "a",
+    "we can still do the dishes together"
+   ],
+   [
+    "friend",
+    "three of us now, is it"
+   ]
+  ]
+ ],
+ "blanket.ask.yes": [
+  [
+   [
+    "a",
+    "fine. yes. maybe"
+   ],
+   [
+    "b",
+    "definitely maybe"
+   ],
+   [
+    "friend",
+    "good. i mean it. good"
+   ],
+   [
+    "other",
+    "finally"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "i am happy for you"
+   ],
+   [
+    "a",
+    "really?"
+   ],
+   [
+    "friend",
+    "mostly. give me a day on the rest"
+   ]
+  ],
+  [
+   [
+    "b",
+    "so that was embarrassing"
+   ],
+   [
+    "a",
+    "it was honest"
+   ],
+   [
+    "b",
+    "honest and embarrassing"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we all knew"
+   ],
+   [
+    "a",
+    "how"
+   ],
+   [
+    "other",
+    "the blanket"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "just do not stop sitting with me at breakfast"
+   ],
+   [
+    "a",
+    "never"
+   ],
+   [
+    "b",
+    "i also like breakfast"
+   ],
+   [
+    "friend",
+    "we will see"
+   ]
+  ]
+ ],
+ "blanket.ask.no": [
+  [
+   [
+    "a",
+    "it was just cold"
+   ],
+   [
+    "b",
+    "so cold"
+   ],
+   [
+    "other",
+    "right"
+   ],
+   [
+    "a",
+    "it is a cold island"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "so nothing is going on"
+   ],
+   [
+    "a",
+    "nothing"
+   ],
+   [
+    "b",
+    "nothing"
+   ],
+   [
+    "friend",
+    "then why are you both standing so far apart"
+   ]
+  ],
+  [
+   [
+    "b",
+    "i am returning the blanket"
+   ],
+   [
+    "a",
+    "keep it, honestly"
+   ],
+   [
+    "other",
+    "see this is the problem"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so that was awkward"
+   ],
+   [
+    "a",
+    "only because you made it awkward"
+   ],
+   [
+    "other",
+    "i asked one question"
+   ]
+  ],
+  [
+   [
+    "friend",
+    "good"
+   ],
+   [
+    "a",
+    "good what"
+   ],
+   [
+    "friend",
+    "nothing. just good"
+   ]
+  ]
  ]
 }

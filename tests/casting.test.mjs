@@ -47,7 +47,7 @@ test('one pair dominates a run rather than damage scattering', () => {
 // has stopped being an arc.
 // Sickness counts with the arcs: how often it appears is a question of how
 // often people fall ill, not of how casting spreads the rotation.
-const ARC_KINDS = new Set(['sickness', 'vanishing', 'missing', 'seclusion', 'newcomer', 'returning', 'knife', 'reckoning', 'procreate', 'orphan', 'favour', 'ultimatum', 'storm', 'confession', 'foundout', 'payback', 'yes', 'promise', 'basket', 'dinner', 'credit']);
+const ARC_KINDS = new Set(['sickness', 'vanishing', 'missing', 'seclusion', 'newcomer', 'returning', 'knife', 'reckoning', 'procreate', 'orphan', 'favour', 'ultimatum', 'storm', 'confession', 'foundout', 'payback', 'yes', 'promise', 'basket', 'dinner', 'credit', 'campaign', 'blanket']);
 
 test('concentrating pairs does not make one card kind dominate', () => {
   const totals = new Map();

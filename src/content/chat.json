@@ -4919,5 +4919,1173 @@
     "pretty sure this is about me"
    ]
   ]
+ ],
+ "yes.rest": [
+  [
+   [
+    "asker",
+    "so who is doing the dock today"
+   ],
+   [
+    "other",
+    "you are"
+   ],
+   [
+    "asker",
+    "oh"
+   ],
+   [
+    "helper",
+    "zzz"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "did anyone know {HELPER} was doing the water run as well"
+   ],
+   [
+    "other",
+    "no"
+   ],
+   [
+    "asker",
+    "no"
+   ],
+   [
+    "helper",
+    "now you know"
+   ]
+  ],
+  [
+   [
+    "helper",
+    "i slept for nine hours"
+   ],
+   [
+    "asker",
+    "we noticed. we noticed a lot of things today"
+   ],
+   [
+    "helper",
+    "good"
+   ]
+  ],
+  [
+   [
+    "other",
+    "today was so much harder than yesterday"
+   ],
+   [
+    "helper",
+    "yes"
+   ],
+   [
+    "other",
+    "oh. OH."
+   ],
+   [
+    "taker",
+    "we owe {HELPER} like six days of work"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "sorry i kept asking"
+   ],
+   [
+    "helper",
+    "you did not know"
+   ],
+   [
+    "asker",
+    "i think i kind of knew"
+   ],
+   [
+    "helper",
+    "that is the part i am thinking about"
+   ]
+  ]
+ ],
+ "yes.share": [
+  [
+   [
+    "taker",
+    "why am i doing the nets"
+   ],
+   [
+    "other",
+    "because {HELPER} did them all week"
+   ],
+   [
+    "taker",
+    "{HELPER} did the nets ALL week??"
+   ],
+   [
+    "helper",
+    "and the water"
+   ]
+  ],
+  [
+   [
+    "helper",
+    "thank you for picking it up"
+   ],
+   [
+    "taker",
+    "i did not pick it up. it was handed to me"
+   ],
+   [
+    "helper",
+    "still"
+   ]
+  ],
+  [
+   [
+    "taker",
+    "my hands have never hurt like this"
+   ],
+   [
+    "helper",
+    "welcome"
+   ],
+   [
+    "other",
+    "harsh"
+   ],
+   [
+    "helper",
+    "accurate"
+   ]
+  ],
+  [
+   [
+    "other",
+    "the work got done"
+   ],
+   [
+    "taker",
+    "by two people complaining the whole time"
+   ],
+   [
+    "helper",
+    "that is how it gets done when it is not me"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "{TAKER} has been sighing for four hours"
+   ],
+   [
+    "taker",
+    "{TAKER} has earned every sigh"
+   ],
+   [
+    "helper",
+    "i used to sigh quietly"
+   ]
+  ]
+ ],
+ "yes.insist": [
+  [
+   [
+    "asker",
+    "see, it got done"
+   ],
+   [
+    "helper",
+    "it did"
+   ],
+   [
+    "asker",
+    "so we are fine"
+   ],
+   [
+    "other",
+    "i do not think we are fine"
+   ]
+  ],
+  [
+   [
+    "helper",
+    "finished"
+   ],
+   [
+    "asker",
+    "thank you!!"
+   ],
+   [
+    "helper",
+    "do not"
+   ]
+  ],
+  [
+   [
+    "other",
+    "{HELPER} has not spoken since lunch"
+   ],
+   [
+    "asker",
+    "probably tired"
+   ],
+   [
+    "other",
+    "that is one word for it"
+   ]
+  ],
+  [
+   [
+    "helper",
+    "for the record, i asked for help three times"
+   ],
+   [
+    "asker",
+    "i thought you were just saying that"
+   ],
+   [
+    "other",
+    "that was the help part"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "why is {HELPER} sitting so far from the fire"
+   ],
+   [
+    "taker",
+    "have a guess"
+   ],
+   [
+    "asker",
+    "i really cannot"
+   ],
+   [
+    "helper",
+    "that is the problem"
+   ]
+  ]
+ ],
+ "promise.public": [
+  [
+   [
+    "promiser",
+    "i said it and i meant it. i will come"
+   ],
+   [
+    "asker",
+    "in front of everyone"
+   ],
+   [
+    "promiser",
+    "in front of everyone"
+   ],
+   [
+    "other",
+    "noted. formally"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was weirdly moving"
+   ],
+   [
+    "asker",
+    "shut up"
+   ],
+   [
+    "promiser",
+    "you are welcome"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "you cannot take it back now"
+   ],
+   [
+    "promiser",
+    "why would i take it back"
+   ],
+   [
+    "other",
+    "people take things back all the time here"
+   ]
+  ],
+  [
+   [
+    "other",
+    "does it go both ways"
+   ],
+   [
+    "promiser",
+    "{ASKER}?"
+   ],
+   [
+    "asker",
+    "obviously"
+   ],
+   [
+    "other",
+    "nobody asked me but i am also available"
+   ]
+  ],
+  [
+   [
+    "promiser",
+    "wherever you are"
+   ],
+   [
+    "asker",
+    "even the ridge"
+   ],
+   [
+    "promiser",
+    "especially the ridge. that is where you always are"
+   ]
+  ]
+ ],
+ "promise.private": [
+  [
+   [
+    "asker",
+    "thank you for last night"
+   ],
+   [
+    "promiser",
+    "we said we would not talk about it"
+   ],
+   [
+    "asker",
+    "i am not. i am thanking you"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what were you two whispering about"
+   ],
+   [
+    "promiser",
+    "rations"
+   ],
+   [
+    "asker",
+    "yes. rations"
+   ],
+   [
+    "other",
+    "sure"
+   ]
+  ],
+  [
+   [
+    "promiser",
+    "you know i meant it"
+   ],
+   [
+    "asker",
+    "i know"
+   ],
+   [
+    "promiser",
+    "good. that is all"
+   ]
+  ],
+  [
+   [
+    "other",
+    "you two seem close today"
+   ],
+   [
+    "asker",
+    "we are always close"
+   ],
+   [
+    "other",
+    "closer then"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "nobody else knows"
+   ],
+   [
+    "promiser",
+    "nobody else needs to"
+   ],
+   [
+    "other",
+    "i literally heard all of it"
+   ],
+   [
+    "promiser",
+    "nobody ELSE"
+   ]
+  ]
+ ],
+ "promise.caution": [
+  [
+   [
+    "promiser",
+    "i just think we should not promise things out here"
+   ],
+   [
+    "asker",
+    "you said yes first"
+   ],
+   [
+    "promiser",
+    "and then i thought about it"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "so if i go missing"
+   ],
+   [
+    "promiser",
+    "someone will come"
+   ],
+   [
+    "asker",
+    "someone"
+   ],
+   [
+    "other",
+    "oof"
+   ]
+  ],
+  [
+   [
+    "other",
+    "that was the fastest anyone has ever taken anything back"
+   ],
+   [
+    "promiser",
+    "i did not take it back"
+   ],
+   [
+    "asker",
+    "you did a bit"
+   ]
+  ],
+  [
+   [
+    "promiser",
+    "it is not about you"
+   ],
+   [
+    "asker",
+    "it is a bit about me"
+   ],
+   [
+    "promiser",
+    "fair"
+   ]
+  ],
+  [
+   [
+    "asker",
+    "forget i asked"
+   ],
+   [
+    "promiser",
+    "i will come though. probably"
+   ],
+   [
+    "asker",
+    "PROBABLY"
+   ],
+   [
+    "other",
+    "do not make it worse"
+   ]
+  ]
+ ],
+ "basket.confront": [
+  [
+   [
+    "accuser",
+    "eight. kumquats."
+   ],
+   [
+    "giver",
+    "i know how many there were"
+   ],
+   [
+    "accuser",
+    "so does everyone now"
+   ],
+   [
+    "thanked",
+    "what is going on"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "i was going to explain"
+   ],
+   [
+    "accuser",
+    "when"
+   ],
+   [
+    "giver",
+    "not in front of the whole camp"
+   ],
+   [
+    "other",
+    "well"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so what were they for"
+   ],
+   [
+    "giver",
+    "none of your business"
+   ],
+   [
+    "accuser",
+    "it is literally everyone's business, it is food"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "i just think we deserve to know"
+   ],
+   [
+    "giver",
+    "you just think you deserve to be right"
+   ],
+   [
+    "thanked",
+    "can we all eat please"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "for the record i was not stealing"
+   ],
+   [
+    "accuser",
+    "for the record that is what someone stealing would say"
+   ]
+  ]
+ ],
+ "basket.private": [
+  [
+   [
+    "accuser",
+    "so what did {GIVER} say to you"
+   ],
+   [
+    "other",
+    "not my secret"
+   ],
+   [
+    "accuser",
+    "so there IS a secret"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "thank you for not making it a thing"
+   ],
+   [
+    "accuser",
+    "it is still a thing"
+   ],
+   [
+    "giver",
+    "a smaller thing"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "i saw you two talking"
+   ],
+   [
+    "giver",
+    "people talk"
+   ],
+   [
+    "accuser",
+    "people with eight kumquats behind the stove talk"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "why does everyone keep looking at me"
+   ],
+   [
+    "giver",
+    "no reason"
+   ],
+   [
+    "other",
+    "several reasons"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "favourites now, is it"
+   ],
+   [
+    "giver",
+    "it is not like that"
+   ],
+   [
+    "accuser",
+    "it is exactly like that"
+   ]
+  ]
+ ],
+ "basket.return": [
+  [
+   [
+    "accuser",
+    "back in the stores. good"
+   ],
+   [
+    "giver",
+    "great. good. everyone is happy"
+   ],
+   [
+    "thanked",
+    "what basket"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "they were for something"
+   ],
+   [
+    "accuser",
+    "they are for everyone now"
+   ],
+   [
+    "giver",
+    "that is the problem with everyone"
+   ]
+  ],
+  [
+   [
+    "other",
+    "we never found out what they were for"
+   ],
+   [
+    "accuser",
+    "theft"
+   ],
+   [
+    "giver",
+    "not theft"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "i am not explaining it now"
+   ],
+   [
+    "accuser",
+    "convenient"
+   ],
+   [
+    "other",
+    "honestly it is a bit convenient"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "why does {GIVER} look like that"
+   ],
+   [
+    "other",
+    "long story"
+   ],
+   [
+    "accuser",
+    "short story actually. eight kumquats"
+   ]
+  ]
+ ],
+ "dinner.allow": [
+  [
+   [
+    "accuser",
+    "eight rations. for a thank you."
+   ],
+   [
+    "giver",
+    "yes"
+   ],
+   [
+    "accuser",
+    "we have thirty-something left"
+   ],
+   [
+    "thanked",
+    "i did not ask for dinner"
+   ],
+   [
+    "giver",
+    "that is generally the point of a surprise"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "nobody has ever done that for me"
+   ],
+   [
+    "giver",
+    "you have done it for everyone else"
+   ],
+   [
+    "accuser",
+    "i am going to be sick"
+   ]
+  ],
+  [
+   [
+    "other",
+    "could we maybe be nice to each other before breakfast for once"
+   ],
+   [
+    "accuser",
+    "i am nice"
+   ],
+   [
+    "other",
+    "you counted the stores twice"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "it was really good"
+   ],
+   [
+    "giver",
+    "it was eight kumquats"
+   ],
+   [
+    "thanked",
+    "it was really good"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "next time i cover a shift i want a dinner"
+   ],
+   [
+    "giver",
+    "you have never covered a shift"
+   ],
+   [
+    "accuser",
+    "so that is why"
+   ]
+  ]
+ ],
+ "dinner.return": [
+  [
+   [
+    "thanked",
+    "honestly it is fine"
+   ],
+   [
+    "giver",
+    "it is really not fine"
+   ],
+   [
+    "thanked",
+    "the thought was nice"
+   ],
+   [
+    "giver",
+    "the thought was eight kumquats"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "see. that was easy"
+   ],
+   [
+    "giver",
+    "for you"
+   ],
+   [
+    "other",
+    "for nobody actually"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "i will think of something else"
+   ],
+   [
+    "thanked",
+    "you do not have to"
+   ],
+   [
+    "giver",
+    "i do though"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so no dinner"
+   ],
+   [
+    "accuser",
+    "no dinner"
+   ],
+   [
+    "thanked",
+    "i did not know there was going to be a dinner until it was cancelled"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "thank you anyway"
+   ],
+   [
+    "giver",
+    "for what"
+   ],
+   [
+    "thanked",
+    "for trying to"
+   ]
+  ]
+ ],
+ "dinner.invite": [
+  [
+   [
+    "accuser",
+    "i was not going to come"
+   ],
+   [
+    "giver",
+    "you came"
+   ],
+   [
+    "accuser",
+    "there was food"
+   ],
+   [
+    "thanked",
+    "it was nice. it was weird but it was nice"
+   ]
+  ],
+  [
+   [
+    "other",
+    "how was the dinner for three"
+   ],
+   [
+    "thanked",
+    "long"
+   ],
+   [
+    "accuser",
+    "quiet"
+   ],
+   [
+    "giver",
+    "better than i thought"
+   ]
+  ],
+  [
+   [
+    "accuser",
+    "fine. the dinner was a good idea"
+   ],
+   [
+    "giver",
+    "sorry what"
+   ],
+   [
+    "accuser",
+    "i will not be repeating it"
+   ]
+  ],
+  [
+   [
+    "thanked",
+    "so that was my thank you"
+   ],
+   [
+    "giver",
+    "and some of it was {ACCUSER}"
+   ],
+   [
+    "accuser",
+    "i ate a lot of it, sorry"
+   ]
+  ],
+  [
+   [
+    "giver",
+    "nobody throw anything"
+   ],
+   [
+    "accuser",
+    "i am not going to throw anything"
+   ],
+   [
+    "other",
+    "{ACCUSER} put the spoon down very slowly"
+   ]
+  ]
+ ],
+ "credit.expose": [
+  [
+   [
+    "show",
+    "i never said i did it alone"
+   ],
+   [
+    "worker",
+    "you said i was helping you"
+   ],
+   [
+    "other",
+    "you did say that"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so it was {WORKER} all along"
+   ],
+   [
+    "worker",
+    "it is always me all along"
+   ],
+   [
+    "show",
+    "wow ok"
+   ]
+  ],
+  [
+   [
+    "show",
+    "i was telling it for the group"
+   ],
+   [
+    "worker",
+    "the group was me"
+   ],
+   [
+    "other",
+    "the group was mostly {WORKER}"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "thank you for telling them"
+   ],
+   [
+    "show",
+    "yes. thank you. so much."
+   ],
+   [
+    "other",
+    "the temperature in here"
+   ]
+  ],
+  [
+   [
+    "show",
+    "can we move on"
+   ],
+   [
+    "worker",
+    "you moved on with my harvest"
+   ],
+   [
+    "other",
+    "oh that is going on the wall"
+   ]
+  ]
+ ],
+ "credit.let": [
+  [
+   [
+    "show",
+    "what a day"
+   ],
+   [
+    "worker",
+    "yes. what a day you had"
+   ],
+   [
+    "other",
+    "i feel like i am missing something"
+   ]
+  ],
+  [
+   [
+    "other",
+    "to {SHOW}!!"
+   ],
+   [
+    "show",
+    "stop, stop"
+   ],
+   [
+    "worker",
+    "yes, stop"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "i am going to sleep"
+   ],
+   [
+    "show",
+    "you look so tired"
+   ],
+   [
+    "worker",
+    "wonder why"
+   ]
+  ],
+  [
+   [
+    "show",
+    "honestly it was a team effort"
+   ],
+   [
+    "worker",
+    "name one other person on the team"
+   ],
+   [
+    "show",
+    "you, obviously"
+   ],
+   [
+    "worker",
+    "obviously"
+   ]
+  ],
+  [
+   [
+    "other",
+    "why is {WORKER} so quiet tonight"
+   ],
+   [
+    "show",
+    "tired, probably"
+   ],
+   [
+    "worker",
+    "probably"
+   ]
+  ]
+ ],
+ "credit.private": [
+  [
+   [
+    "show",
+    "hey. thank you for today"
+   ],
+   [
+    "worker",
+    "oh"
+   ],
+   [
+    "show",
+    "i should have said it at dinner"
+   ],
+   [
+    "worker",
+    "yes"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "{SHOW} said thank you"
+   ],
+   [
+    "other",
+    "out loud?"
+   ],
+   [
+    "worker",
+    "to me. by the water. it counts"
+   ]
+  ],
+  [
+   [
+    "show",
+    "i got carried away with the story"
+   ],
+   [
+    "worker",
+    "you got carried away with my harvest"
+   ],
+   [
+    "show",
+    "fair. thank you"
+   ]
+  ],
+  [
+   [
+    "other",
+    "what happened between you two"
+   ],
+   [
+    "show",
+    "nothing"
+   ],
+   [
+    "worker",
+    "something nice. quietly"
+   ]
+  ],
+  [
+   [
+    "worker",
+    "next time maybe say it at dinner"
+   ],
+   [
+    "show",
+    "next time maybe let me finish the story first"
+   ],
+   [
+    "worker",
+    "no"
+   ]
+  ]
  ]
 }

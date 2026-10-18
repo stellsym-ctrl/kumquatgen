@@ -533,7 +533,7 @@ export class Director {
     if (o.exiles && this.canExile(o.exiles).ok) this.exile(o.exiles, 'Kumquat');
     if (o.humiliates) this.humiliate(o.humiliates.subject, o.humiliates.severity);
     if (o.acclaims) this.acclaim(o.acclaims.subject, o.acclaims.severity);
-    for (const m of [o.memory, o.alsoMemory]) {
+    for (const m of [o.memory, o.alsoMemory, ...(o.moreMemories ?? [])]) {
       if (!m) continue;
       // Decay is read off the holder's axes, never authored per event.
       remember(this.memories, { ...m, decay: decayRate(this.by(m.holder).axes) },
@@ -552,8 +552,10 @@ export class Director {
 
   private humiliate(subject: VillagerId, severity: number): void {
     const saw = this.witnessesFor(subject);
-    const witnesses = this.cast.filter(v => v.id !== subject).map(v => v.id);
-    for (const h of humiliate(this.cast, this.rel, subject, saw, severity))
+    // Children are not social actors: they neither judge nor are
+    // remembered (CLAUDE.md — keep them out of the memory writers).
+    const witnesses = this.adults.filter(v => v.id !== subject).map(v => v.id);
+    for (const h of humiliate(this.adults, this.rel, subject, saw, severity))
       this.rel.nudge(h.witness, h.subject, 0, -h.loss);
 
     const v = this.by(subject);
@@ -571,11 +573,11 @@ export class Director {
   /** Credit for a cost borne for everybody else. */
   private acclaim(subject: VillagerId, severity: number): void {
     const saw = this.witnessesFor(subject);
-    for (const a of acclaim(this.cast, this.rel, subject, saw, severity))
+    for (const a of acclaim(this.adults, this.rel, subject, saw, severity))
       this.rel.nudge(a.witness, a.subject, 0, a.gain);
     // A debt the island owes them, on the credit side of the ledger, so the
     // evening report can name it and drift cannot quietly erase it.
-    for (const w of this.cast) {
+    for (const w of this.adults) {
       if (w.id === subject) continue;
       refresh(this.memories,
         { day: this.state.day, holder: w.id, about: subject, kind: 'owed',

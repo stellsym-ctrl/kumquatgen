@@ -21,7 +21,7 @@ import type { Assignment } from './sectors.ts';
  * — the difference between "I misjudged that" and "this game is random".
  * ------------------------------------------------------------------ */
 
-export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout' | 'payback';
+export type CardKind = 'labour' | 'vanity' | 'cleanse' | 'mediation' | 'grudge' | 'sickness' | 'spectacle' | 'exposure' | 'vanishing' | 'missing' | 'seclusion' | 'newcomer' | 'returning' | 'knife' | 'reckoning' | 'procreate' | 'orphan' | 'favour' | 'ultimatum' | 'storm' | 'confession' | 'foundout' | 'payback' | 'yes' | 'promise' | 'basket' | 'dinner' | 'credit';
 
 /** A card scheduled by an earlier choice (D62): the storyline continues
  *  on a later day with the same people. Generators that answer one read
@@ -57,6 +57,9 @@ export interface Option {
   /** A second memory, usually the grateful counterpart to the grievance.
    *  Favours need a positive trace or they drift away within days. */
   alsoMemory?: PlantedMemory | null;
+  /** Any further memories, for scenes where one event means different
+   *  things to several people (D65). */
+  moreMemories?: PlantedMemory[];
   /** Changes to the world this option makes: a structure raised, a
    *  condition begun. Applied by the director, read by generators. */
   world?: WorldOp[];
@@ -392,6 +395,13 @@ export const MEMORY_PHRASE: Record<string, string> = {
   turnedon: 'what got said at dinner',
   stoodby: 'being stood up for',
   repaid: 'the favour returned',
+  used: 'being taken for granted',
+  keptword: 'the promise, kept',
+  brokenword: 'the promise',
+  accused: 'being accused over the basket',
+  basket: 'the basket behind the stove',
+  dinner: 'the dinner',
+  credit: 'the toast',
   storm: 'the night of the storm',
   thecove: 'the cove',
   lied: 'the lie about the cove'
@@ -479,6 +489,410 @@ const payback: Generator = {
           flips: { holder: owes.id, about: owed.id, kind: 'covered', to: 'grievance' },
           memory: null,
           outcome: `${owes.name} had other plans. ${owed.name} worked anyway, and has started keeping count.`
+        }
+      ]
+    };
+  }
+};
+
+/* ------------------------------------------------------------------ *
+ * Four arcs from the storyline review (D65). Each is built from what
+ * the island has actually done — a real debt, a real friendship, a real
+ * day's work — so the same card means something different on every
+ * island, and every option costs somebody something.
+ * ------------------------------------------------------------------ */
+
+/** Memories that mean somebody bore a cost for the holder. */
+const COST_KINDS = ['covered', 'mediation', 'trek', 'rescue', 'stoodby', 'tookmein'];
+/** How a load reads in a sentence about the one who carried it. */
+const LOAD_VERB: Record<string, (who: string) => string> = {
+  covered: who => `covered a shift for ${who}`,
+  mediation: who => `talked ${who} down`,
+  trek: who => `walked all night for ${who}`,
+  rescue: who => `went looking for ${who}`,
+  stoodby: who => `stood up for ${who}`,
+  tookmein: who => `took ${who} in`
+};
+const listing = (xs: string[]): string =>
+  xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+
+/** Stress and loads it takes for the island's helper to stop (measured:
+ *  fires on 54% of skilled islands and 15% of careless ones — a good
+ *  player leans on the dependable villager, which is the story). */
+export const YES_STRESS = 50;
+export const YES_LOADS = 3;
+
+/** Pure: the villager carrying the most for others this week, if they are
+ *  worn through. Safe in weight(). */
+function leanedOn(c: Ctx): { v: Villager; loads: Memory[] } | null {
+  if (c.cast.length < 4) return null;
+  let best: { v: Villager; loads: Memory[] } | null = null;
+  for (const v of c.cast) {
+    if (v.stress < YES_STRESS || c.world.has('saidno', v.id)) continue;
+    const loads = c.memories.filter(m => m.about === v.id && m.weight > 4 && COST_KINDS.includes(m.kind)
+      && (m.since ?? m.day) >= c.day - 6 && c.cast.some(o => o.id === m.holder));
+    if (loads.length < YES_LOADS) continue;
+    if (!best || loads.length > best.loads.length || (loads.length === best.loads.length && v.id < best.v.id)) best = { v, loads };
+  }
+  return best;
+}
+
+/** The Person Who Always Says Yes. */
+const yes: Generator = {
+  kind: 'yes',
+  weight: c => (leanedOn(c) ? 20 : 0),
+  build(c) {
+    const { v: helper, loads } = leanedOn(c)!;
+    const latest = [...loads].sort((a, b) => (b.since ?? b.day) - (a.since ?? a.day))[0]!;
+    const asker = c.by(latest.holder);
+    const taker = lowest(c, v => v.axes.effort, [helper.id, asker.id]);
+    const second = lowest(c, v => v.axes.effort, [helper.id, asker.id, taker.id]);
+    // One phrase per kind of load, naming everyone it was for: "talked
+    // Otto and Bea down", not "talked Otto down and talked Bea down".
+    const byKind = new Map<string, string[]>();
+    for (const m of loads) {
+      const names = byKind.get(m.kind) ?? byKind.set(m.kind, []).get(m.kind)!;
+      if (!names.includes(c.by(m.holder).name)) names.push(c.by(m.holder).name);
+    }
+    const done = [...byKind].map(([k, names]) => (LOAD_VERB[k] ?? (w => `helped ${w}`))(listing(names)));
+    const others = c.cast.filter(v => v.id !== helper.id);
+    const saidNo: WorldOp[] = [{ op: 'build', kind: 'saidno', owner: helper.id }];
+    return {
+      kind: 'yes',
+      kicker: 'The camp · the one who always says yes',
+      title: 'Ask someone else',
+      prompt: `In six days ${helper.name} has ${listing(done.slice(0, 3))}. This morning ${asker.name} asked for one more favour, and ${helper.name} put the tools down and walked off without answering.`,
+      cast: [helper.id, asker.id, taker.id],
+      roles: { helper: helper.id, asker: asker.id, taker: taker.id },
+      options: [
+        {
+          id: 'rest',
+          label: `Give ${helper.name} the day`,
+          // Everyone finds out what one person was holding up.
+          effects: others.map(o => ({ from: o.id, to: helper.id, affinity: 3, respect: 6 })),
+          rations: 0,
+          offWork: [helper.id],
+          stress: [[helper.id, -40], ...others.map(o => [o.id, 6] as [VillagerId, number])],
+          world: saidNo,
+          memory: null,
+          outcome: `${helper.name} slept in the shade all day. Everyone else found out what ${helper.name} had been doing all week.`
+        },
+        {
+          id: 'share',
+          label: 'Split the work between the others',
+          effects: [
+            { from: taker.id, to: helper.id, affinity: -8, respect: 2 },
+            { from: second.id, to: helper.id, affinity: -4, respect: 2 },
+            { from: helper.id, to: taker.id, affinity: 4, respect: 4 }
+          ],
+          rations: 0,
+          stress: [[helper.id, -20], [taker.id, 16], [second.id, 10]],
+          world: saidNo,
+          memory: { day: c.day, holder: taker.id, about: helper.id, kind: 'shift', weight: -10 },
+          outcome: `${taker.name} and ${second.name} split the work ${helper.name} had been doing, and said so, loudly.`
+        },
+        {
+          id: 'insist',
+          label: `Ask ${helper.name} to finish the shift`,
+          effects: [
+            { from: helper.id, to: asker.id, affinity: -18, respect: -8 }
+          ],
+          rations: 0,
+          stress: [[helper.id, 22]],
+          world: saidNo,
+          memory: { day: c.day, holder: helper.id, about: asker.id, kind: 'used', weight: -24 },
+          outcome: `${helper.name} finished the shift. ${helper.name} has not said a word to ${asker.name} since.`
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: the closest pair of friends who have not promised anything yet. */
+function promisePair(c: Ctx): { a: Villager; p: Villager } | null {
+  if (c.world.has('promise', 'island') || c.cast.length < 4) return null;
+  let best: { a: Villager; p: Villager; w: number } | null = null;
+  for (const x of c.cast) for (const y of c.cast) {
+    if (x.id >= y.id) continue;
+    const w = Math.min(c.rel.get(x.id, y.id).affinity, c.rel.get(y.id, x.id).affinity);
+    if (w < 30 || (best && w <= best.w)) continue;
+    // The one who needs to hear it asks.
+    const [a, p] = x.axes.attention >= y.axes.attention ? [x, y] : [y, x];
+    best = { a, p, w };
+  }
+  return best ? { a: best.a, p: best.p } : null;
+}
+
+/** A promise is kept only by somebody still this fond of the one they
+ *  promised, and not this worn out (D65). Measured over 500 islands: kept
+ *  four times in five under the skilled stand-in, broken the fifth. */
+export const VOW_WARMTH = 30;
+export const VOW_STRESS = 60;
+
+/** You Said You'd Walk, act one: the promise. Act two is the sickness
+ *  card, which reads the thread this opens. */
+const promise: Generator = {
+  kind: 'promise',
+  from: 3, until: 6,
+  weight: c => (promisePair(c) ? 2 : 0),
+  build(c) {
+    const { a, p } = promisePair(c)!;
+    const w = counterpart(c, a, v => v.axes.attention, [p.id]);
+    const once: WorldOp[] = [{ op: 'build', kind: 'promise', owner: 'island' }];
+    const open = (pub: boolean): ThreadOp[] => [{ op: 'open', kind: 'promise', subject: a.id, state: { to: p.id, pub, day: c.day } }];
+    return {
+      kind: 'promise',
+      kicker: 'The ridge · after a bad night',
+      title: `"If it's me, you'll come, right?"`,
+      prompt: `After a bad night up by the ridge, ${a.name} asked ${p.name} straight out: if ${a.name} ever goes missing, or falls sick, will ${p.name} come? ${p.name} said yes before the question was finished. ${w.name} heard all of it.`,
+      cast: [a.id, p.id, w.id],
+      roles: { asker: a.id, promiser: p.id, other: w.id },
+      options: [
+        {
+          id: 'public',
+          label: 'Have them say it in front of everyone',
+          effects: [
+            { from: a.id, to: p.id, affinity: 6, respect: 6 },
+            { from: p.id, to: a.id, affinity: 4, respect: 2 }
+          ],
+          rations: 0, stress: [], memory: null,
+          world: once, thread: open(true),
+          outcome: `${p.name} said it again at dinner, so everyone heard: wherever ${a.name} is, ${p.name} will come.`
+        },
+        {
+          id: 'private',
+          label: 'Leave it between the two of them',
+          effects: [
+            { from: a.id, to: p.id, affinity: 9, respect: 3 },
+            { from: p.id, to: a.id, affinity: 7, respect: 2 }
+          ],
+          rations: 0, stress: [], memory: null,
+          world: once, thread: open(false),
+          outcome: `It stayed between ${a.name} and ${p.name}. ${w.name} pretended not to have heard.`
+        },
+        {
+          id: 'caution',
+          label: 'Nobody can promise that',
+          effects: [
+            { from: a.id, to: p.id, affinity: -5, respect: 0 },
+            { from: p.id, to: a.id, affinity: 0, respect: 3 }
+          ],
+          rations: 0, stress: [[a.id, 6]], memory: null,
+          world: once,
+          outcome: `Nobody promised anything. ${a.name} noticed how fast ${p.name} agreed to that.`
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: a real debt of gratitude, and somebody who would make a scene. */
+function basketFor(c: Ctx): { a: Villager; b: Villager; m: Memory; acc: Villager } | null {
+  if (c.day < 4 || c.rations < 40 || c.cast.length < 4 || c.world.has('basket', 'island')) return null;
+  const debts = c.memories
+    .filter(m => m.weight >= 12 && COST_KINDS.includes(m.kind) && c.cast.some(v => v.id === m.holder) && c.cast.some(v => v.id === m.about))
+    .sort((x, y) => y.weight - x.weight || (x.holder < y.holder ? -1 : 1));
+  const m = debts[0]; if (!m) return null;
+  const a = c.by(m.holder), b = c.by(m.about);
+  let acc: Villager | null = null, top = -Infinity;
+  for (const v of c.cast) {
+    if (v === a || v === b || c.rel.get(v.id, a.id).affinity > 15) continue;
+    const s = v.axes.attention + v.axes.volatility;
+    if (s > top) { top = s; acc = v; }
+  }
+  return acc ? { a, b, m, acc } : null;
+}
+
+/** The Basket Behind the Stove, act one. */
+const basket: Generator = {
+  kind: 'basket',
+  from: 5, until: 11,
+  weight: c => (basketFor(c) ? 2 : 0),
+  build(c) {
+    const { a, b, acc } = basketFor(c)!;
+    const roles = { giver: a.id, thanked: b.id, accuser: acc.id };
+    const once: WorldOp[] = [{ op: 'build', kind: 'basket', owner: 'island' }];
+    const next = { kind: 'dinner' as CardKind, inDays: 1, roles };
+    return {
+      kind: 'basket',
+      kicker: 'The camp · something behind the stove',
+      title: 'Eight kumquats and a very bad explanation',
+      prompt: `Eight kumquats have turned up in a basket behind the camp stove. ${acc.name} saw ${a.name} put them there and wants the whole camp to hear about it. ${a.name} admits it, and will not say why.`,
+      cast: [acc.id, a.id, b.id],
+      roles,
+      options: [
+        {
+          id: 'confront',
+          label: `Make ${a.name} explain in front of everyone`,
+          effects: [
+            { from: a.id, to: acc.id, affinity: -14, respect: -6 },
+            { from: acc.id, to: a.id, affinity: -6, respect: -4 }
+          ],
+          rations: 0, stress: [[a.id, 14]],
+          humiliates: { subject: a.id, severity: 0.4 },
+          memory: { day: c.day, holder: a.id, about: acc.id, kind: 'accused', weight: -16 },
+          world: once, followUp: next,
+          outcome: `${a.name} explained nothing, in front of everyone. ${acc.name} looked pleased with that.`
+        },
+        {
+          id: 'private',
+          label: `Ask ${a.name} quietly`,
+          effects: [
+            { from: acc.id, to: a.id, affinity: -8, respect: -2 },
+            { from: a.id, to: acc.id, affinity: -2, respect: 0 }
+          ],
+          rations: 0, stress: [],
+          memory: { day: c.day, holder: acc.id, about: a.id, kind: 'basket', weight: -10 },
+          world: once, followUp: next,
+          outcome: `${a.name} told you, quietly. ${acc.name} saw the two of you talking and drew conclusions.`
+        },
+        {
+          id: 'return',
+          label: 'Put the basket back in the stores',
+          effects: [
+            { from: a.id, to: acc.id, affinity: -6, respect: -2 }
+          ],
+          rations: 0, stress: [[a.id, 14]],
+          memory: { day: c.day, holder: acc.id, about: a.id, kind: 'basket', weight: -6 },
+          world: once,
+          outcome: `The kumquats went back into the stores. ${a.name} still has not said what they were for, and ${acc.name} has stopped asking out loud.`
+        }
+      ]
+    };
+  }
+};
+
+/** The Basket Behind the Stove, act two: what it was for. */
+const dinner: Generator = {
+  kind: 'dinner',
+  weight: c => (c.due('dinner') ? 32 : 0),
+  build(c) {
+    const f = c.due('dinner')!;
+    const a = c.by(f.roles.giver!), b = c.by(f.roles.thanked!), acc = c.by(f.roles.accuser!);
+    const why = c.memories.filter(m => m.holder === a.id && m.about === b.id && COST_KINDS.includes(m.kind))
+      .sort((x, y) => y.weight - x.weight)[0];
+    const did = why ? (LOAD_VERB[why.kind] ?? (w => `helped ${w}`))(a.name) : `looked after ${a.name}`;
+    return {
+      kind: 'dinner',
+      kicker: `The camp · the basket, ${ago(f.from.day, c.day)}`,
+      title: 'A dinner nobody was supposed to know about',
+      prompt: `${a.name} has finally explained the basket. ${b.name} ${did}${why ? `, ${ago(why.since ?? why.day, c.day)}` : ''}, and never once asked for anything back. ${a.name} wanted to say thank you properly, for once, without making a show of it. ${acc.name} points out that the island does not have food for private dinners.`,
+      cast: [a.id, b.id, acc.id],
+      roles: { giver: a.id, thanked: b.id, accuser: acc.id },
+      options: [
+        {
+          id: 'allow',
+          label: 'Let them have their dinner',
+          effects: [
+            { from: b.id, to: a.id, affinity: 18, respect: 8 },
+            { from: a.id, to: b.id, affinity: 10, respect: 4 },
+            { from: acc.id, to: a.id, affinity: -12, respect: -6 }
+          ],
+          rations: -8, stress: [[a.id, -10], [b.id, -14]],
+          memory: { day: c.day, holder: b.id, about: a.id, kind: 'dinner', weight: 16 },
+          alsoMemory: { day: c.day, holder: acc.id, about: a.id, kind: 'basket', weight: -14 },
+          outcome: `${a.name} and ${b.name} ate by the water. ${acc.name} counted the stores, out loud, twice.`
+        },
+        {
+          id: 'return',
+          label: 'Put the food back',
+          effects: [
+            { from: b.id, to: a.id, affinity: 6, respect: 4 },
+            { from: a.id, to: acc.id, affinity: -6, respect: -2 }
+          ],
+          rations: 0, stress: [[a.id, 14]],
+          memory: null,
+          outcome: `The kumquats went back in the stores. ${b.name} said it was the thought that counted, and meant it, mostly.`
+        },
+        {
+          id: 'invite',
+          label: `Make it dinner for three, with ${acc.name}`,
+          effects: [
+            { from: b.id, to: a.id, affinity: 8, respect: 4 },
+            { from: acc.id, to: a.id, affinity: 10, respect: 4 },
+            { from: a.id, to: acc.id, affinity: 4, respect: 2 }
+          ],
+          rations: -10, stress: [[a.id, 6]],
+          memory: { day: c.day, holder: acc.id, about: a.id, kind: 'dinner', weight: 8 },
+          outcome: `${acc.name} came. It was the most awkward dinner the island has had, and somehow the warmest.`
+        }
+      ]
+    };
+  }
+};
+
+/** Pure: two people who worked the same ground today, one who carried it
+ *  and one who will want the credit. */
+function creditPair(c: Ctx): { w: Villager; s: Villager } | null {
+  if (c.day < 4) return null;
+  let best: { w: Villager; s: Villager; gap: number } | null = null;
+  for (const w of c.cast) for (const s of c.cast) {
+    if (w === s || !c.assignment[w.id] || c.assignment[w.id] !== c.assignment[s.id]) continue;
+    if (w.axes.effort < 0.35 || s.axes.attention < 0.2 || c.world.has('credit', s.id)) continue;
+    const gap = w.axes.effort - s.axes.effort;
+    if (gap < 0.3 || (best && gap <= best.gap)) continue;
+    best = { w, s, gap };
+  }
+  return best ? { w: best.w, s: best.s } : null;
+}
+
+const WHERE: Record<string, string> = { fields: 'the fields', dock: 'the dock', beach: 'the beach', camp: 'the camp', ridge: 'the ridge' };
+const AT: Record<string, string> = { fields: 'in', dock: 'at', beach: 'on', camp: 'in', ridge: 'on' };
+
+/** Someone Else Got the Credit. */
+const credit: Generator = {
+  kind: 'credit',
+  from: 5, until: 9,
+  weight: c => (creditPair(c) ? 2 : 0),
+  build(c) {
+    const { w, s } = creditPair(c)!;
+    const where = WHERE[c.assignment[w.id]!] ?? 'the fields';
+    const once: WorldOp[] = [{ op: 'build', kind: 'credit', owner: s.id }];
+    return {
+      kind: 'credit',
+      kicker: `The camp · after a long day ${AT[c.assignment[w.id]!] ?? 'in'} ${where}`,
+      title: 'Whose harvest was it?',
+      prompt: `${w.name} saved the harvest ${AT[c.assignment[w.id]!] ?? 'in'} ${where} today, mostly by refusing to stop. At dinner ${s.name} told the story of it in great detail, as if ${s.name} had been the one doing it. People clapped. ${w.name} did not.`,
+      cast: [s.id, w.id],
+      roles: { show: s.id, worker: w.id },
+      options: [
+        {
+          id: 'expose',
+          label: 'Say who really did it',
+          effects: [
+            { from: s.id, to: w.id, affinity: -14, respect: -2 },
+            { from: w.id, to: s.id, affinity: -4, respect: -8 }
+          ],
+          rations: 0, stress: [[s.id, 12]],
+          humiliates: { subject: s.id, severity: 0.5 },
+          acclaims: { subject: w.id, severity: 0.5 },
+          memory: { day: c.day, holder: s.id, about: w.id, kind: 'exposed', weight: -16 },
+          world: once,
+          outcome: `${w.name} got the credit in the end. ${s.name} got the silence that comes after.`
+        },
+        {
+          id: 'let',
+          label: 'Let the toast stand',
+          effects: [
+            { from: w.id, to: s.id, affinity: -18, respect: -10 }
+          ],
+          rations: 0, stress: [[w.id, 10]],
+          acclaims: { subject: s.id, severity: 0.35 },
+          memory: { day: c.day, holder: w.id, about: s.id, kind: 'credit', weight: -20 },
+          world: once,
+          outcome: `The toast stood. ${s.name} is a hero tonight, and ${w.name} knows exactly what kind.`
+        },
+        {
+          id: 'private',
+          label: `Ask ${s.name} to thank ${w.name} privately`,
+          effects: [
+            { from: s.id, to: w.id, affinity: 6, respect: 6 },
+            { from: w.id, to: s.id, affinity: 3, respect: 0 }
+          ],
+          rations: 0, stress: [[s.id, 8]],
+          memory: null,
+          world: once,
+          outcome: `${s.name} thanked ${w.name} quietly, by the water. Nobody else ever heard about it, which is what ${w.name} will remember.`
         }
       ]
     };
@@ -837,16 +1251,34 @@ const sickness: Generator = {
     // into the forest for a day — survival at four villagers was 19% almost
     // entirely because the costs of a crisis did not shrink with the cast.
     const party = Math.max(1, Math.min(3, Math.floor(c.cast.length / 2)));
+    // You Said You'd Walk (D65): somebody promised. A promise is made on a
+    // good day and tested on a bad one: whoever made it walks only if they
+    // still like the sick villager and are not worn through themselves.
+    // Willing in general is not enough, or a promise between friends could
+    // never break and promising would simply be the right answer.
+    const vow = c.threads.find('promise', sick.id);
+    const vower = vow ? healthy.find(v => v.id === vow.state.to) : undefined;
+    const pub = !!vow?.state.pub, vowDay = Number(vow?.state.day ?? c.day);
+    const able = !!vower && willing.includes(vower) && vower.stress < VOW_STRESS
+      && c.rel.get(vower.id, sick.id).affinity >= VOW_WARMTH;
+    if (vower && !able && willing.includes(vower)) willing.splice(willing.indexOf(vower), 1);
     const enough = willing.length >= party;
-    const trio = willing.slice(0, party);
+    const kept = able, broke = !!vower && !able;
+    const trio = (kept ? [vower!, ...willing.filter(v => v !== vower)] : willing).slice(0, party);
     const refusers = healthy.filter(v => !willing.includes(v));
+    if (broke) refusers.sort((x, y) => (x === vower ? -1 : y === vower ? 1 : 0));
+    const vowLine = kept ? ` ${vower!.name} promised ${sick.name} this, ${ago(vowDay, c.day)}, and is already lacing up.`
+      : broke ? ` ${vower!.name} promised${pub ? ', in front of everyone,' : ''} to come for ${sick.name}, ${ago(vowDay, c.day)}.` : '';
+    const vowClose: ThreadOp[] = vower ? [{ op: 'close', kind: 'promise', subject: sick.id }] : [];
+    const brokenWord: PlantedMemory[] = broke ? [{ day: c.day, holder: sick.id, about: vower!.id, kind: 'brokenword', weight: -30 }] : [];
+    const crew = `${['One villager', 'Two villagers', 'Three villagers'][party - 1]} must cross the island for the medicine.`;
     return {
       kind: 'sickness',
       kicker: 'Crisis · the medicine trek',
       title: `${sick.name} is sick`,
       prompt: enough
-        ? `Three villagers must cross the island for the medicine. ${trio.map(v => v.name).join(', ')} are willing to go.`
-        : `Three villagers must cross the island for the medicine. Only ${willing.length} will go. ${refusers.slice(0, 2).map(v => refusal(c, v, sick)).join(' ')}`,
+        ? `${crew} ${listing(trio.map(v => v.name))} ${trio.length === 1 ? 'is' : 'are'} willing to go.${vowLine}`
+        : `${crew} Only ${willing.length} will go.${vowLine} ${refusers.slice(0, 2).map(v => refusal(c, v, sick)).join(' ')}`,
       cast: [sick.id, ...healthy.map(v => v.id)],
       roles: {
         sick: sick.id,
@@ -885,9 +1317,14 @@ const sickness: Generator = {
           memory: enough
             ? null
             : { day: c.day, holder: sick.id, about: refusers[0]?.id ?? healthy[0]!.id, kind: 'refusal', weight: -45 },
-          outcome: enough
-            ? `${trio.map(v => v.name).join(', ')} made the trek. ${sick.name} will live.`
-            : `The trek failed. ${sick.name} is worse, and remembers exactly who stayed behind.`
+          thread: vowClose,
+          moreMemories: [...brokenWord,
+            ...(kept ? [{ day: c.day, holder: sick.id, about: vower!.id, kind: 'keptword', weight: 20 }] : [])],
+          humiliates: broke && pub ? { subject: vower!.id, severity: 0.5 } : null,
+          outcome: (enough
+            ? `${listing(trio.map(v => v.name))} made the trek. ${sick.name} will live.`
+            : `The trek failed. ${sick.name} is worse, and remembers exactly who stayed behind.`)
+            + (kept ? ` ${vower!.name} kept the promise.` : broke ? ` ${vower!.name} did not keep the promise, and everyone ${pub ? 'heard it made' : 'knows now'}.` : '')
         },
         {
           id: 'wait',
@@ -896,7 +1333,9 @@ const sickness: Generator = {
           rations: COST.sicknessWait,
           stress: [[sick.id, 30]],
           memory: { day: c.day, holder: sick.id, about: healthy[0]!.id, kind: 'refusal', weight: -40 },
-          outcome: `Nobody went. ${sick.name} noticed.`
+          // A refusal is a refusal whoever made the call.
+          ...(broke ? { thread: vowClose, moreMemories: brokenWord } : {}),
+          outcome: broke ? `Nobody went. ${sick.name} noticed, and noticed ${vower!.name} most.` : `Nobody went. ${sick.name} noticed.`
         }
       ]
     };
@@ -2049,9 +2488,12 @@ const ultimatum: Generator = {
       memory: { day: c.day, holder: holder.id, about: target.id, kind: 'ultimatum', weight: -34 },
       outcome: `Nobody went anywhere. ${holder.name} has to sit at the same fire as ${target.name} and everybody knows it.`
     };
+    // A population gate counts who LEAVES (CLAUDE.md): three days on, the
+    // camp may have shrunk, and walking out must not take it below four.
+    const canLeave = c.cast.length - 1 >= 4;
     const options = due
-      ? [...(canExile ? [exile] : []), leave, bluff]
-      : [...(canExile ? [exile] : [bluff]), leave, stall];
+      ? [...(canExile ? [exile] : []), ...(canLeave ? [leave] : []), bluff]
+      : [...(canExile ? [exile] : [bluff]), ...(canLeave ? [leave] : []), stall];
     return {
       kind: 'ultimatum',
       kicker: due ? 'The camp · three days are up' : `Burn book · ${Math.round(g)} and counting`,
@@ -2263,7 +2705,8 @@ const foundout: Generator = {
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
   vanishing, missing, seclusion, newcomer, returning, knife, reckoning,
-  procreate, orphan, favour, ultimatum, storm, confession, foundout, payback
+  procreate, orphan, favour, ultimatum, storm, confession, foundout, payback,
+  yes, promise, basket, dinner, credit
 ];
 
 export interface ForecastEntry {

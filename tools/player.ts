@@ -69,6 +69,15 @@ export function skilled(card: Card, rations = 90, day = 1): Option {
     return card.options.find(o => o.id === 'stall') ?? card.options.find(o => o.id === 'bluff') ?? card.options[0]!;
   // Return the favour while the stores can carry the slower worker (D62).
   if (card.kind === 'payback') return card.options.find(o => o.id === (rations >= 45 ? 'repay' : 'dodge'))!;
+  // The arcs from D65. A good player gives the worn-out helper the day when
+  // the stores can stand it; asks about a basket quietly; brings the
+  // accuser to dinner while there is food for it; and gives credit where
+  // it is due. The promise is made in public: stakes, not peace.
+  if (card.kind === 'yes') return card.options.find(o => o.id === (rations >= 50 ? 'rest' : 'share'))!;
+  if (card.kind === 'promise') return card.options.find(o => o.id === 'public')!;
+  if (card.kind === 'basket') return card.options.find(o => o.id === 'private')!;
+  if (card.kind === 'dinner') return card.options.find(o => o.id === (rations >= 50 ? 'invite' : 'return'))!;
+  if (card.kind === 'credit') return card.options.find(o => o.id === 'expose')!;
   // Tell the truth. The lie is a bet a good player does not take.
   if (card.kind === 'confession') return card.options.find(o => o.id === 'tell')!;
   // Get between them, always. Watching is what a careless island does.

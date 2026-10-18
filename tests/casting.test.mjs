@@ -45,7 +45,9 @@ test('one pair dominates a run rather than damage scattering', () => {
 // floor on its share of the mix would be measuring the wrong property —
 // but a ceiling still applies, because an arc that crowds out the rotation
 // has stopped being an arc.
-const ARC_KINDS = new Set(['vanishing', 'missing', 'seclusion', 'newcomer', 'returning', 'knife', 'reckoning', 'procreate', 'orphan', 'favour', 'ultimatum', 'storm', 'confession', 'foundout', 'payback']);
+// Sickness counts with the arcs: how often it appears is a question of how
+// often people fall ill, not of how casting spreads the rotation.
+const ARC_KINDS = new Set(['sickness', 'vanishing', 'missing', 'seclusion', 'newcomer', 'returning', 'knife', 'reckoning', 'procreate', 'orphan', 'favour', 'ultimatum', 'storm', 'confession', 'foundout', 'payback', 'yes', 'promise', 'basket', 'dinner', 'credit']);
 
 test('concentrating pairs does not make one card kind dominate', () => {
   const totals = new Map();
@@ -61,7 +63,9 @@ test('concentrating pairs does not make one card kind dominate', () => {
   // The rotation still has to be the bulk of what the player sees.
   const arc = [...totals].filter(([k]) => ARC_KINDS.has(k))
     .reduce((n, [, v]) => n + v, 0) / all;
-  assert.ok(arc < 0.15, `arc cards are ${(arc * 100).toFixed(0)}% of the mix`);
+  // Raised from 15% when the story arcs arrived (D65): continuity is now
+  // the point, but the everyday rotation must still be most of what is seen.
+  assert.ok(arc < 0.3, `arc cards are ${(arc * 100).toFixed(0)}% of the mix`);
 });
 
 test('escalation applies only to real grievances and is capped', () => {

@@ -1680,5 +1680,61 @@ romance implied between any characters".
 
 Presentation only: `Director.between(a, b)` is a new read-only getter.
 
+## D65 — Four arcs from the storyline review
+From the narrative review ("The Kumquat Generation — Narrative Design
+Review & Storyline Expansion"), its priority 3: the four new arcs that use
+existing mechanics. Each reads the island's real history, every option
+costs somebody, and each fires on about half of islands so that islands
+differ. Measured over 500 islands per policy and 300 paired seeds per card.
+
+| Arc | Cards | Fires (skilled / careless) | Best option wins |
+| --- | --- | --- | --- |
+| The Person Who Always Says Yes | Ask someone else | 43% / 10% | 26% |
+| You Said You'd Walk | the promise, then the trek | 56% / 61% | 28% |
+| The Basket Behind the Stove | the basket, then the dinner | 57% / 39% | 30% |
+| Someone Else Got the Credit | Whose harvest was it? | 54% / 53% | 31% |
+
+- **Ask someone else.** Whoever has carried three or more loads for others
+  in six days (covered a shift, walked the trek, mediated, went looking,
+  stood up for, took in) and is at stress 50+ puts the tools down. The
+  card lists what they did, by name. *Give them the day* (they rest, the
+  island learns what they were holding up), *split the work* (the least
+  willing two carry it, and one resents it), or *ask them to finish*
+  (they never forget who asked). It fires far more under good play,
+  because a good player leans on the dependable villager: that is the story.
+- **You Said You'd Walk.** Two friends (days 3-6); one asks the other to
+  promise to come if they go missing or fall sick: in public, in private,
+  or "nobody can promise that". The promise lives as a thread. When the
+  one who asked falls sick, the trek card says who promised and when. The
+  promiser walks, and leads, only if still fond of them (+30) and not worn
+  through (stress under 60): kept 4 times in 5 under skilled play. A
+  broken promise is a -30 grievance, and public humiliation if it was made
+  in front of everyone.
+- **The Basket Behind the Stove** (days 5-11). Built from a real debt of
+  gratitude in the Burn Book and the person most likely to make a scene.
+  Act one: confront in public, ask quietly, or put it back. Act two, next
+  day (a follow-up card): the reveal names exactly what the thanked person
+  did and when; allow the dinner (-8), put it back, or make it dinner for
+  three with the accuser (-10).
+- **Whose harvest was it?** (days 5-9). A hard worker and a show-off who
+  shared ground that day. Expose it (the show-off is humiliated, the worker
+  acclaimed), let the toast stand (undeserved credit; the worker's grudge),
+  or a private thank-you.
+
+Also: an option may now plant any number of memories (`moreMemories`), for
+an event that means different things to several people. The trek prompt
+says "One/Two/Three villagers" by party size and lists names properly.
+
+**Fixed along the way:** public humiliation and acclaim were writing
+memories for children (who are not social actors), which a new arc's
+casting exposed. Both now use adults only. And a stalled ultimatum's
+"walk out" could take a camp that had shrunk in the meantime below four,
+so it is no longer offered then (a population gate counts who leaves).
+
+**Balance** (800 fresh islands, BASE 70000): skilled camaraderie 39,
+survival 67% (was 39 / 69%); careless 20 / 29% (was 19 / 27%). Story arc
+cards are now 20% of what is dealt; the casting test's ceiling for them
+rises from 15% to 30% on purpose.
+
 ## Open
 - None. D53 closed the last two.

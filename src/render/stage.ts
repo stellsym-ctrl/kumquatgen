@@ -49,6 +49,11 @@ const BY_ROLE: Record<string, Stance> = {
 const BY_CARD: Partial<Record<CardKind, Record<string, Stance>>> = {
   confession: { goer: 'sulk', partner: 'crossed', third: 'away' },
   payback: { worker: 'sulk', slacker: 'crossed' },
+  yes: { helper: 'sulk', asker: 'crossed', taker: 'idle' },
+  promise: { asker: 'comfort', promiser: 'hug', other: 'idle' },
+  basket: { accuser: 'argue', giver: 'away', thanked: 'idle' },
+  dinner: { giver: 'handover', thanked: 'comfort', accuser: 'crossed' },
+  credit: { show: 'air', worker: 'crossed' },
   foundout: { goer: 'sulk', partner: 'argue', third: 'away' },
   reckoning: { holder: 'argue', target: 'away', witness: 'comfort' },
   ultimatum: { holder: 'argue', target: 'away', witness: 'crossed' }

@@ -18,7 +18,7 @@ import type { Director } from '../sim/director.ts';
 import type { Card, CardKind } from '../sim/cards.ts';
 import type { Villager, VillagerId } from '../sim/villager.ts';
 import type { Assignment } from '../sim/sectors.ts';
-import { People, poseFor, type Pose, type RigState } from './people.ts';
+import { People, poseFor, type Pose, type RigState, type Mood } from './people.ts';
 import { Meadow, VIEW_W, VIEW_H, VIEW_TOP, type Hour } from './meadow.ts';
 import { groundY, LOCATIONS, WORLD_W, midOf } from './terrain.ts';
 
@@ -28,10 +28,28 @@ export type Scene =
   | { mode: 'evening' }
   | { mode: 'recap' };
 
-interface Actor { x: number; tx: number; face: 1 | -1; t: number; rest: Pose; faceTo: number | null; seat: number; seen: boolean }
+interface Actor { x: number; tx: number; face: 1 | -1; t: number; rest: Pose; faceTo: number | null; seat: number; seen: boolean; away: boolean; stance: Stance | null }
 
-/** Cards about two people at odds are played as an argument between them. */
-const QUARREL: CardKind[] = ['labour', 'vanity', 'cleanse', 'mediation', 'grudge', 'exposure', 'favour', 'ultimatum', 'reckoning', 'foundout', 'confession'];
+/** How each part on a card is played. A role is the same kind of person
+ *  whatever card it is on — the one holding a grudge argues, the one it is
+ *  about turns away — so the table is by role, with a few cards overriding.
+ *  'away' is standing with arms crossed, facing out of the scene. */
+type Stance = Pose | 'away';
+const BY_ROLE: Record<string, Stance> = {
+  slacker: 'sulk', worker: 'crossed', diva: 'argue', quiet: 'crossed', a: 'argue', b: 'argue', mediator: 'comfort',
+  holder: 'argue', about: 'away', sick: 'sulk', goer: 'comfort', refuser: 'away', show: 'air', teller: 'argue', subject: 'sulk',
+  leaver: 'away', closest: 'comfort', anchor: 'crossed', warm: 'handover', back: 'idle', against: 'crossed', forThem: 'comfort',
+  finder: 'idle', target: 'away', witness: 'crossed', parentA: 'hug', parentB: 'hug', taker: 'comfort',
+  debtor: 'crossed', creditor: 'argue', friend: 'away', partner: 'crossed', third: 'idle', walker: 'idle', lost: 'idle'
+};
+const BY_CARD: Partial<Record<CardKind, Record<string, Stance>>> = {
+  confession: { goer: 'sulk', partner: 'crossed', third: 'away' },
+  foundout: { goer: 'sulk', partner: 'argue', third: 'away' },
+  reckoning: { holder: 'argue', target: 'away', witness: 'comfort' },
+  ultimatum: { holder: 'argue', target: 'away', witness: 'crossed' }
+};
+/** Roles whose people are upset in the moment, whatever their week has been. */
+const HEATED = new Set(['argue']), HURT = new Set(['sulk', 'away']);
 const K = 0.62;             // villager scale in world units: about 118 tall
 const WALK_SPEED = 64;      // world units a second, matched to the walk cycle
 
@@ -101,8 +119,8 @@ export class Stage {
   /* --------------------------- where everyone goes --------------------------- */
 
   /** Targets for this instant, from the scene and the Director's state. */
-  private plan(): Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number }> {
-    const d = this.d, out = new Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number }>();
+  private plan(): Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number; stance?: Stance }> {
+    const d = this.d, out = new Map<VillagerId, { x: number; rest: Pose; faceTo: number | null; seat: number; stance?: Stance }>();
     // The dead are not at the fire.
     const gone = new Set([d.killed, d.diedOfIllness].filter((x): x is VillagerId => !!x));
     const here = d.inCamp.filter(v => !gone.has(v.id)), kids = new Set(d.children), A: Assignment = d.assignment;
@@ -122,14 +140,15 @@ export class Stage {
     if (sc.mode === 'card') {
       const cast = sc.card.cast.filter(id => here.some(v => v.id === id));
       const meet = sectorMid(A[cast[0] ?? ''] ?? 'camp');
-      const quarrel = QUARREL.includes(sc.card.kind);
+      const roleOf = new Map<VillagerId, string>();
+      for (const [role, id] of Object.entries(sc.card.roles)) if (!roleOf.has(id) && role !== 'other') roleOf.set(id, role);
       cast.forEach((id, i) => {
         const side = i % 2 === 0 ? -1 : 1, ring = Math.floor(i / 2);
         const x = meet + side * (sc.card.kind === 'procreate' ? 16 : 34 + ring * 64);
-        let rest: Pose = quarrel && i < 2 ? 'argue' : 'idle';
-        if (sc.card.kind === 'sickness' && id === sc.card.roles.sick) rest = 'sit';
-        if (sc.card.kind === 'storm' && i < 2) { out.set(id, { x: sectorMid('dock') + 120 + i * 40, rest: 'idle', faceTo: null, seat: 0 }); return; }
-        out.set(id, { x, rest, faceTo: meet, seat: 0 });
+        const role = roleOf.get(id) ?? '';
+        const stance: Stance = BY_CARD[sc.card.kind]?.[role] ?? BY_ROLE[role] ?? 'idle';
+        if (sc.card.kind === 'storm' && i < 2) { out.set(id, { x: sectorMid('dock') + 120 + i * 40, rest: 'idle', faceTo: null, seat: 0, stance: 'idle' }); return; }
+        out.set(id, { x, rest: stance === 'away' ? 'crossed' : stance, faceTo: meet, seat: 0, stance });
       });
       this.camTarget = meet;
     } else if (sc.mode === 'evening' || sc.mode === 'recap') {
@@ -152,12 +171,12 @@ export class Stage {
     const plan = this.plan(), present = new Set(plan.keys());
     for (const [id, p] of plan) {
       let a = this.actors.get(id);
-      if (!a) { a = { x: p.x, tx: p.x, face: 1, t: (id.charCodeAt(id.length - 1) % 7) * 0.37, rest: p.rest, faceTo: p.faceTo, seat: p.seat, seen: true }; this.actors.set(id, a); }
-      a.tx = p.x; a.rest = p.rest; a.faceTo = p.faceTo; a.seat = p.seat; a.seen = true;
+      if (!a) { a = { x: p.x, tx: p.x, face: 1, t: (id.charCodeAt(id.length - 1) % 7) * 0.37, rest: p.rest, faceTo: p.faceTo, seat: p.seat, seen: true, away: false, stance: null }; this.actors.set(id, a); }
+      a.tx = p.x; a.rest = p.rest; a.faceTo = p.faceTo; a.seat = p.seat; a.seen = true; a.stance = p.stance ?? null; a.away = p.stance === 'away';
       a.t += dt;
       const dx = a.tx - a.x;
       if (Math.abs(dx) > 3) { a.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK_SPEED * dt); a.face = dx > 0 ? 1 : -1; }
-      else if (a.faceTo !== null && Math.abs(a.faceTo - a.x) > 2) a.face = a.faceTo > a.x ? 1 : -1;
+      else if (a.faceTo !== null && Math.abs(a.faceTo - a.x) > 2) a.face = (a.faceTo > a.x ? 1 : -1) * (a.away ? -1 : 1) as 1 | -1;
     }
     for (const [id, a] of this.actors) if (!present.has(id)) a.seen = false;
     const want = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2));
@@ -185,10 +204,27 @@ export class Stage {
       const y = groundY(a.x) - VIEW_TOP - a.seat;
       // On twos, like hand-drawn keys: the pose updates 12 times a second.
       const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
-      this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11);
+      this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11, this.mood(v, a));
       if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2);
     }
     this.meadow.drawFront(this.cam, this.t);
+  }
+
+  /** Their week, on their face: what the island thinks of them lifts the
+   *  mouth, stress worries the brow, shame hangs the head. A card's own
+   *  heat overrides it for the people in it. */
+  private mood(v: Villager, a: Actor): Mood {
+    const stress = Math.min(1, v.stress / 100), shame = Math.min(1, v.shame / 60);
+    const standing = this.d.children.includes(v.id) ? 20 : this.d.standingOf(v.id);
+    const m: Mood = {
+      brow: stress > 0.55 ? (stress - 0.55) * 2 : 0,
+      mouth: Math.max(-1, Math.min(1, standing / 36 - stress * 0.6 - shame * 0.5 + 0.2)),
+      down: shame * 16
+    };
+    if (a.stance && HEATED.has(a.stance)) { m.brow = -1; m.mouth = -0.8; }
+    if (a.stance && HURT.has(a.stance)) { m.brow = 0.8; m.mouth = -0.6; m.down += 8; }
+    if (a.stance === 'hug' || a.stance === 'comfort') { m.brow = 0.3; m.mouth = 0.7; }
+    return m;
   }
 
   private label(name: string, x: number, y: number): void {

@@ -1363,5 +1363,29 @@ villagers. Grass blades looked up their terrain every frame; that is now
 precomputed. The stage caps its density at 1.5x and drops to 1x for good if
 a device cannot hold 40 fps. 51-55 fps after, 60 at 1x.
 
+## D54 — A card is acted out as it reads, and the week is on their faces
+Five more key poses in `people.ts`: **comfort** (a hand reaching for a
+shoulder), **crossed** (hands on hips, elbows back: defiance reads in
+profile where folded arms do not), **sulk** (crouched, arms round the
+knees, head down), **hug** and **handover**. Turning away is not a pose but
+a direction: the stage faces the villager out of the scene and stands them
+crossed.
+
+A role is the same kind of person whatever card it is on, so `stage.ts`
+casts by role (`BY_ROLE`): whoever holds a grudge argues, whoever it is about
+turns away, the mediator reaches out, the slacker sulks, the parents hug.
+`BY_CARD` overrides the few cards where a role means something else (in a
+confession the goer sulks; when it is found out the partner argues).
+
+Faces take a `Mood`: brow (angry pulls the inner end down and squints,
+worried lifts it), the mouth corner, and how far the head hangs. Off a card
+it is the villager's week: standing lifts the mouth, stress over 55 worries
+the brow, shame hangs the head (read via the new read-only
+`Director.standingOf`). On a card the stance overrides it: arguing is angry,
+sulking and turning away are hurt, comforting and hugging are warm.
+
+Presentation only: no sim state is read except through getters, nothing
+draws a random number, and every test passes unchanged.
+
 ## Open
 - None. D53 closed the last two.

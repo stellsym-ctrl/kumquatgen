@@ -22,8 +22,12 @@
 
 import type { Villager } from '../sim/villager.ts';
 
-export type Pose = 'idle' | 'walk' | 'work' | 'argue' | 'air' | 'run' | 'sit';
+export type Pose = 'idle' | 'walk' | 'work' | 'argue' | 'air' | 'run' | 'sit' | 'comfort' | 'crossed' | 'sulk' | 'hug' | 'handover';
 export interface RigState { t: number; face: 1 | -1; pose: Pose; blink: number }
+/** How a villager feels, drawn on the face: brow -1 angry .. +1 worried,
+ *  mouth -1 frown .. +1 smile, down = how far the head hangs (degrees). */
+export interface Mood { brow: number; mouth: number; down: number }
+const CALM: Mood = { brow: 0, mouth: 0.2, down: 0 };
 
 type Pt = { x: number; y: number };
 type RGB = [number, number, number];
@@ -137,10 +141,11 @@ export class People {
   /* ---------------------------- the body ---------------------------- */
 
   /** Draw a villager in a pose, feet on the ground at (x, y). */
-  draw(v: Villager, pose: PoseSpec, x: number, y: number, dir: 1 | -1, k: number, t: number, blink: boolean): void {
+  draw(v: Villager, pose: PoseSpec, x: number, y: number, dir: 1 | -1, k: number, t: number, blink: boolean, mood: Mood = CALM): void {
     const g = this.g, L = v.look;
     const C = { skin: hex(L.skin), top: hex(L.shirt), shorts: hex(L.dark), hair: hex(L.hairCol), shoe: hex('#EDE3D0'), sole: hex('#5B4A60') };
     const tw = pose.twist * D2R, lean = pose.lean, chestA = lean + pose.chest;
+    pose = { ...pose, head: pose.head + mood.down };
     const hip = { x: 0, y: 0 }, waist = along(hip, 180 - lean, 20 * k), shoulder = along(waist, 180 - chestA, 32 * k);
     const neck = along(shoulder, 180 - (chestA * 0.6 + pose.head * 0.3), 7 * k);
     const headA = pose.head + chestA * 0.4, headC = along(neck, 180 - headA, 12 * k);
@@ -166,7 +171,7 @@ export class People {
     this.leg(legs[1]!, C, true, k); this.arm(arms[1]!, C, true, k);
     this.torso(hip, waist, shoulder, headC, lean, chestA, tw, C, k);
     this.leg(legs[0]!, C, false, k);
-    this.head(L.hair, C, headC, headA, k, t, blink);
+    this.head(L.hair, C, headC, headA, k, t, blink, mood);
     if (pose.tool !== undefined) this.tool(arms[0]!, pose, k);
     this.arm(arms[0]!, C, false, k);
     g.restore();
@@ -249,7 +254,7 @@ export class People {
     g.restore();
   }
 
-  private head(style: string, C: Record<string, RGB>, c: Pt, a: number, k: number, t: number, blink: boolean): void {
+  private head(style: string, C: Record<string, RGB>, c: Pt, a: number, k: number, t: number, blink: boolean, mood: Mood): void {
     const g = this.g, hair = C.hair!, skin = C.skin!, sway = Math.sin(t * 2.2) * 1.2;
     g.save(); g.translate(c.x, c.y); g.rotate(a * D2R * 0.9); g.scale(k, k);
     if (style === 'long') this.group([() => { g.moveTo(-9.4, -6); g.bezierCurveTo(-13.4, 4, -12.6 + sway, 16, -9.4 + sway, 24); g.quadraticCurveTo(-5, 25, -2.6, 20 + sway * 0.4); g.quadraticCurveTo(-4.4, 10, -3, 2); g.closePath(); }], hair, false);
@@ -269,7 +274,14 @@ export class People {
       g.fillStyle = css(INK); g.beginPath(); g.ellipse(5.1, -2.8, 0.5, 0.8, 0, 0, Math.PI * 2); g.fill();
       g.lineWidth = 0.9; g.beginPath(); g.moveTo(2.6, -2.7); g.quadraticCurveTo(4.6, -4.5, 6.3, -2.9); g.stroke();
     }
-    g.lineWidth = 1; g.strokeStyle = css(mix(hair, INK, 0.4)); g.beginPath(); g.moveTo(2, -5.4); g.quadraticCurveTo(4.4, -6.6, 6.6, -5.4); g.stroke();
+    // The brow carries most of a feeling at this size: angry pulls the inner
+    // end down toward the nose, worried lifts it.
+    const bIn = -5.4 + (mood.brow < 0 ? -mood.brow * 1.6 : -mood.brow * 1.4), bOut = -5.4 + (mood.brow > 0 ? mood.brow * 0.6 : 0);
+    g.lineWidth = 1.1; g.strokeStyle = css(mix(hair, INK, 0.4)); g.beginPath(); g.moveTo(2, bOut); g.quadraticCurveTo(4.4, Math.min(bIn, bOut) - 1, 6.6, bIn); g.stroke();
+    if (mood.brow < -0.4 && !blink) { g.fillStyle = css(skin); g.beginPath(); g.moveTo(2.6, -3.6); g.quadraticCurveTo(4.6, -4.8, 6.4, -3.2); g.lineTo(6.4, -4.6); g.lineTo(2.6, -4.6); g.closePath(); g.fill(); }
+    // The mouth corner: up for a smile, down for a frown.
+    g.strokeStyle = css(mix(skin, INK, 0.55)); g.lineWidth = 0.7; g.beginPath();
+    g.moveTo(7.6, 4.6); g.quadraticCurveTo(6.6, 4.6 - mood.mouth * 0.4, 5.6, 4.6 - mood.mouth * 1.1); g.stroke();
     g.fillStyle = css([230, 110, 100], 0.22); g.beginPath(); g.ellipse(3.6, 1.6, 2.6, 1.6, 0, 0, Math.PI * 2); g.fill();
     const H: Record<string, PathFn> = {
       bun: () => { g.moveTo(-9.6, 3); g.bezierCurveTo(-12, -6, -8, -13, -1, -13.4); g.bezierCurveTo(5, -13.6, 8.4, -10, 7.4, -7); g.quadraticCurveTo(3, -9.4, -0.6, -7.4); g.quadraticCurveTo(-3.6, -5, -4.6, 1); g.quadraticCurveTo(-6.6, 2.4, -9.6, 3); g.closePath(); g.moveTo(-5.8, -12.6); g.arc(-9, -12.4, 4.2, 0, Math.PI * 2); },
@@ -374,6 +386,11 @@ export function poseFor(s: RigState): PoseSpec {
     case 'argue': return keyed(ARGUE, (t % 1.6) / 1.6, ['point', 'fist']);
     case 'air': return { lean: -4, chest: -8, head: -10, twist: 0, arms: [[150, 20], [140, 26]], legs: [[30, 60, 10], [-10, 40, 20]], hands: ['open', 'open'] };
     case 'sit': { const b = Math.sin(t * 1.5); return { lean: 24 + b * 1.5, chest: 6 + b, head: -18 + Math.sin(t * 0.45) * 8, twist: 4, seated: true, arms: [[34, 34], [28, 40]], legs: [[84, 92, 4], [78, 84, 10]], hands: ['relaxed', 'relaxed'] }; }
+    case 'comfort': { const b = Math.sin(t * 1.4); return { lean: 10, chest: 6, head: 12, twist: 14, arms: [[60 + b * 3, 24], [8, 14]], legs: [[14, 6, 0], [-8, 2, 0]], hands: ['open', 'relaxed'] }; }
+    case 'crossed': { const b = Math.sin(t * 1.6); return { lean: -6, chest: -4 + b * 0.6, head: -6, twist: -4, arms: [[-30, 70], [-24, 66]], legs: [[8, 2, 0], [-12, 0, 0]], hands: ['fist', 'fist'] }; }
+    case 'sulk': { const b = Math.sin(t * 1.2); return { lean: 26 + b, chest: 10, head: 24, twist: 0, seated: true, arms: [[38, 34], [32, 40]], legs: [[112, 162, 50], [106, 156, 50]], hands: ['relaxed', 'relaxed'] }; }
+    case 'hug': { const b = Math.sin(t * 1.3); return { lean: 12 + b, chest: 6, head: 16, twist: 6, arms: [[60, 40], [54, 48]], legs: [[10, 4, 0], [-8, 2, 0]], hands: ['open', 'open'] }; }
+    case 'handover': { const b = Math.sin(t * 1.5); return { lean: 6, chest: 2, head: 6, twist: 16, arms: [[72 + b * 2, 14], [-8, 16]], legs: [[16, 6, 0], [-10, 2, 0]], hands: ['open', 'relaxed'] }; }
     default: {
       // Standing: weight on one hip, breathing, a slow look round.
       const b = Math.sin(t * 1.6);

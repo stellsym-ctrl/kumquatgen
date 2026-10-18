@@ -4,7 +4,7 @@ import type { Memory } from './memory.ts';
 import { Relations, HOSTILE, BONDED } from './relations.ts';
 import { ageMemories, remember, refresh, ledgerSize } from './memory.ts';
 import { decayRate } from './traits.ts';
-import { GENERATORS, type Card, type Ctx, type Option, type CardKind, type FollowUp } from './cards.ts';
+import { GENERATORS, STORY_ROLE, type Card, type Ctx, type Option, type CardKind, type FollowUp } from './cards.ts';
 import { produce, type Production } from './economy.ts';
 import { World } from './world.ts';
 import { Threads, type Thread } from './threads.ts';
@@ -35,6 +35,9 @@ export const REPEAT_YESTERDAY = 0.12;
 export const REPEAT_TWO_DAYS = 0.7;
 /** A generator weight this high means the card is due, not optional. */
 export const DUE = 30;
+/** Day shaping (D66), measured with tools/repeats.ts. */
+export const SHAPE_MISSING = 2.5;
+export const SHAPE_FILLED = 0.35;
 /** Days a scheduled follow-up waits past its due day before it lapses. */
 export const FOLLOW_UP_LAPSE = 3;
 /** How long an island runs (D33). The recap comes at the end of this day,
@@ -411,6 +414,12 @@ export class Director {
         // exempt — a thread must be able to continue the day after.
         const ago = c.day - (this.lastDay.get(gen.kind) ?? -99);
         if (gen.weight(c) < DUE && gen.kind !== 'sickness') w *= ago === 1 ? REPEAT_YESTERDAY : ago === 2 ? REPEAT_TWO_DAYS : 1;
+        // A day's shape (D66): a role nobody has filled today is favoured,
+        // a role already filled steps back. Due cards are untouched.
+        if (gen.weight(c) < DUE) {
+          const roles = today.map(k => STORY_ROLE[k]);
+          w *= roles.includes(STORY_ROLE[gen.kind]) ? SHAPE_FILLED : SHAPE_MISSING;
+        }
         if (gen.from !== undefined && c.day < gen.from) w = 0;
         if (gen.until !== undefined && c.day > gen.until) w = 0;
         return { gen, w };

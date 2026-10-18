@@ -2702,6 +2702,20 @@ const foundout: Generator = {
   }
 };
 
+/** What a card does for the island's story, for shaping a day (D66). A
+ *  day aims for one of each of the first three, lighter moments between;
+ *  anything due (a crisis, the next beat of a running arc) overrides. */
+export type StoryRole = 'continuation' | 'development' | 'conflict' | 'light';
+export const STORY_ROLE: Record<CardKind, StoryRole> = {
+  payback: 'continuation', dinner: 'continuation', returning: 'continuation', confession: 'continuation',
+  foundout: 'continuation', favour: 'continuation', newcomer: 'continuation', ultimatum: 'continuation',
+  missing: 'continuation', reckoning: 'continuation', orphan: 'continuation', sickness: 'continuation',
+  promise: 'development', procreate: 'development', storm: 'development', seclusion: 'development',
+  yes: 'development', credit: 'development', basket: 'development', mediation: 'development',
+  grudge: 'conflict', exposure: 'conflict', labour: 'conflict', cleanse: 'conflict', knife: 'conflict', vanishing: 'conflict',
+  spectacle: 'light', vanity: 'light'
+};
+
 export const GENERATORS: Generator[] = [
   labour, vanity, cleanse, mediation, grudge, sickness, spectacle, exposure,
   vanishing, missing, seclusion, newcomer, returning, knife, reckoning,

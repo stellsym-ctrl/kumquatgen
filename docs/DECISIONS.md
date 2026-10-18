@@ -1736,5 +1736,22 @@ survival 67% (was 39 / 69%); careless 20 / 29% (was 19 / 27%). Story arc
 cards are now 20% of what is dealt; the casting test's ceiling for them
 rises from 15% to 30% on purpose.
 
+## D66 — A day has a shape
+From the review's "Story Director": a day should hold one story that is
+continuing, one developing or new conflict, and something lighter, with
+emergencies overriding. Every card kind now has a story role
+(`STORY_ROLE`: continuation, development, conflict, light). While a day's
+cards are dealt, a role nobody has filled today is weighted ×2.5 and a
+role already filled ×0.35. Anything due (weight 30+) is untouched, so a
+crisis or the next beat of an arc still comes when it must.
+
+Measured (400 islands, skilled): days whose three cards play three
+different roles went from 36% to 63%. Days with both a continuation and a
+lighter moment went only from 21% to 26%, because a continuation exists
+only while an arc is running; the new storylines are what fill that.
+
+Balance (800 fresh islands, BASE 70000): skilled camaraderie 40, survival
+71%; careless 22 / 33%; harsh 9 / 12%. Skilled hostile pairs 3.9.
+
 ## Open
 - None. D53 closed the last two.

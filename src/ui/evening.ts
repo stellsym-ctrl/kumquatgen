@@ -28,13 +28,13 @@ export const hueFor = (cast: Villager[], name: string): number => {
 
 /** What else the evening offers. The two ad offers (D58) are absent
  *  unless an ad can actually be shown. */
-export interface Extras { onClip?: () => void; onPeek?: () => void; onRewind?: () => void }
+export interface Extras { onClip?: () => void; onPeek?: () => void; onRewind?: () => void; standingNews?: { rose: boolean; text: string }[] }
 
 export function evening(
   into: HTMLElement, s: DaySummary, chat: Message[], cast: Villager[],
   onNext: () => void, extra: Extras = {}
 ): void {
-  const { onClip, onPeek, onRewind } = extra;
+  const { onClip, onPeek, onRewind, standingNews = [] } = extra;
   const p = s.production;
 
   mount(into,
@@ -61,6 +61,8 @@ export function evening(
 
     s.knifeWatch ? el('div', { class: 'warn dread' },
       `${s.knifeWatch.holder} still has the knife, and still cannot look at ${s.knifeWatch.target}.`) : null,
+
+    standingNews.map(n => el('div', { class: `warn ${n.rose ? 'bonded' : 'feud'}` }, n.text)),
 
     s.matured.length ? el('div', { class: 'warn bonded' },
       `${s.matured.join(' and ')} ${s.matured.length > 1 ? 'are' : 'is'} grown now.`) : null,

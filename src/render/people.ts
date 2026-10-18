@@ -476,3 +476,15 @@ export function drawVillager(g: CanvasRenderingContext2D, v: Villager, s: RigSta
   if (!p) { p = new People(g); drawers.set(g, p); }
   p.draw(v, poseFor(s), x, y, s.face, scale * 0.4, s.t, s.blink > 0 && s.blink < 0.11);
 }
+
+/** A head-and-shoulders portrait for the UI (D61): the same villager the
+ *  stage draws, cropped, so a face in the relationship monitor is the face
+ *  on the island. `mood` lets a portrait frown. */
+export function drawBust(g: CanvasRenderingContext2D, v: Villager, size: number, mood?: Mood): void {
+  let p = drawers.get(g);
+  if (!p) { p = new People(g); drawers.set(g, p); }
+  const k = size / 40;
+  g.save(); g.beginPath(); g.rect(0, 0, size, size); g.clip();
+  p.draw(v, poseFor({ t: 0, face: 1, pose: 'idle', blink: 1 }), size * 0.42, size * 0.22 + 176 * k * (v.core ? buildOf(v).tall : 1), 1, k, 0, false, mood);
+  g.restore();
+}

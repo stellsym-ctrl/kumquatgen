@@ -22,6 +22,8 @@ import type { Card } from '../sim/cards.ts';
 import { morning } from './morning.ts';
 import { cardview, resultview } from './cardview.ts';
 import { snapshot, consequences } from './consequence.ts';
+import { monitor, changedPairs, BADGE } from './monitor.ts';
+import { bandOf } from '../sim/standing.ts';
 import { evening } from './evening.ts';
 import { recapFrom } from '../sim/recap.ts';
 import { recapScreen } from './recap.ts';
@@ -43,6 +45,9 @@ export function start(root: HTMLElement): void {
   const stage = new Stage(stageHost, d);
 
   let card: Card | null = null;
+  /** Everyone's standing band when the day's cards began, so the evening
+   *  can say whose moved (D61). */
+  let bandsAtDawn = new Map<string, ReturnType<typeof bandOf>>();
   /** The one redo an island gets (D58). */
   let rewound = false;
   let played = 0;
@@ -53,6 +58,7 @@ export function start(root: HTMLElement): void {
   const toCards = () => {
     played = 0;
     log.morning(d.assignment);
+    bandsAtDawn = new Map(d.everyone.filter(v => !d.children.includes(v.id)).map(v => [v.id, bandOf(d.standingOf(v.id))]));
     nextCard();
   };
 
@@ -60,6 +66,7 @@ export function start(root: HTMLElement): void {
     if (d.dayComplete) return toEvening();
     card = d.nextCard();
     stage.set({ mode: 'card', card });
+    const present = card.cast;
     cardview(into, card, cast, played, CARDS_PER_DAY, id => {
       const before = snapshot(d, rel);
       const ev = d.choose(card!, id);
@@ -67,8 +74,9 @@ export function start(root: HTMLElement): void {
       // The choice plays out before anything else happens (D60).
       const cons = consequences(d, rel, before);
       stage.react(cons.reactions);
-      resultview(into, card!, ev, cons, played, CARDS_PER_DAY, () => { played++; nextCard(); });
-    });
+      resultview(into, card!, ev, cons, played, CARDS_PER_DAY, () => { played++; nextCard(); },
+        monitor(d, rel, present, changedPairs(before.aff, rel, present)));
+    }, monitor(d, rel, present));
   };
 
   const toEvening = () => {
@@ -85,8 +93,16 @@ export function start(root: HTMLElement): void {
     const ads = adsAvailable();
     if (ads) void warmAds();
     const dd = d;
+    const standingNews = [...bandsAtDawn].flatMap(([id, b0]) => {
+      const v = d.everyone.find(x => x.id === id); if (!v || summary.final && d.away.includes(id)) return [];
+      const b1 = bandOf(d.standingOf(id)); if (b1 === b0) return [];
+      const ORDER = ['disgraced', 'diminished', 'held', 'well liked', 'cherished'];
+      const rose = ORDER.indexOf(b1) > ORDER.indexOf(b0);
+      return [{ rose, text: b1 === 'held' ? `${v.name} is back to ordinary standing.` : `${v.name} is ${BADGE[b1].word} on the island now.` }];
+    });
     evening(into, summary, chat, cast,
       () => summary.final ? over(summary) : toMorning(), {
+        standingNews,
         ...(clip ? { onClip: () => showClip(dd, clip) } : {}),
         ...(ads ? { onPeek: () => void showRewarded('burnbook').then(ok => ok && openBurnBook(dd.burnBook, dd.everyone, summary.day)) } : {}),
         ...(ads && trekWentWrong && !rewound ? { onRewind: () => void showRewarded('rewind').then(ok => ok && redo()) } : {})

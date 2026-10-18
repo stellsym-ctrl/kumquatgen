@@ -213,3 +213,32 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .card.result { animation: rise .25s ease-out }
 @keyframes rise { from { transform: translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
 @media (prefers-reduced-motion: reduce) { .card.result { animation:none } }
+
+/* The relationship monitor (D61). */
+.monitor { padding:10px 12px; border-radius:10px; background:var(--panel); display:flex; flex-direction:column; gap:8px }
+.mon-faces { display:flex; gap:10px; flex-wrap:wrap }
+.mon-face { position:relative; display:flex; align-items:center; gap:6px; padding:3px 10px 3px 3px; border-radius:24px;
+  border:1px solid rgba(228,235,227,.1); background:transparent; color:inherit; font:inherit }
+.mon-face .face { border-radius:50%; background:#22302A }
+.mon-name { font-size:13px; font-weight:700 }
+.mon-badge { font-size:10px; letter-spacing:-1px }
+.mon-badge.up { color:#F5C243 } .mon-badge.down { color:#6B9BD8 }
+.mon-pairs { display:flex; flex-direction:column; gap:8px }
+.mon-pair-head { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px }
+.mon-pair-names { color:#C6D2C8; font-weight:600 }
+.mon-pair-word { font-weight:700 }
+.mon-pair.hostile .mon-pair-word { color:#F0968C } .mon-pair.cold .mon-pair-word { color:#E8B38A }
+.mon-pair.neutral .mon-pair-word { color:var(--dim) } .mon-pair.warm .mon-pair-word, .mon-pair.close .mon-pair-word { color:#5FBF8A }
+.mon-bar { position:relative; height:8px; border-radius:4px; margin:0 8px;
+  background:linear-gradient(90deg,#C4554B 0%,#C98A5A 27%,#5A6660 50%,#4FA77A 65%,#5FBF8A 80%,#F2667A 100%) }
+.mon-mark { position:absolute; top:50%; transform:translate(-50%,-50%); width:16px; height:16px; border-radius:50%;
+  background:#F4EEE2; color:#1A221D; font-size:10px; font-weight:800; font-style:normal; line-height:16px; text-align:center;
+  box-shadow:0 0 0 2px #1A221D; transition:left .6s ease }
+.mon-lop { margin-top:4px; font-size:11px; color:var(--dim) }
+.mon-pair.changed { animation:pulse 1.2s ease 2 }
+@keyframes pulse { 50% { background:rgba(255,138,66,.12); border-radius:6px } }
+.mon-detail:empty { display:none }
+.mon-detail { font-size:13px; line-height:1.5; border-top:1px solid rgba(228,235,227,.08); padding-top:8px }
+.mon-detail .mon-who { font-weight:700 } .mon-detail .bad { color:#F0968C } .mon-detail .good { color:#5FBF8A }
+@media (prefers-reduced-motion: reduce) { .mon-pair.changed { animation:none } .mon-mark { transition:none } }
+.mon-mark.hi { transform:translate(-50%,-50%) translate(-6px,-5px) } .mon-mark.lo { transform:translate(-50%,-50%) translate(6px,5px) }

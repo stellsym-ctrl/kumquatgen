@@ -17,7 +17,8 @@ import { el, mount } from './el.ts';
 
 export function cardview(
   into: HTMLElement, card: Card, cast: Villager[],
-  index: number, total: number, onChoose: (optionId: string) => void
+  index: number, total: number, onChoose: (optionId: string) => void,
+  mon: HTMLElement | null = null
 ): void {
   const name = (id: VillagerId) => cast.find(v => v.id === id)?.name ?? '?';
 
@@ -26,10 +27,11 @@ export function cardview(
       el('span', { class: 'day' }, card.kicker),
       el('span', { class: 'rations' }, `${index + 1} of ${total}`)
     ),
+    mon,
     el('div', { class: 'card' },
       el('h2', {}, card.title),
       el('p', { class: 'prompt' }, card.prompt),
-      card.cast.length
+      card.cast.length && !mon
         ? el('div', { class: 'present' }, card.cast.map(id => name(id)).join(' · '))
         : null
     ),
@@ -46,13 +48,15 @@ export function cardview(
  *  acting it out above while this is on screen. */
 export function resultview(
   into: HTMLElement, card: Card, ev: DayEvent, cons: Consequences,
-  index: number, total: number, onNext: () => void
+  index: number, total: number, onNext: () => void,
+  mon: HTMLElement | null = null
 ): void {
   mount(into,
     el('div', { class: 'bar' },
       el('span', { class: 'day' }, card.kicker),
       el('span', { class: 'rations' }, `${index + 1} of ${total}`)
     ),
+    mon,
     el('div', { class: 'card result' },
       el('div', { class: 'chose' }, ev.choice),
       el('p', { class: 'outcome' }, ev.outcome.charAt(0).toUpperCase() + ev.outcome.slice(1)),

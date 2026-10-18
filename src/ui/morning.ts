@@ -16,6 +16,8 @@
  * the simulation does not use.
  * ------------------------------------------------------------------ */
 
+import { BADGE } from './monitor.ts';
+import { bandOf } from '../sim/standing.ts';
 import { bondLabel } from '../sim/words.ts';
 import type { Director } from '../sim/director.ts';
 import type { Relations } from '../sim/relations.ts';
@@ -82,6 +84,8 @@ function draw(
   const chip = (id: VillagerId) => {
     const v = byId(id)!;
     const y = outputOf(id);
+    // What the island thinks of them, on their chip all morning (D61).
+    const badge = BADGE[bandOf(d.standingOf(id))].mark;
     const bad = y?.reason === 'feud' || y?.reason === 'understaffed';
     // When somebody is held, every OTHER chip is dimmed: the question on
     // screen is where this one person goes.
@@ -91,6 +95,7 @@ function draw(
       click: () => pick(id)
     },
       el('span', { class: 'who' }, v.name),
+      badge ? el('span', { class: `mon-badge ${badge.includes('★') ? 'up' : 'down'}` }, badge) : null,
       el('span', { class: 'num' }, y ? n1(y.amount) : '0.0')
     );
   };

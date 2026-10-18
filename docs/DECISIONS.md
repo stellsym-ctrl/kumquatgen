@@ -1568,5 +1568,27 @@ Now a choice is followed by its result, on the stage and in a panel:
 through the Director's public surface only. Small affinity moves (under 5)
 and standing moves (under 3) are weather and stay off screen.
 
+## D61 — The relationship monitor, and reputation on every face
+Review: "there should be a visual monitor of the current relationship
+status of all the characters in that scene", and "almost nothing mentions
+overall reputation".
+
+- **The monitor** sits above every card and its result: a portrait of each
+  adult in the scene (the same drawing as the stage, cropped by `drawBust`),
+  their standing badge, and for each pair (up to three) one bar from "can't
+  stand each other" to "inseparable" with a marker per direction. When the
+  two directions are a step apart it says which one is holding the grudge
+  or which one is keener. After a choice the bars that moved pulse and the
+  markers slide to their new places. Tapping a face shows their worst
+  grudge, the worst one held against them, and their biggest debt of
+  gratitude.
+- **Badges**: ★★ cherished, ★ well liked, nothing for ordinary, ▼ losing
+  face, ▼▼ in disgrace. On the monitor and on every morning chip.
+- **The evening** says whose standing changed band today ("Priya is in
+  disgrace on the island now").
+
+The card's plain list of names is gone when the monitor is shown, since
+the faces say it.
+
 ## Open
 - None. D53 closed the last two.

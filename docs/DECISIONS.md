@@ -1753,5 +1753,28 @@ only while an arc is running; the new storylines are what fill that.
 Balance (800 fresh islands, BASE 70000): skilled camaraderie 40, survival
 71%; careless 22 / 33%; harsh 9 / 12%. Skilled hostile pairs 3.9.
 
+## D67 — The island epilogue
+The review's priority 6: keep the score and awards, but make the island's
+own story the centrepiece of its ending. `src/sim/epilogue.ts` writes it
+from the Burn Book, the final summary and the open threads; there is no
+fixed ending.
+
+In order: who arrived and how many made it to the final night (and any
+children born); the feud the island was about, the grievance it began
+with and the day, and how it ended (sent away, walked up the ridge, died,
+the knife, back to friendship, or never); who ended as the most trusted
+and for what ("after walking all night for Faye on day 12"); the closest
+friends at the end, or the couple and since when; every promise, kept,
+broken or never tested; anybody who died. A title by what kind of island
+it was ("Twenty days. Nobody forgot anything.", "13 days. The stores ran
+out first."), three stats, and the last thing anybody said: a short
+closing chat chosen for how the island ended, spoken by the closest
+friend, someone from the feud and one other, from its own stream.
+
+It sits on the recap above the awards. A test plays 60 islands of both
+policies and checks every epilogue names its own people, has no broken
+slots or gendered pronouns, gives at least three different titles, and
+only lets people who are still on the island speak.
+
 ## Open
 - None. D53 closed the last two.

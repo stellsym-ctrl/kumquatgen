@@ -31,6 +31,7 @@ import { Stage } from '../render/stage.ts';
 import { el } from './el.ts';
 import { planClip, showClip } from './clip.ts';
 import { titleScreen } from './title.ts';
+import { epilogueFrom } from '../sim/epilogue.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
@@ -127,7 +128,7 @@ export function start(root: HTMLElement): void {
     // Posted once, when it is over. Offline, or with no server configured,
     // this resolves to null and the recap simply has no percentile.
     const standing = postRun(seedLabel(), log.log);
-    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload(), standing);
+    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload(), standing, epilogueFrom(d, s), [...d.everyone]);
   };
 
   // Dev only: ?autoplay plays the whole island with the stand-in skilled

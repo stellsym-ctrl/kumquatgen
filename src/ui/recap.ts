@@ -10,10 +10,14 @@ import type { Recap } from '../sim/recap.ts';
 import { el, mount } from './el.ts';
 import { shareCardBlob } from './sharecard.ts';
 import type { Standing } from '../net/api.ts';
+import type { Epilogue } from '../sim/epilogue.ts';
+import type { Villager } from '../sim/villager.ts';
+import { hueFor } from './evening.ts';
 
 export function recapScreen(
   into: HTMLElement, r: Recap, islandLabel: string, onAgain: () => void,
-  standing: Promise<Standing | null> = Promise.resolve(null)
+  standing: Promise<Standing | null> = Promise.resolve(null),
+  epi: Epilogue | null = null, cast: Villager[] = []
 ): void {
   // Where this island sits among today's, when the server answers. Until
   // then, and if it never does, the line is simply absent.
@@ -59,6 +63,16 @@ export function recapScreen(
       el('div', { class: 'facts' }, r.facts),
       el('div', { class: 'ending' }, r.ending)
     ),
+    // The story of the island, before the awards that score it (D67).
+    epi ? el('div', { class: 'epilogue' },
+      el('div', { class: 'kicker' }, 'Island epilogue'),
+      el('div', { class: 'epi-title' }, epi.title),
+      epi.lines.map(l => el('p', {}, l)),
+      el('div', { class: 'epi-stats' }, epi.stats.map(s => el('div', {}, el('b', {}, s.value), el('span', {}, s.label)))),
+      epi.chat.length ? el('div', { class: 'chat epi-chat' },
+        el('div', { class: 'line system' }, 'The last thing anybody said'),
+        epi.chat.map(m => el('div', { class: 'say', style: `--speaker:${hueFor(cast, m.from)}` },
+          el('span', { class: 'from' }, m.from), el('span', { class: 'text' }, m.text)))) : null) : null,
     el('div', { class: 'awards' },
       r.awards.map(a => el('div', { class: `award ${a.id}` },
         el('div', { class: 'atitle' }, a.title),

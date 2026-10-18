@@ -276,3 +276,13 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .howto-steps li::marker { color:var(--accent); font-weight:800 }
 .howto-h { font-weight:700; font-size:15px }
 .howto-b { font-size:14px; line-height:1.45; color:#C6D2C8; margin-top:2px }
+
+/* The island epilogue (D67). */
+.epilogue { padding:16px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; gap:8px }
+.epilogue .kicker { font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--accent) }
+.epi-title { font-size:21px; font-weight:800; line-height:1.25 }
+.epilogue p { margin:0; font-size:15px; line-height:1.5; color:#D3DDD4 }
+.epi-stats { display:flex; gap:10px; margin:4px 0 }
+.epi-stats > div { flex:1; padding:8px; border-radius:10px; background:var(--raised); text-align:center }
+.epi-stats b { display:block; font-size:20px } .epi-stats span { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em }
+.epi-chat { margin-top:4px }

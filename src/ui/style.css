@@ -174,3 +174,10 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .stage-canvas { display:block; width:100%; aspect-ratio:16 / 10; border:0; border-radius:0;
   border-bottom:1px solid var(--line); background:#9FC6DC; touch-action:manipulation }
 .screen { display:flex; flex-direction:column; gap:10px }
+
+/* The clip (D55): a 9:16 frame over everything while it records. */
+.clip { position:fixed; inset:0; z-index:20; background:rgba(5,8,6,.97); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:14px; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); }
+.clip-canvas { height:min(72vh, calc((100vw - 32px) * 16 / 9)); aspect-ratio:9 / 16; border-radius:16px; background:#0D1310; }
+.clip-status { color:var(--muted, #8A9A8E); font-size:14px; min-height:18px; }
+.clip .actions { width:min(100%, 420px); }

@@ -23,6 +23,7 @@ import { recapFrom } from '../sim/recap.ts';
 import { recapScreen } from './recap.ts';
 import { Stage } from '../render/stage.ts';
 import { el } from './el.ts';
+import { planClip, showClip } from './clip.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
@@ -67,8 +68,10 @@ export function start(root: HTMLElement): void {
       summary, cast, memories: d.burnBook, seed,
       away: d.away, carried: d.carried
     });
+    const clip = planClip(summary, chat, cast, seedLabel());
     evening(into, summary, chat, cast,
-      () => summary.final ? over(summary) : toMorning());
+      () => summary.final ? over(summary) : toMorning(),
+      clip ? () => showClip(d, clip) : undefined);
   };
 
   /** The run is over, by lasting or by falling apart: the recap. */

@@ -22,9 +22,12 @@ import { People, poseFor, type Pose, type RigState, type Mood } from './people.t
 import { Meadow, VIEW_W, VIEW_H, VIEW_TOP, type Hour } from './meadow.ts';
 import { groundY, LOCATIONS, WORLD_W, midOf } from './terrain.ts';
 
+/** All a card scene needs: who, as what, in which kind of situation. A
+ *  DayEvent carries the same three, which is how a clip replays one. */
+export type Staged = Pick<Card, 'kind' | 'cast' | 'roles'>;
 export type Scene =
   | { mode: 'morning' }
-  | { mode: 'card'; card: Card }
+  | { mode: 'card'; card: Staged }
   | { mode: 'evening' }
   | { mode: 'recap' };
 
@@ -50,6 +53,19 @@ const BY_CARD: Partial<Record<CardKind, Record<string, Stance>>> = {
 };
 /** Roles whose people are upset in the moment, whatever their week has been. */
 const HEATED = new Set(['argue']), HURT = new Set(['sulk', 'away']);
+/** How much a card is worth watching, for picking the day's clip: the
+ *  heated and the hurt count most, and the arcs are the big moments by
+ *  construction. Presentation only — it ranks, it never changes anything. */
+const STANCE_HEAT: Partial<Record<Stance, number>> = { argue: 3, away: 2, sulk: 2, hug: 2, comfort: 1, air: 1, crossed: 1 };
+const BIG_MOMENTS: CardKind[] = ['ultimatum', 'reckoning', 'foundout', 'confession', 'storm', 'procreate', 'exposure'];
+export function heatOf(card: Staged): number {
+  let h = BIG_MOMENTS.includes(card.kind) ? 3 : 0;
+  for (const [role] of Object.entries(card.roles)) {
+    const stance = BY_CARD[card.kind]?.[role] ?? BY_ROLE[role];
+    if (stance) h += STANCE_HEAT[stance] ?? 0;
+  }
+  return h;
+}
 const K = 0.62;             // villager scale in world units: about 118 tall
 const WALK_SPEED = 64;      // world units a second, matched to the walk cycle
 
@@ -78,14 +94,23 @@ export class Stage {
   private density = Math.min(1.5, window.devicePixelRatio || 1);
   private slow = 0;
 
-  constructor(host: HTMLElement, d: Director) {
+  /** Fixed size and no clock of its own: the clip recorder drives it. */
+  private fixed: { w: number; h: number } | null = null;
+
+  constructor(host: HTMLElement | null, d: Director, fixed?: { w: number; h: number }) {
     this.d = d;
+    this.meadow = new Meadow(this.g);
+    this.people = new People(this.g);
+    if (fixed) {
+      this.fixed = fixed; this.density = 1;
+      this.cv.width = fixed.w; this.cv.height = fixed.h;
+      return;
+    }
+    if (!host) throw new Error('a live stage needs somewhere to live');
     this.cv.className = 'stage-canvas';
     this.cv.setAttribute('role', 'img');
     this.cv.setAttribute('aria-label', 'The island, with the villagers where they are working today. Tap a villager to see their name.');
     host.replaceChildren(this.cv);
-    this.meadow = new Meadow(this.g);
-    this.people = new People(this.g);
     this.cv.addEventListener('pointerdown', e => this.tap(e));
     const frame = (now: number) => {
       const dt = this.last ? Math.min(0.05, Math.max(0, (now - this.last) / 1000)) : 0;
@@ -111,6 +136,15 @@ export class Stage {
     this.cam = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2));
   }
   stop(): void { cancelAnimationFrame(this.raf); }
+
+  /** The canvas, for a recorder to read. */
+  get canvas(): HTMLCanvasElement { return this.cv; }
+
+  /** Advance and draw one frame by hand (fixed-size stages only). */
+  advance(dt: number): void { this.t += dt; this.step(dt); this.draw(); }
+
+  /** Put the camera where the scene wants it now, rather than easing over. */
+  settle(): void { this.step(0); this.cam = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2)); }
 
   private get hour(): Hour {
     return this.scene.mode === 'morning' ? 'dawn' : this.scene.mode === 'card' ? 'day' : this.scene.mode === 'evening' ? 'dusk' : 'night';
@@ -186,8 +220,8 @@ export class Stage {
   /* --------------------------- drawing --------------------------- */
 
   private draw(): void {
-    const cv = this.cv, w = cv.clientWidth || VIEW_W, h = cv.clientHeight || VIEW_H, dpr = this.density;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const cv = this.cv, w = this.fixed?.w ?? (cv.clientWidth || VIEW_W), h = this.fixed?.h ?? (cv.clientHeight || VIEW_H), dpr = this.density;
+    if (!this.fixed && cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = this.g, s = Math.max(w / VIEW_W, h / VIEW_H);
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (w - VIEW_W * s) / 2, dpr * (h - VIEW_H * s));
     this.meadow.setHour(this.hour);
@@ -205,7 +239,7 @@ export class Stage {
       // On twos, like hand-drawn keys: the pose updates 12 times a second.
       const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
       this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11, this.mood(v, a));
-      if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2);
+      if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * (a.rest === 'sulk' || a.rest === 'sit' ? 0.7 : 1) * K * 2);
     }
     this.meadow.drawFront(this.cam, this.t);
   }

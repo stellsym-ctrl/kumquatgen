@@ -1387,5 +1387,32 @@ sulking and turning away are hurt, comforting and hugging are warm.
 Presentation only: no sim state is read except through getters, nothing
 draws a random number, and every test passes unchanged.
 
+## D55 — Every evening has a clip
+The share card is the end of an island; the clip is every night. "Clip it"
+on the evening screen makes a 9:16 video (720x1280) of the day's peak card
+with its own group chat as captions, ending on "What would you have done?"
+and the island's date, since everybody playing today has the same island.
+
+- **Which card.** `heatOf` in `stage.ts` scores a card by the stances its
+  roles are played with (arguing 3; hurt, turned away or hugging 2; the
+  rest 1) plus 3 for the arcs that are big moments by construction
+  (ultimatum, reckoning, found out, confession, storm, a child, exposure).
+  The hottest wins and a tie goes to the later card, since a day builds.
+- **Captions.** The report now tags each line of a card's thread with the
+  event it belongs to (`Message.of`), so the clip quotes exactly what the
+  island said about that card, up to four lines. A card with no thread
+  falls back to its outcome sentence.
+- **Replay, not capture.** Nothing records during play. The clip runs a
+  second Stage offscreen at a fixed size and a closer framing (the stage
+  fills 960 of the 1280 and the captions sit over the sand) and records it
+  with `MediaRecorder` off `captureStream(30)`: mp4 where the browser
+  offers it (Safari), webm elsewhere. The overlay plays it as it records,
+  then hands it to the share sheet or a download. A browser that cannot
+  record gets a still of the last caption.
+
+`Stage` gained a fixed-size, hand-driven mode (`advance`, `settle`) for
+this, and its card scene now takes `Staged` (kind, cast, roles), which a
+`DayEvent` already is. Presentation only; every test passes unchanged.
+
 ## Open
 - None. D53 closed the last two.

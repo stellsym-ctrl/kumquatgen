@@ -21,6 +21,9 @@ export interface Message {
   from: string | null;   // null = system line
   text: string;
   kind: 'say' | 'system' | 'receipt';
+  /** For a line of a card's thread: which of the day's events it is about,
+   *  so a clip of that card can caption itself with its own chat. */
+  of?: number;
 }
 
 type Thread = Array<[string, string]>;
@@ -78,7 +81,7 @@ function render({ summary, cast, memories, seed, away = [], carried }: ReportInp
   const byId = new Map(cast.map(v => [v.id, v]));
   const out: Message[] = [];
 
-  for (const ev of summary.events) {
+  for (const [of, ev] of summary.events.entries()) {
     const variants = BOOK[ev.threadKey];
     if (!variants?.length) {
       // Missing copy is a content bug, not a crash. Fall back to the card's
@@ -91,7 +94,7 @@ function render({ summary, cast, memories, seed, away = [], carried }: ReportInp
     for (const [role, line] of thread) {
       const speaker = resolveSpeaker(role, ev, byId, cast, rng, away);
       if (!speaker) continue;
-      out.push({ from: speaker.name, text: fill(line, slots, false), kind: 'say' });
+      out.push({ from: speaker.name, text: fill(line, slots, false), kind: 'say', of });
     }
   }
 

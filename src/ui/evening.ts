@@ -21,14 +21,14 @@ import { el, mount, n1, signed } from './el.ts';
  *  green. 137.5 degrees keeps every pair of the eight maximally far apart,
  *  and indexing the roster means a villager keeps their colour all game. */
 const GOLDEN_ANGLE = 137.5;
-const hueFor = (cast: Villager[], name: string): number => {
+export const hueFor = (cast: Villager[], name: string): number => {
   const i = cast.findIndex(v => v.name === name);
   return ((i < 0 ? cast.length : i) * GOLDEN_ANGLE + 28) % 360;
 };
 
 export function evening(
   into: HTMLElement, s: DaySummary, chat: Message[], cast: Villager[],
-  onNext: () => void
+  onNext: () => void, onClip?: () => void
 ): void {
   const p = s.production;
 
@@ -62,7 +62,8 @@ export function evening(
 
     el('div', { class: 'actions' },
       el('button', { class: 'go', click: onNext },
-        s.final ? 'See how it ended' : 'Next morning')
+        s.final ? 'See how it ended' : 'Next morning'),
+      onClip ? el('button', { class: 'ghost', click: onClip }, 'Clip it') : null
     )
   );
 }

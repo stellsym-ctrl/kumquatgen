@@ -11,13 +11,14 @@ import { el, mount } from './el.ts';
 import { shareCardBlob } from './sharecard.ts';
 import type { Standing } from '../net/api.ts';
 import type { Epilogue } from '../sim/epilogue.ts';
+import type { Rescue } from '../sim/rescue.ts';
 import type { Villager } from '../sim/villager.ts';
 import { hueFor } from './evening.ts';
 
 export function recapScreen(
   into: HTMLElement, r: Recap, islandLabel: string, onAgain: () => void,
   standing: Promise<Standing | null> = Promise.resolve(null),
-  epi: Epilogue | null = null, cast: Villager[] = []
+  epi: Epilogue | null = null, cast: Villager[] = [], rescue: Rescue | null = null
 ): void {
   // Where this island sits among today's, when the server answers. Until
   // then, and if it never does, the line is simply absent.
@@ -63,6 +64,11 @@ export function recapScreen(
       el('div', { class: 'facts' }, r.facts),
       el('div', { class: 'ending' }, r.ending)
     ),
+    // Day 20, real or the one they missed (D70).
+    rescue ? el('div', { class: `rescue-card${rescue.hypothetical ? ' missed' : ''}` },
+      el('div', { class: 'kicker' }, rescue.hypothetical ? 'What day 20 would have looked like' : 'Day 20'),
+      el('div', { class: 'epi-title' }, rescue.title),
+      rescue.lines.map(l => el('p', {}, l))) : null,
     // The story of the island, before the awards that score it (D67).
     epi ? el('div', { class: 'epilogue' },
       el('div', { class: 'kicker' }, 'Island epilogue'),

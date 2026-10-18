@@ -30,7 +30,9 @@ export type Scene =
   | { mode: 'morning' }
   | { mode: 'card'; card: Staged }
   | { mode: 'evening' }
-  | { mode: 'recap' };
+  | { mode: 'recap' }
+  /** Day 20 (D70): who walks down to the boat and who stays on the beach. */
+  | { mode: 'rescue'; leaving: readonly VillagerId[]; staying: readonly VillagerId[] };
 
 interface Actor { x: number; tx: number; face: 1 | -1; t: number; rest: Pose; faceTo: number | null; seat: number; seen: boolean; away: boolean; stance: Stance | null }
 
@@ -196,7 +198,7 @@ export class Stage {
   settle(): void { this.step(0); this.cam = Math.max(0, Math.min(WORLD_W - VIEW_W, this.camTarget - VIEW_W / 2)); }
 
   private get hour(): Hour {
-    return this.scene.mode === 'morning' ? 'dawn' : this.scene.mode === 'card' ? 'day' : this.scene.mode === 'evening' ? 'dusk' : 'night';
+    return this.scene.mode === 'morning' || this.scene.mode === 'rescue' ? 'dawn' : this.scene.mode === 'card' ? 'day' : this.scene.mode === 'evening' ? 'dusk' : 'night';
   }
 
   /* --------------------------- where everyone goes --------------------------- */
@@ -260,6 +262,15 @@ export class Stage {
           : r.kind === 'up' ? 'air' : 'sulk';
         out.set(id, { ...p, faceTo: at, rest: stance === 'away' ? 'crossed' : stance, stance });
       }
+    } else if (sc.mode === 'rescue') {
+      // Everyone leaving lines up on the jetty; anyone staying watches
+      // from the sand. The camera stands between them.
+      const dock = sectorMid('dock'), beach = sectorMid('beach');
+      sc.leaving.forEach((id, i) => out.has(id) && out.set(id, { x: dock - 40 + i * 30, rest: 'idle', faceTo: dock + 400, seat: 0 }));
+      sc.staying.forEach((id, i) => out.has(id) && out.set(id, { x: dock - 130 - i * 44, rest: sc.leaving.length ? 'crossed' : 'idle', faceTo: dock, seat: 0 }));
+      void beach;
+      const left = sc.staying.length ? dock - 130 - (sc.staying.length - 1) * 44 : dock - 40;
+      this.camTarget = (left + this.boatX()) / 2;
     } else if (sc.mode === 'evening' || sc.mode === 'recap') {
       // Round the fire (D64): the closest pair on the island shares the
       // log nearest it — a couple sits together — and everyone else stands
@@ -319,6 +330,7 @@ export class Stage {
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (w - VIEW_W * s) / 2, dpr * (h - VIEW_H * s));
     this.meadow.setHour(this.hour);
     this.meadow.drawBack(this.cam, this.t);
+    if (this.scene.mode === 'rescue') this.boat();
     const kids = new Set(this.d.children);
     const everyone = this.d.everyone;
     const live = [...this.actors.entries()].filter(([, a]) => a.seen).sort((p, q) => p[1].x - q[1].x);
@@ -333,7 +345,7 @@ export class Stage {
       const stepped: RigState = { ...state, t: Math.floor(state.t * 12) / 12 };
       this.people.draw(v, poseFor(stepped), x, y, a.face, kids.has(id) ? K * 0.6 : K, stepped.t, state.blink < 0.11, this.mood(v, a));
       const emote = this.reactions.find(r => r.id === id && this.t - r.at < 3.4) ?? (this.ambient?.id === id ? this.ambient : undefined);
-      if (emote) this.emote(emote, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2 - 44);
+      if (emote) this.emote(emote, x, y - 108 * (kids.has(id) ? 0.6 : 1) * K * 2 - (casting.has(id) ? 34 : 6));
       if (casting.has(id) || (this.tag && this.tag.id === id && this.tag.until > this.t)) this.label(v.name, x, y - 108 * (kids.has(id) ? 0.6 : 1) * (a.rest === 'sulk' || a.rest === 'sit' ? 0.7 : 1) * K * 2);
     }
     this.meadow.drawFront(this.cam, this.t);
@@ -399,6 +411,24 @@ export class Stage {
       else { g.moveTo(0, 11); g.lineTo(10, -1); g.lineTo(4, -1); g.lineTo(4, -9); g.lineTo(-4, -9); g.lineTo(-4, -1); g.lineTo(-10, -1); }
       g.closePath(); g.fill(); g.stroke();
     }
+    g.restore();
+  }
+
+  private boatX(): number {
+    return sectorMid('dock') - 40 + Math.max(0, (this.scene.mode === 'rescue' ? this.scene.leaving.length : 0) - 1) * 30 + 90;
+  }
+
+  /** Day 20: the boat, at the end of the jetty, bobbing on its own clock. */
+  private boat(): void {
+    if (this.scene.mode !== 'rescue') return;
+    const g = this.g, wx = this.boatX();
+    const x = wx - this.cam, y = groundY(wx) - VIEW_TOP + 4 + Math.sin(this.t * 1.6) * 2;
+    if (x < -160 || x > VIEW_W + 160) return;
+    g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = '#2B1A14';
+    g.fillStyle = '#E9E2D2'; g.beginPath(); g.roundRect(-34, -58, 50, 30, 4); g.fill(); g.stroke();
+    g.fillStyle = '#7FB6D6'; g.fillRect(-26, -50, 12, 10); g.fillRect(-8, -50, 12, 10);
+    g.fillStyle = '#C8553D'; g.beginPath(); g.moveTo(-70, -28); g.lineTo(62, -28); g.lineTo(46, 0); g.lineTo(-58, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#F4EEE2'; g.fillRect(-62, -20, 118, 4);
     g.restore();
   }
 

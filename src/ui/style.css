@@ -286,3 +286,11 @@ canvas { width:100%; height:auto; display:block; border:1px solid var(--line);
 .epi-stats > div { flex:1; padding:8px; border-radius:10px; background:var(--raised); text-align:center }
 .epi-stats b { display:block; font-size:20px } .epi-stats span { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em }
 .epi-chat { margin-top:4px }
+
+/* Day 20 (D70). */
+.rescue-card { padding:16px 14px; border-radius:14px; background:linear-gradient(180deg,#1C2A33,#141D18); border:1px solid #2C4250;
+  display:flex; flex-direction:column; gap:8px }
+.rescue-card .kicker { font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:#8CC4E0 }
+.rescue-card p { margin:0; font-size:15px; line-height:1.5; color:#D3DDD4 }
+.rescue-card.missed { background:var(--panel); border-style:dashed; border-color:var(--line) }
+.rescue-card.missed .kicker { color:var(--dim) }

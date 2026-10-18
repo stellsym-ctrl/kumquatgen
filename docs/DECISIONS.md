@@ -1816,5 +1816,31 @@ going to"; the outcome is "Here, that takes about an afternoon"; the
 evening they grow up says "at four days old, and will be working
 tomorrow"; and the chat and the epilogue lean on it too. Text only.
 
+## D70 — Day 20: the boat comes, and what it finds depends on them
+Decided: the island stays twenty days, because that is when the boat
+comes. How the rescue goes depends on the relationships it finds
+(`src/sim/rescue.ts`), first match wins:
+
+| Rescue | When | Skilled / careless |
+| --- | --- | --- |
+| The boat came. Nobody got on. | 6+ friendships, at most one feud | 3% / 1% |
+| They asked for two boats. | 3+ feuds across two separate friendship groups | 20% / 30% |
+| Nobody saved a seat for X. | someone disgraced, or liked by nobody (-40 on average) | 17% / 27% |
+| Everybody went home together. | 4+ friendships, at most three feuds | 28% / 8% |
+| The signal fire. | anything else: the worst feud argues, someone else lights it | 33% / 35% |
+
+Each names its people: who waved the boat away, who sat together at the
+front and which feud sat at opposite ends, who waved back at the one left
+on the beach. On an island that lasts, day 20 is its own screen before the
+recap, with the scene on the island: everyone leaving lined up on the
+jetty beside a boat, anyone staying watching from the sand. An island that
+ends early is still shown what day 20 would have looked like, worked out
+from the state it ended in ("The island did not last to day 20. If it had,
+this is what the boat would have found."), on the recap. Presentation
+only: the score does not change.
+
+Also: emotes sit just above a head rather than floating high above it,
+unless the person's name tag is showing.
+
 ## Open
 - None. D53 closed the last two.

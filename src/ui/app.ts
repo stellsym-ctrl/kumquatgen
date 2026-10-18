@@ -32,6 +32,8 @@ import { el } from './el.ts';
 import { planClip, showClip } from './clip.ts';
 import { titleScreen } from './title.ts';
 import { epilogueFrom } from '../sim/epilogue.ts';
+import { rescueFrom } from '../sim/rescue.ts';
+import { rescueScreen } from './rescue.ts';
 
 export function start(root: HTMLElement): void {
   const seed = dailySeed();
@@ -124,11 +126,22 @@ export function start(root: HTMLElement): void {
 
   /** The run is over, by lasting or by falling apart: the recap. */
   const over = (s: DaySummary) => {
+    // Day 20 (D70). An island that made it watches the boat come before
+    // the recap; one that did not is told what the boat would have found.
+    const r = rescueFrom(d, s);
+    if (!r.hypothetical) {
+      stage.set({ mode: 'rescue', leaving: r.leaving, staying: r.staying });
+      rescueScreen(into, r, () => recap(s, r));
+      return;
+    }
+    recap(s, r);
+  };
+  const recap = (s: DaySummary, r: ReturnType<typeof rescueFrom>) => {
     stage.set({ mode: 'recap' });
     // Posted once, when it is over. Offline, or with no server configured,
     // this resolves to null and the recap simply has no percentile.
     const standing = postRun(seedLabel(), log.log);
-    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload(), standing, epilogueFrom(d, s), [...d.everyone]);
+    recapScreen(into, recapFrom(d, s), seedLabel(), () => location.reload(), standing, epilogueFrom(d, s), [...d.everyone], r);
   };
 
   // Dev only: ?autoplay plays the whole island with the stand-in skilled

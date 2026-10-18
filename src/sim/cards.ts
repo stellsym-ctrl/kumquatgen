@@ -1,3 +1,4 @@
+import { ago, forHowLong, bondPhrase } from './words.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
 import type { Memory } from './memory.ts';
@@ -558,7 +559,12 @@ const mediation: Generator = {
       kind: 'mediation',
       kicker: 'Social favour · mediation',
       title: 'Send a mediator',
-      prompt: `${a.name} and ${b.name} are at ${score} and will not share a sector. ${mediator.name} could spend a full day on it instead of working. The engine puts it at ${odds}%.`,
+      prompt: (pinned
+        ? `There is an ultimatum hanging over ${a.name} and ${b.name}, and talking it through is the only way out that does not end with somebody leaving. `
+        : score <= HOSTILE ? `${a.name} and ${b.name} cannot stand each other and will not share a sector. `
+        : score < -15 ? `${a.name} and ${b.name} are at odds and have stopped speaking. `
+        : `${a.name} and ${b.name} have started avoiding each other. `)
+        + `${mediator.name} could spend a full day on it instead of working, with about a ${odds}% chance of getting through to them.`,
       cast: [a.id, b.id, mediator.id],
       roles: { a: a.id, b: b.id, mediator: mediator.id },
       options: [
@@ -624,18 +630,21 @@ const grudge: Generator = {
     let roll = c.rng() * total;
     const m = ripe.find(x => (roll -= Math.abs(x.weight)) <= 0) ?? ripe[ripe.length - 1]!;
     const phrase = MEMORY_PHRASE[m.kind] ?? 'it';
-    const holder = c.by(m.holder), about = c.by(m.about);
+    const holder = c.by(m.holder), about = c.by(m.about), first = m.since ?? m.day;
     return {
       kind: 'grudge',
-      kicker: `Burn book · day ${m.day}`,
+      kicker: `Burn book · ${ago(first, c.day)}`,
       title: 'It comes up again',
-      prompt: `${holder.name} has brought up ${phrase} at every meal since day ${m.day}. ${about.name} has stopped responding.`,
+      prompt: (c.day - first <= 1
+        ? `${holder.name} brought up ${phrase} at dinner last night, and again at breakfast. `
+        : `${holder.name} has brought up ${phrase} at every meal ${forHowLong(first, c.day)}. `)
+        + `${about.name} has stopped responding.`,
       cast: [holder.id, about.id],
       roles: { holder: holder.id, about: about.id },
       slots: {
         MEM: phrase,
-        DAY: String(m.day),
-        DAYS: plural(Math.max(1, c.day - m.day), 'day')
+        DAY: String(first),
+        DAYS: plural(Math.max(1, c.day - first), 'day')
       },
       options: [
         {
@@ -669,6 +678,21 @@ const grudge: Generator = {
     };
   }
 };
+
+/** Why somebody will not walk for the sick: their worst grievance about
+ *  them if they hold one, else the plain state of things between them. The
+ *  player made the history that decides this, and needs reminding of it at
+ *  exactly the moment it costs a life (D59). Text only; no rng. */
+function refusal(c: Ctx, v: Villager, sick: Villager): string {
+  const m = c.memories.filter(x => x.holder === v.id && x.about === sick.id && x.weight < -4)
+    .sort((a, b) => a.weight - b.weight)[0];
+  if (m?.kind === 'humiliation') return `${v.name} still remembers ${sick.name} watching on the day they would rather not discuss, ${ago(m.since ?? m.day, c.day)}.`;
+  if (m) return `${v.name} has not forgiven ${sick.name} for ${MEMORY_PHRASE[m.kind] ?? 'what happened'}, ${ago(m.since ?? m.day, c.day)}.`;
+  const worst = c.rel.worst(v.id, sick.id);
+  if (worst < -15) return `${v.name} and ${sick.name} ${bondPhrase(worst)}.`;
+  if (standingOf(c, sick.id) < 0) return `${v.name} says ${sick.name} has never walked anywhere for anybody.`;
+  return `${v.name} is not close enough to ${sick.name} to walk all night.`;
+}
 
 /** The climax card. Whether the trek happens is not the player's call —
  *  it is a query against the Burn Book of everyone healthy. */
@@ -713,7 +737,7 @@ const sickness: Generator = {
       title: `${sick.name} is sick`,
       prompt: enough
         ? `Three villagers must cross the island for the medicine. ${trio.map(v => v.name).join(', ')} are willing to go.`
-        : `Three villagers must cross the island for the medicine. Only ${willing.length} will go. ${refusers.map(v => v.name).join(' and ')} refuse to walk that far for ${sick.name}.`,
+        : `Three villagers must cross the island for the medicine. Only ${willing.length} will go. ${refusers.slice(0, 2).map(v => refusal(c, v, sick)).join(' ')}`,
       cast: [sick.id, ...healthy.map(v => v.id)],
       roles: {
         sick: sick.id,
@@ -1726,12 +1750,12 @@ const favour: Generator = {
     const done: WorldOp[] = [{ op: 'build', kind: 'favour', owner: `${d.id}>${cr.id}` }];
     return {
       kind: 'favour',
-      kicker: `Burn book · owed since day ${m.day}`,
+      kicker: `Burn book · a debt from ${ago(m.since ?? m.day, c.day)}`,
       title: `${cr.name} is calling it in`,
-      prompt: `${d.name} has owed ${cr.name} for ${what} since day ${m.day}. Tonight ${cr.name} wants it paid back: ${d.name} is to say, in front of everyone, that ${e.name} is the problem on this island. ${d.name} and ${e.name} are friends.`,
+      prompt: `${d.name} has owed ${cr.name} for ${what} ${forHowLong(m.since ?? m.day, c.day)}. Tonight ${cr.name} wants it paid back: ${d.name} is to say, in front of everyone, that ${e.name} is the problem on this island. ${d.name} and ${e.name} are friends.`,
       cast: [d.id, cr.id, e.id],
       roles: { debtor: d.id, creditor: cr.id, friend: e.id, other: e.id },
-      slots: { MEM: what, DAY: String(m.day), ODDS: `${odds}%` },
+      slots: { MEM: what, DAY: String(m.since ?? m.day), ODDS: `${odds}%` },
       options: [
         {
           id: 'back',
@@ -1853,7 +1877,7 @@ const ultimatum: Generator = {
     const sinceWitness = c.memories.find(m => m.holder === holder.id && m.about === target.id && m.weight < 0);
     const exile: Option = {
       id: 'exile',
-      label: `Send ${target.name} to The Void`,
+      label: `Send ${target.name} away`,
       exiles: target.id,
       thread: due ? close : [],
       world: [{ op: 'build', kind: 'ultimatum', owner: holder.id }],

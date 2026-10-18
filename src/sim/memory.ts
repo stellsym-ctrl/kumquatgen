@@ -16,6 +16,10 @@ export interface Memory {
   /** Negative = grievance, positive = gratitude. */
   weight: number;
   decay: number;        // per-day falloff, from the holder's axes
+  /** The day it was FIRST earned. `day` moves to the latest repeat (that is
+   *  what keeps a live grievance ripe), so it cannot say how long somebody
+   *  has been holding it; this can. Display only (D59). */
+  since?: number;
 }
 
 /** Sized from the cast, not from a constant.
@@ -33,6 +37,7 @@ export const ledgerSize = (population: number): number =>
 export const MAX_MEMORIES = ledgerSize(6);
 
 export function remember(list: Memory[], m: Memory, cap = MAX_MEMORIES): void {
+  if (m.since === undefined) m.since = m.day;
   list.push(m);
   if (list.length <= cap) return;
   // Forget the most trivial thing, never the oldest. Evicting by age meant

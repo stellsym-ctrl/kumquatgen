@@ -25,7 +25,7 @@ export const LOCATIONS: Location[] = [
   { id:'fields', name:'The Fields', a:940,  b:2140, terrain:'grass', blurb:'Flat ground, good soil, and the only place rations come from.' },
   { id:'camp',   name:'The Camp',   a:2140, b:3240, terrain:'grass', blurb:'Where everyone sleeps and eats. Six people, one firepit, no privacy.' },
   { id:'ridge',  name:'The Ridge',  a:3240, b:4360, terrain:'rock',  blurb:'Loose rock and scrub. Nobody likes working here, which is why they get sent.' },
-  { id:'dock',   name:'The Dock',   a:4360, b:5200, terrain:'sand',  blurb:'Where villagers leave for The Void, and where strangers arrive.' }
+  { id:'dock',   name:'The Dock',   a:4360, b:5200, terrain:'sand',  blurb:'Where villagers are sent away, and where strangers arrive.' }
 ];
 
 export const locationAt = (x: number): Location =>

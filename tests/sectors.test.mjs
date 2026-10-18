@@ -74,7 +74,7 @@ test('crowding past capacity costs, but never to zero', () => {
   assert.ok(crowding(fields, 6) >= 0.5);
 });
 
-test('warnings name the feud, the sector and the number', () => {
+test('warnings name the feud and the sector in words, not a number (D59)', () => {
   const { cast, rel } = island(11);
   rel.set(cast[0].id, cast[1].id, { affinity: -70, respect: 0 });
   rel.set(cast[1].id, cast[0].id, { affinity: -70, respect: 0 });
@@ -82,7 +82,8 @@ test('warnings name the feud, the sector and the number', () => {
   const w = assignmentWarnings(cast, rel, assignment);
   const feud = w.find(x => x.kind === 'feud');
   assert.ok(feud, 'no feud warning');
-  assert.match(feud.message, /-70/);
+  assert.match(feud.message, /cannot stand each other/);
+  assert.doesNotMatch(feud.message, /-70/);
   assert.match(feud.message, /Fields/);
 });
 

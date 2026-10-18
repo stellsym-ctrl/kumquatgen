@@ -16,6 +16,7 @@
  * the simulation does not use.
  * ------------------------------------------------------------------ */
 
+import { bondLabel } from '../sim/words.ts';
 import type { Director } from '../sim/director.ts';
 import type { Relations } from '../sim/relations.ts';
 import type { VillagerId } from '../sim/villager.ts';
@@ -110,7 +111,7 @@ function draw(
         return !acc || score < acc.score ? { name: o.name, score } : acc;
       }, null);
       const trouble = worst && worst.score <= HOSTILE
-        ? `${worst.name} is at ${worst.score}`
+        ? `${worst.name}: ${bondLabel(worst.score).toLowerCase()}`
         : worst && worst.score >= BONDED ? `with ${worst.name}` : null;
       // The crowding this placement WOULD cause belongs here, beside the
       // number it explains — not in the sector's meta line, where a

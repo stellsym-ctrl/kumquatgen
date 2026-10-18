@@ -1522,5 +1522,27 @@ Checked end to end in a browser: a full island played with a peek and a
 redo on night 9, posted, and replayed by the server to the score the recap
 showed.
 
+## D59 — Words, not numbers, and the reasons behind a refusal
+From the first full playthrough review. Text only; no balance number moves.
+
+- **Relationships in words** (`src/sim/words.ts`): can't stand each other
+  (-45 and below, where a shared sector produces 35%), at odds, neutral,
+  friends (+30), inseparable (+60). The morning warnings, the mediation
+  card and the evening's defining feud used to print the raw affinity
+  ("at -50"), which meant nothing to anybody who had not read the code.
+- **How long, not which day.** A memory now keeps `since`, the day it was
+  first earned; `day` still moves to the latest repeat, which is what keeps
+  a live grievance ripe. Cards say "for 4 days" or "at dinner last night,
+  and again at breakfast" instead of "at every meal since day 2", which read
+  as absurd when day 2 was yesterday (44% of grudge cards).
+- **Mediation tells the truth about the pair.** Pinned to an ultimatum, it
+  now says so; otherwise it describes the pair as they are. Printing the
+  number had hidden that a mediated pair was sometimes still nominally
+  friendly.
+- **Why nobody will walk.** A failed trek names each refuser's reason: their
+  worst grievance about the sick villager and how long ago, or the plain
+  state of things between them, or the sick villager's standing.
+- **"Send … away"**, not "to The Void". The pool keeps its name in code.
+
 ## Open
 - None. D53 closed the last two.

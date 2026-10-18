@@ -122,7 +122,7 @@ export function buildRecap(r: RecapInput): Recap {
       .sort((x, y) => x.weight - y.weight)[0] : undefined;
     awards.push({
       id: 'duo', title: 'Most Toxic Duo', line: `${duo.a} & ${duo.b}`,
-      detail: worst ? `${name(worst.holder)} still brings up ${phrase(worst.kind)}, day ${worst.day}.` : undefined
+      detail: worst ? `${name(worst.holder)} still brings up ${phrase(worst.kind)}, from day ${worst.since ?? worst.day}.` : undefined
     });
   } else {
     awards.push({ id: 'duo', title: 'Most Toxic Duo', line: 'Nobody.',
@@ -136,7 +136,7 @@ export function buildRecap(r: RecapInput): Recap {
       .sort((x, y) => y.weight - x.weight)[0];
     awards.push({
       id: 'mvp', title: 'MVP', line: top.name,
-      detail: debt ? `${name(debt.holder)} has not forgotten ${phrase(debt.kind)}, day ${debt.day}.`
+      detail: debt ? `${name(debt.holder)} has not forgotten ${phrase(debt.kind)}, from day ${debt.since ?? debt.day}.`
         : top.band === 'cherished' ? 'Cherished. Ask anyone.' : 'Kept their head down and their hands busy.'
     });
   }
@@ -153,7 +153,7 @@ export function buildRecap(r: RecapInput): Recap {
   awards.push(grudge
     ? { id: 'grudge', title: 'The Grudge',
         line: `${name(grudge.holder)} vs ${name(grudge.about)}`,
-        detail: `Since day ${grudge.day}: ${phrase(grudge.kind)}. ${name(grudge.holder)} has not let it go.` }
+        detail: `Since day ${grudge.since ?? grudge.day}: ${phrase(grudge.kind)}. ${name(grudge.holder)} has not let it go.` }
     : { id: 'grudge', title: 'The Grudge', line: 'None.', detail: 'Nobody is still holding anything.' });
 
   // Body Count.

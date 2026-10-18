@@ -7,6 +7,7 @@
  * legible in a two-second scroll.
  * ------------------------------------------------------------------ */
 
+import { bondPhrase } from './words.ts';
 import { streamFor } from '../core/rng.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { DayEvent, DaySummary } from './director.ts';
@@ -128,7 +129,7 @@ function render({ summary, cast, memories, seed, away = [], carried }: ReportInp
   // than by clamped affinity for exactly this line's benefit.
   const [feud, next] = summary.hostilePairs;
   if (feud) out.push({ from: null, kind: 'system',
-    text: `${feud.a} and ${feud.b} are the story of this island. ${feud.affinity}.` });
+    text: `${feud.a} and ${feud.b} are the story of this island. They ${bondPhrase(feud.affinity)}.` });
   if (next) out.push({ from: null, kind: 'system',
     text: `${next.a} and ${next.b} are not speaking either` });
   return out;
@@ -227,8 +228,8 @@ function pickReceipt(
     text: fill(tpl, {
       A: holder.name, B: about.name,
       MEM: MEMORY_PHRASE[m.kind] ?? 'it',
-      DAY: String(m.day),
-      DAYS: plural(Math.max(1, day - m.day), 'day')
+      DAY: String(m.since ?? m.day),
+      DAYS: plural(Math.max(1, day - (m.since ?? m.day)), 'day')
     }, false)
   };
 }

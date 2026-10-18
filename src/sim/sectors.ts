@@ -11,6 +11,7 @@
  * feud hit?
  * ------------------------------------------------------------------ */
 
+import { bondPhrase } from './words.ts';
 import type { Villager, VillagerId } from './villager.ts';
 import type { Relations } from './relations.ts';
 import { standing, WELL_LIKED } from './standing.ts';
@@ -169,7 +170,7 @@ export function assignmentWarnings(
       const worst = rel.worst(x.id, y.id);
       if (worst <= HOSTILE)
         out.push({ sector: s.id, kind: 'feud',
-          message: `${x.name} and ${y.name} are at ${worst} and both in ${s.name}. Almost nothing will be harvested.` });
+          message: `${x.name} and ${y.name} ${bondPhrase(worst)} and are both in ${s.name}. They will harvest about a third of what they should.` });
       else if (worst >= BONDED)
         out.push({ sector: s.id, kind: 'bonded',
           message: `${x.name} and ${y.name} work well together in ${s.name}.` });

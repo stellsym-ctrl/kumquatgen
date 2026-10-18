@@ -70,9 +70,47 @@ function widthAt(prof: number[][], u: number): number {
   return prof[prof.length - 1]![1]!;
 }
 
+/* ---------------------------- builds ---------------------------- */
+
+/** A body and an outfit, DERIVED from what a villager already is, so a
+ *  stranger from The Void arrives looking the same with nothing new in
+ *  the payload (CLAUDE.md #2).
+ *
+ *  Only stature and carriage come from personality, and only from
+ *  intensity: the loud stand tall with the chest out, the restrained a
+ *  little smaller and stooped — a stage convention, not a judgement.
+ *  Girth and curve come from a hash of the trait pair and hair, on
+ *  purpose: tying a heavier or softer body to effort or warmth would make
+ *  the cast's bodies a verdict on them. */
+export interface Build {
+  /** Limb and torso length, ~0.91..1.09. */ tall: number;
+  /** Limb and torso width, 0.9..1.24. */ broad: number;
+  /** Curve at the chest and hip, 0..1. */ soft: number;
+  /** Chest lean in degrees: negative is chest out. */ carry: number;
+  top: 'tee' | 'tank' | 'long';
+  bottom: 'shorts' | 'trousers' | 'skirt';
+}
+const fnv = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export function buildOf(v: Pick<Villager, 'traits' | 'look' | 'core'>): Build {
+  const h = fnv(`${v.traits[0]}|${v.traits[1]}|${v.look.hair}`), loud = v.core.intensity;
+  const pick = <T>(xs: readonly T[], salt: number): T => xs[((h >>> salt) & 0xff) % xs.length]!;
+  return {
+    tall: 1 + 0.07 * loud + (((h >>> 3) & 7) - 3.5) * 0.006,
+    broad: pick([0.9, 0.96, 1, 1.06, 1.14, 1.24], 8),
+    soft: pick([0, 0.2, 0.45, 0.7, 1], 16),
+    carry: -3 * loud,
+    // The loud bare their arms; the restrained cover up.
+    top: loud > 0.3 ? 'tank' : loud < -0.3 ? 'long' : 'tee',
+    bottom: pick(['shorts', 'shorts', 'trousers', 'skirt'] as const, 24)
+  };
+}
+const PLAIN: Build = { tall: 1, broad: 1, soft: 0.3, carry: 0, top: 'tee', bottom: 'shorts' };
+
 export class People {
   private g: CanvasRenderingContext2D;
   private lightX = 1;
+  /** The build being drawn: lengths and widths scale every segment. */
+  private b: Build = PLAIN;
   outlines = true;
 
   constructor(g: CanvasRenderingContext2D) { this.g = g; }
@@ -88,12 +126,12 @@ export class People {
   private seg(seg: Seg, p: Pt, a: number, k: number): PathFn {
     const d = { x: Math.sin(a * D2R), y: Math.cos(a * D2R) }, n = { x: d.y, y: -d.x }, F: Pt[] = [], B: Pt[] = [], N = 10;
     for (let i = 0; i <= N; i++) {
-      const u = i / N, c = { x: p.x + d.x * seg.L * u * k, y: p.y + d.y * seg.L * u * k };
-      const wf = widthAt(seg.f, u) * k, wb = widthAt(seg.b, u) * k;
+      const u = i / N, L = seg.L * this.b.tall, c = { x: p.x + d.x * L * u * k, y: p.y + d.y * L * u * k };
+      const wf = widthAt(seg.f, u) * k * this.b.broad, wb = widthAt(seg.b, u) * k * this.b.broad;
       F.push({ x: c.x + n.x * wf, y: c.y + n.y * wf }); B.push({ x: c.x - n.x * wb, y: c.y - n.y * wb });
     }
-    const end = { x: p.x + d.x * seg.L * k, y: p.y + d.y * seg.L * k };
-    const wE = (widthAt(seg.f, 1) + widthAt(seg.b, 1)) / 2 * k, wS = (widthAt(seg.f, 0) + widthAt(seg.b, 0)) / 2 * k;
+    const end = { x: p.x + d.x * seg.L * this.b.tall * k, y: p.y + d.y * seg.L * this.b.tall * k };
+    const wE = (widthAt(seg.f, 1) + widthAt(seg.b, 1)) / 2 * k * this.b.broad, wS = (widthAt(seg.f, 0) + widthAt(seg.b, 0)) / 2 * k * this.b.broad;
     return () => {
       const g = this.g;
       g.moveTo(F[0]!.x, F[0]!.y); this.smooth(F);
@@ -142,22 +180,22 @@ export class People {
 
   /** Draw a villager in a pose, feet on the ground at (x, y). */
   draw(v: Villager, pose: PoseSpec, x: number, y: number, dir: 1 | -1, k: number, t: number, blink: boolean, mood: Mood = CALM): void {
-    const g = this.g, L = v.look;
+    const g = this.g, L = v.look, B = this.b = 'core' in v && v.core ? buildOf(v) : PLAIN, T = B.tall;
     const C = { skin: hex(L.skin), top: hex(L.shirt), shorts: hex(L.dark), hair: hex(L.hairCol), shoe: hex('#EDE3D0'), sole: hex('#5B4A60') };
-    const tw = pose.twist * D2R, lean = pose.lean, chestA = lean + pose.chest;
+    const tw = pose.twist * D2R, lean = pose.lean, chestA = lean + pose.chest + B.carry;
     pose = { ...pose, head: pose.head + mood.down };
-    const hip = { x: 0, y: 0 }, waist = along(hip, 180 - lean, 20 * k), shoulder = along(waist, 180 - chestA, 32 * k);
+    const hip = { x: 0, y: 0 }, waist = along(hip, 180 - lean, 20 * k * T), shoulder = along(waist, 180 - chestA, 32 * k * T);
     const neck = along(shoulder, 180 - (chestA * 0.6 + pose.head * 0.3), 7 * k);
     const headA = pose.head + chestA * 0.4, headC = along(neck, 180 - headA, 12 * k);
     const legs = pose.legs.map((Lg, i) => {
       const side = i === 0 ? 1 : -1, th = Lg[0], sh = th - Lg[1];
-      const hp = { x: side * (1.5 - Math.sin(tw) * 3.6) * k, y: 0 }, knee = along(hp, th, SEG.thigh.L * k), ankle = along(knee, sh, SEG.shin.L * k);
+      const hp = { x: side * (1.5 - Math.sin(tw) * 3.6) * k, y: 0 }, knee = along(hp, th, SEG.thigh.L * k * T), ankle = along(knee, sh, SEG.shin.L * k * T);
       return { hip: hp, knee, ankle, t: th, s: sh, foot: sh + 90 + Lg[2] };
     });
     const arms = pose.arms.map((A, i) => {
       const side = i === 0 ? 1 : -1;
-      const sp = { x: shoulder.x + side * (2 + Math.sin(tw) * 7) * k, y: shoulder.y + (2 - side * Math.sin(tw) * 1.2) * k };
-      const elbow = along(sp, A[0], SEG.upper.L * k), f = A[0] + A[1], wrist = along(elbow, f, SEG.fore.L * k);
+      const sp = { x: shoulder.x + side * (2 + Math.sin(tw) * 7) * k * B.broad, y: shoulder.y + (2 - side * Math.sin(tw) * 1.2) * k };
+      const elbow = along(sp, A[0], SEG.upper.L * k * T), f = A[0] + A[1], wrist = along(elbow, f, SEG.fore.L * k * T);
       return { sh: sp, elbow, wrist, u: A[0], f, shape: pose.hands[i]! };
     });
     // Ground: the lowest thing that can bear weight touches it.
@@ -171,6 +209,7 @@ export class People {
     this.leg(legs[1]!, C, true, k); this.arm(arms[1]!, C, true, k);
     this.torso(hip, waist, shoulder, headC, lean, chestA, tw, C, k);
     this.leg(legs[0]!, C, false, k);
+    if (B.bottom === 'skirt') this.skirt(hip, lean, legs, C, k);
     this.head(L.hair, C, headC, headA, k, t, blink, mood);
     if (pose.tool !== undefined) this.tool(arms[0]!, pose, k);
     this.arm(arms[0]!, C, false, k);
@@ -184,10 +223,16 @@ export class People {
       g.moveTo(-4, -3.4); g.quadraticCurveTo(-7.2, 1, -6, 5.6); g.lineTo(13, 6); g.quadraticCurveTo(17.6, 5.2, 15.6, 1.4);
       g.quadraticCurveTo(9, -0.4, 3.2, -3.4); g.closePath(); g.restore();
     };
-    this.group([this.seg(SEG.thigh, l.hip, l.t, k), this.seg(SEG.shin, l.knee, l.s, k)], C.skin!, far);
-    // Shorts: the top of the thigh, cut straight at the hem.
-    const shorts = this.seg({ L: 46, f: [[0, 10.6], [0.3, 10.4], [0.34, 10.2]], b: [[0, 11.4], [0.3, 10.6], [0.34, 10.4]] }, l.hip, l.t, k);
-    this.cut(l.hip, l.t, 14 * k, k, () => this.group([shorts], C.shorts!, far), shorts);
+    const trousers = this.b.bottom === 'trousers';
+    // Trousers are the leg in cloth, a touch fuller than the leg inside it.
+    if (trousers) { const bw = this.b.broad; this.b = { ...this.b, broad: bw * 1.12 }; this.group([this.seg(SEG.thigh, l.hip, l.t, k), this.seg(SEG.shin, l.knee, l.s, k)], C.shorts!, far); this.b = { ...this.b, broad: bw }; }
+    else this.group([this.seg(SEG.thigh, l.hip, l.t, k), this.seg(SEG.shin, l.knee, l.s, k)], C.skin!, far);
+    // Shorts: the top of the thigh, cut straight at the hem. Under a skirt
+    // they are the lining, and nobody sees the hem.
+    if (!trousers) {
+      const shorts = this.seg({ L: 46, f: [[0, 10.6], [0.3, 10.4], [0.34, 10.2]], b: [[0, 11.4], [0.3, 10.6], [0.34, 10.4]] }, l.hip, l.t, k);
+      this.cut(l.hip, l.t, 14 * k * this.b.tall, k, () => this.group([shorts], C.shorts!, far), shorts);
+    }
     this.group([foot], C.shoe!, far);
     g.fillStyle = css(far ? dark(C.sole!) : C.sole!);
     g.save(); g.translate(l.ankle.x, l.ankle.y); g.rotate(-(l.foot - 90) * D2R); g.scale(k, k);
@@ -216,21 +261,28 @@ export class People {
   private arm(a: { sh: Pt; elbow: Pt; wrist: Pt; u: number; f: number; shape: HandShape }, C: Record<string, RGB>, far: boolean, k: number): void {
     const g = this.g, H = this.hand(a.shape);
     const hand: PathFn = () => { g.save(); g.translate(a.wrist.x, a.wrist.y); g.rotate(-a.f * D2R); g.scale(k, k); H.path(); g.restore(); };
-    this.group([this.seg(SEG.upper, a.sh, a.u, k), this.seg(SEG.fore, a.elbow, a.f, k), hand], C.skin!, far);
+    if (this.b.top === 'long') {
+      this.group([hand], C.skin!, far);
+      const bw = this.b.broad; this.b = { ...this.b, broad: bw * 1.1 };
+      this.group([this.seg(SEG.upper, a.sh, a.u, k), this.seg(SEG.fore, a.elbow, a.f, k)], C.top!, far);
+      this.b = { ...this.b, broad: bw };
+    } else this.group([this.seg(SEG.upper, a.sh, a.u, k), this.seg(SEG.fore, a.elbow, a.f, k), hand], C.skin!, far);
     if (!far) { g.save(); g.translate(a.wrist.x, a.wrist.y); g.rotate(-a.f * D2R); g.scale(k, k); g.strokeStyle = css(INK, 0.7); g.lineWidth = 0.7; g.lineCap = 'round'; H.lines(); g.restore(); }
+    if (this.b.top !== 'tee') return;
     const sleeve = this.seg({ L: 30, f: [[0, 6.6], [0.3, 6.8], [0.42, 6.4]], b: [[0, 7], [0.3, 6.6], [0.42, 6.2]] }, a.sh, a.u, k);
-    this.cut(a.sh, a.u, 12 * k, k, () => this.group([sleeve], C.top!, far), sleeve);
+    this.cut(a.sh, a.u, 12 * k * this.b.tall, k, () => this.group([sleeve], C.top!, false || far), sleeve);
   }
 
   private torso(hip: Pt, waist: Pt, shoulder: Pt, headC: Pt, hipN: number, cN: number, tw: number, C: Record<string, RGB>, k: number): void {
     const g = this.g;
     const st = (p: Pt, a: number, f: number, b: number) => { const n = { x: Math.cos(a * D2R), y: Math.sin(a * D2R) }; return { f: { x: p.x + n.x * f * k, y: p.y + n.y * f * k }, b: { x: p.x - n.x * b * k, y: p.y - n.y * b * k } }; };
-    const chest = along(waist, 180 - cN, 18 * k), turn = Math.abs(Math.sin(tw));
-    const S = [st(along(hip, 180 - hipN, -6 * k), hipN, 8.5, 9.4), st(hip, hipN, 9.6, 11.2), st(waist, (hipN + cN) / 2, 7.6, 6.8), st(chest, cN, 10.2 + turn * 2.4, 8.4), st(shoulder, cN, 7 + turn * 1.6, 8.4)];
+    const chest = along(waist, 180 - cN, 18 * k * this.b.tall), turn = Math.abs(Math.sin(tw));
+    const W = this.b.broad, sf = this.b.soft;
+    const S = [st(along(hip, 180 - hipN, -6 * k), hipN, 8.5 * W, (9.4 + sf * 0.8) * W), st(hip, hipN, 9.6 * W, (11.2 + sf * 1.6) * W), st(waist, (hipN + cN) / 2, (7.6 - sf * 0.4) * W, (6.8 - sf * 0.6) * W), st(chest, cN, (10.2 + turn * 2.4 + sf * 1.8) * W, 8.4 * W), st(shoulder, cN, (7 + turn * 1.6) * W, (8.4 - sf * 0.6) * W)];
     const torso: PathFn = () => {
       const F = S.map(s => s.f), Bk = S.map(s => s.b).reverse();
       g.moveTo(F[0]!.x, F[0]!.y); this.smooth(F);
-      const top = along(shoulder, 180 - cN, 4 * k); g.quadraticCurveTo(top.x, top.y, Bk[0]!.x, Bk[0]!.y); this.smooth(Bk);
+      const top = along(shoulder, 180 - cN, (this.b.top === 'tank' ? 1 : 4) * k); g.quadraticCurveTo(top.x, top.y, Bk[0]!.x, Bk[0]!.y); this.smooth(Bk);
       const bot = along(hip, 180 - hipN, -11 * k); g.quadraticCurveTo(bot.x, bot.y, F[0]!.x, F[0]!.y); g.closePath();
     };
     const neck: PathFn = () => {
@@ -252,6 +304,22 @@ export class People {
     g.strokeStyle = css(dark(C.top!)); g.lineWidth = 1.2; g.beginPath(); g.moveTo(c2.x - n.x * 4 * k, c2.y - n.y * 4 * k);
     g.quadraticCurveTo(c2.x + up.x * 3 * k, c2.y + up.y * 3 * k, c2.x + n.x * 5 * k, c2.y + n.y * 5 * k - 2 * k); g.stroke();
     g.restore();
+  }
+
+  /** A skirt: one flared panel from the waistband to mid-thigh, over both
+   *  legs, swinging with whichever thigh is further forward. */
+  private skirt(hip: Pt, lean: number, legs: { t: number }[], C: Record<string, RGB>, k: number): void {
+    const g = this.g, W = this.b.broad, a0 = Math.max(...legs.map(l => l.t)), a1 = Math.min(...legs.map(l => l.t));
+    const top = along(hip, 180 - lean, 9 * k), len = 30 * k * this.b.tall;
+    const front = along(hip, Math.max(8, a0 + 6), len), back = along(hip, Math.min(-8, a1 - 6), len);
+    const n = { x: Math.cos(lean * D2R), y: Math.sin(lean * D2R) };
+    this.group([() => {
+      g.moveTo(top.x + n.x * 9.4 * W * k, top.y + n.y * 9.4 * W * k);
+      g.quadraticCurveTo(front.x + 10 * W * k, (top.y + front.y) / 2, front.x + 8 * W * k, front.y);
+      g.quadraticCurveTo((front.x + back.x) / 2, Math.max(front.y, back.y) + 3 * k, back.x - 10 * W * k, back.y);
+      g.quadraticCurveTo(back.x - 12 * W * k, (top.y + back.y) / 2, top.x - n.x * 11 * W * k, top.y - n.y * 11 * W * k);
+      g.closePath();
+    }], C.shorts!, false);
   }
 
   private head(style: string, C: Record<string, RGB>, c: Pt, a: number, k: number, t: number, blink: boolean, mood: Mood): void {

@@ -1467,5 +1467,26 @@ Deploying, once, from the project folder:
 5. `npm run api:deploy`, then build the game with
    `VITE_API=https://kumquat-api.<account>.workers.dev npm run build`
 
+## D57 — Bodies and outfits, derived, so nothing new travels
+Six villagers drawn from one body were six costumes on one person. Each
+villager now has a `Build` (`buildOf` in `people.ts`): stature, width,
+curve, carriage, a top (tee, tank, long sleeves) and a bottom (shorts,
+trousers, skirt). All of it is derived from what a villager already is —
+the trait pair, the circumplex core and the hair — so a stranger from The
+Void arrives looking exactly as they left, and the payload is still a hair
+name and three colours (CLAUDE.md #2). Trousers and skirts are cut from
+the `dark` colour, long sleeves from the `shirt`.
+
+Only intensity reaches the body, and only as stage convention: the loud
+stand up to 7% taller with the chest out and bare their arms (tank); the
+restrained are a little smaller, slightly stooped, and cover up (long
+sleeves). Width and curve are a hash of the trait pair and hair, on
+purpose. A heavier or softer body tied to effort or warmth would make the
+cast's bodies a verdict on their characters, and the daily island would
+publish that verdict to everybody.
+
+A segment's lengths and widths scale by the build, so every pose, the
+ground contact and the shadow adjust without new keys. Presentation only.
+
 ## Open
 - None. D53 closed the last two.

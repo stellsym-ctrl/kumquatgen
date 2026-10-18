@@ -65,7 +65,8 @@ export function evening(
     standingNews.map(n => el('div', { class: `warn ${n.rose ? 'bonded' : 'feud'}` }, n.text)),
 
     s.matured.length ? el('div', { class: 'warn bonded' },
-      `${s.matured.join(' and ')} ${s.matured.length > 1 ? 'are' : 'is'} grown now.`) : null,
+      s.matured.length > 1 ? `${s.matured.join(' and ')} are grown now. They are four days old.`
+        : `${s.matured[0]} is grown now, at four days old, and will be working tomorrow.`) : null,
 
     onPeek || onRewind ? el('div', { class: 'extras' },
       onPeek ? el('button', { class: 'peek', click: onPeek }, 'Read the Burn Book') : null,

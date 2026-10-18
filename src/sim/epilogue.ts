@@ -90,7 +90,7 @@ export function epilogue(e: EpilogueInput): Epilogue {
   const lines: string[] = [];
 
   lines.push(`${num(arrived)} villagers arrived. ${num(left.length - born.filter(b => left.includes(b)).length)} made it to the final night`
-    + (born.length ? `, and ${born.length === 1 ? 'one child was' : `${num(born.length).toLowerCase()} children were`} born there.` : '.'));
+    + (born.length ? `, and ${born.length === 1 ? 'one child was born there and was grown four days later, as they are here' : `${num(born.length).toLowerCase()} children were born there and grown four days later, as they are here`}.` : '.'));
 
   // The feud the island was about, and how it began and ended.
   const feud = last.hostilePairs[0];

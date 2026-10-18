@@ -3534,6 +3534,38 @@
     "parentB",
     "the first one born anywhere, as far as it knows"
    ]
+  ],
+  [
+   [
+    "parentA",
+    "so when do we get them"
+   ],
+   [
+    "other",
+    "this afternoon, probably"
+   ],
+   [
+    "parentB",
+    "that cannot be how it works"
+   ],
+   [
+    "other",
+    "it is how it works here"
+   ]
+  ],
+  [
+   [
+    "parentB",
+    "should we read about babies"
+   ],
+   [
+    "parentA",
+    "by the time we find a book they will be grown"
+   ],
+   [
+    "other",
+    "by the time you find a book they will be working the dock"
+   ]
   ]
  ],
  "procreate.no": [
@@ -3845,6 +3877,38 @@
    [
     "taker",
     "they have been listening the whole time"
+   ]
+  ],
+  [
+   [
+    "other",
+    "four days. four"
+   ],
+   [
+    "taker",
+    "they grow up so fast"
+   ],
+   [
+    "other",
+    "that is not a figure of speech here"
+   ]
+  ],
+  [
+   [
+    "other",
+    "so you were a baby on monday"
+   ],
+   [
+    "taker",
+    "there are no mondays"
+   ],
+   [
+    "other",
+    "you know what i mean"
+   ],
+   [
+    "taker",
+    "i was a baby on monday"
    ]
   ]
  ],

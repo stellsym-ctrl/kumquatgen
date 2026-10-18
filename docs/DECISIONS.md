@@ -1804,5 +1804,17 @@ careless 21 / 30%. The skilled ultimatum rate is 32%, just under its
 35-50% gate; it was 40% before day shaping, which now favours other
 continuations on the days it could fire.
 
+## D69 — Four days from birth to grown, on purpose
+Decided: a child growing up in four days is a deliberate joke, and the
+script plays it straight. Every evening a child is on the island the
+report says how they are getting on, by age, in a tone that refuses to
+find any of it strange ("Sol arrived today, already holding a spoon. Priya
+says this is normal." · "Sol is three days old and wants to know why
+Marcus and Otto do not talk."). The child card says "On this island a
+child is grown in four days, which nobody has ever explained and nobody is
+going to"; the outcome is "Here, that takes about an afternoon"; the
+evening they grow up says "at four days old, and will be working
+tomorrow"; and the chat and the epilogue lean on it too. Text only.
+
 ## Open
 - None. D53 closed the last two.

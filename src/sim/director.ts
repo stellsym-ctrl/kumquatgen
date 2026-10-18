@@ -35,6 +35,18 @@ export const REPEAT_YESTERDAY = 0.12;
 export const REPEAT_TWO_DAYS = 0.7;
 /** A generator weight this high means the card is due, not optional. */
 export const DUE = 30;
+/** A child's evenings, by age in days (D69). Two of each, picked by which
+ *  child it is, so siblings do not say the same thing. */
+const GROWING: Record<number, [string, string]> = {
+  0: ['{C} was born this afternoon. Nobody has asked how, and nobody is going to.',
+      '{C} arrived today, already holding a spoon. {P} says this is normal.'],
+  1: ['{C} is one day old and has started walking, mostly toward the stores.',
+      '{C} is one day old and already has a favourite parent. It is {Q}.'],
+  2: ['{C} is two days old and has asked what the kumquat situation is.',
+      '{C} is two days old and has opinions about where the fire should be.'],
+  3: ['{C} is three days old and wants to know why {A} and {B} do not talk.',
+      '{C} is three days old and has started taking sides. Nobody likes which.']
+};
 /** Day shaping (D66), measured with tools/repeats.ts. */
 export const SHAPE_MISSING = 2.5;
 export const SHAPE_FILLED = 0.35;
@@ -666,6 +678,18 @@ export class Director {
     // Nobody found them in time: being stuck at the bottom of an embankment
     // stops being an inconvenience.
     const beats: string[] = [];
+    // Four days from birth to grown, played as the joke it is (D69): every
+    // evening says how a child is getting on, in a tone that refuses to
+    // find any of this strange.
+    for (const v of this.cast) {
+      if (v.maturesOn === null) continue;
+      const age = s.day - (v.maturesOn - CHILDHOOD), line = GROWING[age]?.[(Number(v.id.slice(1)) || 0) % 2];
+      if (!line) continue;
+      const [pa, pb] = (v.parents ?? []).map(id => this.cast.find(x => x.id === id)?.name ?? 'someone');
+      const feud = this.hostilePairs()[0];
+      beats.push(line.replace(/\{C\}/g, v.name).replace(/\{P\}/g, pa ?? 'nobody').replace(/\{Q\}/g, pb ?? 'nobody')
+        .replace(/\{A\}/g, feud?.a ?? pa ?? 'everyone').replace(/\{B\}/g, feud?.b ?? pb ?? 'everyone'));
+    }
     this.coveNight();
     const expired = this.threads.tick(s.day);
     for (const t of expired) if (t.kind === 'cove' && !t.state.mirror) beats.push(this.coveReturn(t, s.day));

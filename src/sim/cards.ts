@@ -2300,7 +2300,7 @@ const procreate: Generator = {
       kind: 'procreate',
       kicker: `Together since day ${couple.since}`,
       title: `${a.name} and ${b.name} want a child`,
-      prompt: `${plural(Math.max(1, since), 'day')} and they have not changed their minds. There is room in the camp and they are asking.`,
+      prompt: `${plural(Math.max(1, since), 'day')} and they have not changed their minds. There is room in the camp and they are asking. On this island a child is grown in four days, which nobody has ever explained and nobody is going to.`,
       cast: [a.id, b.id],
       roles: { parentA: a.id, parentB: b.id, other: other.id },
       slots: { SINCE: String(couple.since), DAYS: plural(Math.max(1, since), 'day') },
@@ -2316,7 +2316,7 @@ const procreate: Generator = {
           rations: -6,
           stress: [[a.id, -12], [b.id, -12]],
           memory: null,
-          outcome: `${a.name} and ${b.name} are having a child.`
+          outcome: `${a.name} and ${b.name} are having a child. Here, that takes about an afternoon.`
         },
         {
           id: 'no',

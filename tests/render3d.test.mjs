@@ -82,3 +82,11 @@ test('accessories and iris come from the payload, and every style sculpts', () =
   const again = figureOf(d.everyone[0], false);
   assert.equal(again.iris, figs[0].iris); assert.equal(again.accessory, figs[0].accessory);
 });
+
+test('the 3D overlay is see-through', () => {
+  // The global canvas rule gives every canvas a background; the overlay that
+  // carries emotes and name tags must override it or it hides the island.
+  const css = readFileSync('src/ui/style.css', 'utf8');
+  const rule = css.match(/\.stage-overlay\s*\{([^}]*)\}/);
+  assert.ok(rule && /background:\s*transparent/.test(rule[1]), '.stage-overlay needs background:transparent');
+});
